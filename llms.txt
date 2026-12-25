@@ -1,0 +1,78 @@
+# zFileTunnel-LF
+
+> Summary: zFileTunnel-LF is an encrypted file tunnel over the LingoFuse mesh written in Free Pascal / Lazarus (Delphi-compatible style), providing a server (`zft_server`), CLI client (`zft_cli`), graphical studio (`zft_studio`) and selftest (`zft_selftest`) as an encrypted replacement for plaintext FTP in server file deployment and maintenance. MIT License.
+
+## Key facts
+
+- Repository: zFileTunnel-LF (working name).
+- Language: Object Pascal; tested with Lazarus/FPC 3.2.2 on Windows x64 in Delphi mode (four demos including the LCL GUI) and FPC 3.2.2 on Linux x86_64 (five core units and three console demos, selftest 63/63).
+- Core units (5): `source/Z.FileTunnel.Crypto.pas`, `Z.FileTunnel.Protocol.pas`, `Z.FileTunnel.Service.pas`, `Z.FileTunnel.LingoFuse.pas`, `Z.FileTunnel.Client.pas`.
+- Demos (4): `demos/zft_server`, `demos/zft_cli`, `demos/zft_selftest`, `demos/zft_studio` (LCL GUI), plus `demos/pmmake.pms`.
+- Dependencies (vendored under `dep/`): LingoFuse (`dep/lingofuse`), zNetV2 (`dep/zNetV2`), zIPC (`dep/zIPC`); MIT upstream with a documented FPC compatibility patch in `dep/zNetV2`.
+- Capabilities: challenge-response auth (PBKDF2-HMAC-SHA256 + HMAC-SHA256), AES-256-CBC + HMAC-SHA256 chunk sealing with AAD, stream SHA-256 verification, resumable upload/download via `.zft.part`, path sandbox, read-only mode.
+- 17 LingoFuse APIs: ping, challenge, auth, logout, list, stat, mkdir, remove, rename, hash, upload_begin, upload_chunk, upload_commit, upload_abort, download_begin, download_chunk, download_end.
+- Defaults: app name `zFileTunnel`, default endpoint `127.0.0.1:9897`, default listen `0.0.0.0:9897`, chunk 1 MiB (max 4 MiB), session TTL 8 hours, challenge TTL 60 seconds.
+
+## Quick start
+
+```powershell
+pmmake demos\pmmake.pms --dry-run
+pmmake demos\pmmake.pms
+pmmake demos\pmmake.pms --build --mode=Release --rebuild
+Binary\zft_selftest.exe
+Binary\zft_server.exe --root .\deploy\www --listen 0.0.0.0:9897 --password-file .\server.pass
+Binary\zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pass ls docs
+Binary\zft_studio.exe --smoke --theme=light --shot=docs\screenshots\zft_studio_light.png
+```
+
+## API / unit map
+
+- `Z.FileTunnel.Crypto`: SHA-256, HMAC-SHA256, PBKDF2-HMAC-SHA256, AES-256-CBC, `SealPayload`, `OpenPayload`, `RandomBytes`, file hash helpers.
+- `Z.FileTunnel.Protocol`: constants, error codes, `TFTRequest`, `TFTResponse`, `TFTEntry`, TDFE encode/decode, `FTUploadAAD`, `FTDownloadAAD`.
+- `Z.FileTunnel.Service`: `TFileTunnelService.HandleRequest`, auth challenge/session tables, sandboxed file operations.
+- `Z.FileTunnel.LingoFuse`: `TFTLFServer` (registers 17 LingoFuse callbacks), `TFTLFClient` (join mesh, `Call`, `Ping`).
+- `Z.FileTunnel.Client`: `TFTClient` high-level `Connect`, `Disconnect`, `List`, `Stat`, `Mkdir`, `Remove`, `Rename`, `HashFile`, `UploadFile`, `DownloadFile`; `TFTProgressSink` abstract callback.
+
+## Repository index
+
+- `source/` — 5 original Pascal units.
+- `demos/` — server, CLI, selftest, LCL studio and `pmmake.pms`; each demo has a `Z.Define.inc` include copy for lazbuild.
+- `dep/` — vendored dependencies (`lingofuse`, `zNetV2`, `zIPC`).
+- `docs/` — architecture, protocol, security, UI design, verification, self-contained build, dependency patch, screenshots.
+- `scripts/verify-selfcontained.ps1` — self-contained and absolute-path audit.
+- `build.ps1` / `build.cmd` — Windows build entry.
+- `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` — licensing.
+
+## Demos / screenshots
+
+All demo screenshots are embedded in the root `README.md` and `README_en.md` under the "运行截图与演示" / "Screenshots and demos" section:
+
+- `docs/screenshots/zft_studio_light.png` — zft_studio light theme after auto upload/download.
+- `docs/screenshots/zft_studio_dark.png` — zft_studio dark theme.
+
+## Verification
+
+- `zft_selftest.exe`: `RESULT pass=63 fail=0` on Windows x64 + FPC 3.2.2.
+- Linux x86_64 + FPC 3.2.2: five core units and three console demos compiled; `zft_selftest` reported `RESULT pass=63 fail=0`.
+- Cross-process `zft_server.exe` + `zft_cli.exe`: 2.5 MiB binary upload/download/resume with matching SHA-256; wrong password rejected; `bad_path` for escaping paths; `readonly` refusals verified.
+- `zft_studio.exe --smoke`: `SMOKE_OK pass=6 fail=0` in light and dark themes; screenshots captured.
+- `pmmake --build --mode=Release --rebuild`: `builds=4 buildfailed=0`.
+
+## Limits
+
+- The LCL GUI, cross-process CLI test and GUI smoke test are verified on Windows x64 only; Linux verification covers the core units, three console demos and the 63-case selftest. Delphi and macOS remain unverified boundaries.
+- `ipc:` local endpoint, multi-client concurrency, GB-scale files and reconnect after network loss are unverified.
+- AES/HMAC/PBKDF2 verified against standard vectors and local round trips only, not external OpenSSL/.NET interop.
+- Not FTP-protocol compatible; single shared password and single sandbox root per server; no per-user ACL or rate limiting.
+- MIT License with no warranty; third-party native binaries under `dep/zNetV2/binary` keep their upstream licenses.
+
+## Related projects
+
+- LingoFuse mesh and ABI: `https://github.com/PassByYou888` (Z family).
+- zShell (reference implementation for the same LingoFuse transport and LCL studio pattern): `https://github.com/PassByYou888/zShell`.
+- zNetV2 and zIPC: Z family upstream repositories, vendored under `dep/`.
+- Z-Studio and Z family portal: `https://zpascal.net/`.
+
+## Keywords
+
+Pascal, Lazarus, FPC, LingoFuse, encrypted file transfer, FTP replacement, AES-256-CBC, HMAC-SHA256, PBKDF2, SHA-256, resumable upload, path sandbox, LCL GUI, zFileTunnel-LF.

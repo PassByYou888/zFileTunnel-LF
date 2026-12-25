@@ -1,0 +1,42 @@
+# 自包含构建说明
+
+## 依赖闭包
+
+仓库自带 `dep/lingofuse`、`dep/zNetV2` 与 `dep/zIPC`，不依赖外部 Z 库目录；所有搜索路径都由仓库根目录派生，`.lpi` 与 `pmmake.pms` 中只有相对路径。
+
+- 核心库编译需要 `source/`、`dep/zNetV2/source/`、`dep/zNetV2/source/sec/`、`dep/lingofuse/`。
+- include 搜索需要 `dep/zNetV2/source/`（`Z.Define.inc`）、`dep/zIPC/source/`（`Z.IPC.API.pas` 的包含文件）与 `dep/lingofuse/`。
+- LCL GUI 需要 Lazarus 的 `lazbuild` 与 FPC 3.2.2；控制台程序可直接用 `fpc`。
+
+## Pascal Make（pmmake）
+
+`demos/pmmake.pms` 使用 `discover '.'` 深度 1 发现 4 个 `.lpr` 并生成/矫正 `.lpi`：
+
+```powershell
+pmmake demos\pmmake.pms --dry-run
+pmmake demos\pmmake.pms
+pmmake demos\pmmake.pms --build --mode=Release --rebuild
+```
+
+设置说明：`kinds = lpi`（仓库只有 Lazarus `.lpr`，没有 Delphi `.dpr`，因此无 `.dproj`）；`missing = generate`、`existing = correct`；`unitpath` 包含当前目录、`..\source`、`..\dep`、`..\dep\lingofuse`、`..\dep\zNetV2\source`、`..\dep\zNetV2\source\sec`、`..\dep\zIPC\source`；`output = '..\Binary'`；`intdir = '..\Temp\dcu\${project}'`；`emitpaths = off`、`modes = Debug, Release`、`defaultmode = Release`。
+
+## 为什么每个 demo 目录有一份 Z.Define.inc
+
+`pmmake` 生成的 `.lpi` 只有 `OtherUnitFiles`（`-Fu` 单元搜索路径），没有单独的 include 搜索路径（`-Fi`）。核心单元 `Z.FileTunnel.Crypto.pas` 等通过 `{$I Z.Define.inc}` 引入编译开关，因此在 `lazbuild` 下编译时会报 `Cannot open include file "Z.Define.inc"`。
+
+按 zShell 的成熟做法，在 `demos/zft_server/`、`demos/zft_cli/`、`demos/zft_selftest/`、`demos/zft_studio/` 各放一份 `Z.Define.inc` 副本（与 `dep/zNetV2/source/Z.Define.inc` 逐字节一致，MD5 `DA6A5FD9DC60344B1DED002E1691243`）。这样不修改第三方单元、不依赖绝对路径，`pmmake --build` 与 `lazbuild` 都能直接编译四个工程。若上游 `Z.Define.inc` 更新，需同步刷新 `dep/zNetV2/source/Z.Define.inc` 与四个 demo 副本。
+
+## 直接使用 fpc 编译控制台程序
+
+```powershell
+fpc -Mdelphi -O2 `
+  -Fusource -Fudep\zNetV2\source -Fudep\zNetV2\source\sec -Fudep\lingofuse `
+  -Fidep\zNetV2\source -Fidep\zIPC\source -Fidep\lingofuse `
+  -FU<独立单元输出目录> -FE<输出目录> -o<输出目录>\zft_server.exe demos\zft_server\zft_server.lpr
+```
+
+每个程序必须使用独立的 `-FU` 输出目录；多个程序共用同一 `-FU` 时，FPC 3.2.2 可能在 `Z.Core.BigList.inc` 处触发 `Internal error 200510011`。仓库的 `build.ps1` 为每个 demo 分配独立的 `units_<demo>` 目录以规避该问题。
+
+## 一键脚本
+
+`build.ps1` 依次编译四个 demo 到 `-OutDir`（默认 `%TEMP%\zft_build`），并把 `z_ipc_64.dll` 复制到输出目录；`build.cmd` 是对应的双击包装。仓库根的 `scripts/verify-selfcontained.ps1` 检查依赖文件、`.pms`/`.lpi` 路径、include 解析与绝对路径扫描。
