@@ -227,7 +227,7 @@ const
     #13#10 +
     '        <button type="button" class="side-theme" id="themeAppBtn"><span data-icon="sun"></span><span>切换主题</span></button>' +
     #13#10 +
-    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v2.0.0</span></div>' +
+    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v3.0.0</span></div>' +
     #13#10 +
     '      </div>' +
     #13#10 +
