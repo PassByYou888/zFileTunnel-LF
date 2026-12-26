@@ -36,6 +36,7 @@ unit Z.FileTunnel.Protocol;
 interface
 
 uses
+  {$IFNDEF MSWINDOWS}cwstring,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.PascalStrings, Z.DFE, Z.MemoryStream;
 
 const
@@ -142,6 +143,9 @@ function NewFTRequest(const AOp: string = ''): TFTRequest;
 function NewFTResponse: TFTResponse;
 function FTErrorResponse(const ACode, AError: string): TFTResponse;
 
+function FTNativeToUtf8(const S: string): string;
+function FTUtf8ToNative(const S: string): string;
+
 function EncodeRequest(const Req: TFTRequest): TDFE;
 function DecodeRequest(D: TDFE): TFTRequest;
 function EncodeResponse(const Resp: TFTResponse): TDFE;
@@ -201,20 +205,39 @@ begin
   Result.Error := AError;
 end;
 
+// Internal strings use the platform ANSI code page; the wire format is UTF-8.
+function FTNativeToUtf8(const S: string): string;
+var
+  W: UnicodeString;
+begin
+  if S = '' then Exit('');
+  W := S;
+  Result := UTF8Encode(W);
+end;
+
+function FTUtf8ToNative(const S: string): string;
+var
+  W: UnicodeString;
+begin
+  if S = '' then Exit('');
+  W := UTF8Decode(S);
+  Result := W;
+end;
+
 function EncodeRequest(const Req: TFTRequest): TDFE;
 var
   MS: TMS64;
 begin
   Result := TDFE.Create;
-  Result.WriteString(Req.Op);
-  Result.WriteString(Req.Session);
-  Result.WriteString(Req.User);
-  Result.WriteString(Req.Name);
-  Result.WriteString(Req.Path);
-  Result.WriteString(Req.Path2);
-  Result.WriteString(Req.Proof);
-  Result.WriteString(Req.Text);
-  Result.WriteString(Req.SHA256);
+  Result.WriteString(FTNativeToUtf8(Req.Op));
+  Result.WriteString(FTNativeToUtf8(Req.Session));
+  Result.WriteString(FTNativeToUtf8(Req.User));
+  Result.WriteString(FTNativeToUtf8(Req.Name));
+  Result.WriteString(FTNativeToUtf8(Req.Path));
+  Result.WriteString(FTNativeToUtf8(Req.Path2));
+  Result.WriteString(FTNativeToUtf8(Req.Proof));
+  Result.WriteString(FTNativeToUtf8(Req.Text));
+  Result.WriteString(FTNativeToUtf8(Req.SHA256));
   Result.WriteInt64(Req.Flags);
   Result.WriteInt64(Req.Offset);
   Result.WriteInt64(Req.Size);
@@ -235,15 +258,15 @@ var
 begin
   Result := NewFTRequest('');
   if D = nil then Exit;
-  if D.Reader.NotEnd then Result.Op := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Session := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.User := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Name := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Path := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Path2 := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Proof := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Text := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.SHA256 := D.Reader.ReadString;
+  if D.Reader.NotEnd then Result.Op := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Session := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.User := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Name := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Path := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Path2 := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Proof := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Text := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.SHA256 := FTUtf8ToNative(D.Reader.ReadString);
   if D.Reader.NotEnd then Result.Flags := D.Reader.ReadInt64;
   if D.Reader.NotEnd then Result.Offset := D.Reader.ReadInt64;
   if D.Reader.NotEnd then Result.Size := D.Reader.ReadInt64;
@@ -271,17 +294,17 @@ var
 begin
   Result := TDFE.Create;
   Result.WriteBool(Resp.Ok);
-  Result.WriteString(Resp.Code);
-  Result.WriteString(Resp.Error);
-  Result.WriteString(Resp.Session);
-  Result.WriteString(Resp.Nonce);
-  Result.WriteString(Resp.Text);
-  Result.WriteString(Resp.Path);
+  Result.WriteString(FTNativeToUtf8(Resp.Code));
+  Result.WriteString(FTNativeToUtf8(Resp.Error));
+  Result.WriteString(FTNativeToUtf8(Resp.Session));
+  Result.WriteString(FTNativeToUtf8(Resp.Nonce));
+  Result.WriteString(FTNativeToUtf8(Resp.Text));
+  Result.WriteString(FTNativeToUtf8(Resp.Path));
   Result.WriteInt64(Resp.Offset);
   Result.WriteInt64(Resp.Size);
   Result.WriteInt64(Resp.Value);
   Result.WriteInt64(Resp.ChunkSize);
-  Result.WriteString(Resp.SHA256);
+  Result.WriteString(FTNativeToUtf8(Resp.SHA256));
   MS := TMS64.Create;
   try
     if Length(Resp.Payload) > 0 then
@@ -293,7 +316,7 @@ begin
   Result.WriteInt64(Length(Resp.Entries));
   for I := 0 to High(Resp.Entries) do
   begin
-    Result.WriteString(Resp.Entries[I].Name);
+    Result.WriteString(FTNativeToUtf8(Resp.Entries[I].Name));
     Result.WriteBool(Resp.Entries[I].IsDir);
     Result.WriteInt64(Resp.Entries[I].Size);
     Result.WriteInt64(Resp.Entries[I].MTimeUnix);
@@ -308,17 +331,17 @@ begin
   Result := NewFTResponse;
   if D = nil then Exit;
   if D.Reader.NotEnd then Result.Ok := D.Reader.ReadBool;
-  if D.Reader.NotEnd then Result.Code := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Error := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Session := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Nonce := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Text := D.Reader.ReadString;
-  if D.Reader.NotEnd then Result.Path := D.Reader.ReadString;
+  if D.Reader.NotEnd then Result.Code := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Error := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Session := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Nonce := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Text := FTUtf8ToNative(D.Reader.ReadString);
+  if D.Reader.NotEnd then Result.Path := FTUtf8ToNative(D.Reader.ReadString);
   if D.Reader.NotEnd then Result.Offset := D.Reader.ReadInt64;
   if D.Reader.NotEnd then Result.Size := D.Reader.ReadInt64;
   if D.Reader.NotEnd then Result.Value := D.Reader.ReadInt64;
   if D.Reader.NotEnd then Result.ChunkSize := D.Reader.ReadInt64;
-  if D.Reader.NotEnd then Result.SHA256 := D.Reader.ReadString;
+  if D.Reader.NotEnd then Result.SHA256 := FTUtf8ToNative(D.Reader.ReadString);
   if D.Reader.NotEnd then
   begin
     MS := TMS64.Create;
@@ -342,7 +365,7 @@ begin
     for I := 0 to Count - 1 do
     begin
       if not D.Reader.NotEnd then Break;
-      Result.Entries[I].Name := D.Reader.ReadString;
+      Result.Entries[I].Name := FTUtf8ToNative(D.Reader.ReadString);
       if D.Reader.NotEnd then Result.Entries[I].IsDir := D.Reader.ReadBool;
       if D.Reader.NotEnd then Result.Entries[I].Size := D.Reader.ReadInt64;
       if D.Reader.NotEnd then Result.Entries[I].MTimeUnix := D.Reader.ReadInt64;
@@ -389,7 +412,7 @@ function FTUploadAAD(const UploadId: string; Index, Offset, PlainSize: Int64;
   const RemoteRel: string): string;
 begin
   Result := 'zft1|upload|' + UploadId + '|' + IntToStr(Index) + '|' +
-    IntToStr(Offset) + '|' + IntToStr(PlainSize) + '|' + RemoteRel;
+    IntToStr(Offset) + '|' + IntToStr(PlainSize) + '|' + FTNativeToUtf8(RemoteRel);
 end;
 
 function FTDownloadAAD(const DownloadId: string; Index, Offset, PlainSize: Int64): string;
@@ -397,5 +420,14 @@ begin
   Result := 'zft1|download|' + DownloadId + '|' + IntToStr(Index) + '|' +
     IntToStr(Offset) + '|' + IntToStr(PlainSize);
 end;
+
+initialization
+  {$IFNDEF MSWINDOWS}
+  // Linux/macOS use UTF-8 as the native ANSI code page.  Without cwstring +
+  // this setting FPC converts UnicodeString back to AnsiString as ASCII
+  // ('??'), which corrupts Chinese paths coming from fpjson.
+  SetMultiByteConversionCodePage(CP_UTF8);
+  DefaultSystemCodePage := CP_UTF8;
+  {$ENDIF}
 
 end.

@@ -27,6 +27,7 @@ SOFTWARE.
 // Light / dark palette for the zFileTunnel LCL studio form. Every visible
 // control is declared in zftstudio.main.lfm; this unit only assigns colors
 // and fonts. Accent color is teal/emerald to distinguish the demo from zShell.
+// Both themes are strict: all surfaces, inputs, lists and buttons flip together.
 
 {$mode objfpc}{$H+}
 
@@ -40,6 +41,7 @@ type
     Light: Boolean;
     Bg, Surface, SurfaceAlt, Header, Border: TColor;
     Text, Muted, Accent, AccentSoft: TColor;
+    AccentHover, AccentDown, AccentSoftHover, OnAccent: TColor;
     Success, Warning, Danger: TColor;
     InputBg, GridLine, StatusBg, StatusText: TColor;
   end;
@@ -62,41 +64,49 @@ begin
   GZFTPalette.Light := ALight;
   if ALight then
   begin
-    GZFTPalette.Bg := RGB(240, 246, 244);
+    GZFTPalette.Bg := RGB(241, 246, 244);
     GZFTPalette.Surface := RGB(255, 255, 255);
-    GZFTPalette.SurfaceAlt := RGB(233, 243, 239);
+    GZFTPalette.SurfaceAlt := RGB(232, 241, 238);
     GZFTPalette.Header := RGB(255, 255, 255);
-    GZFTPalette.Border := RGB(203, 219, 213);
-    GZFTPalette.Text := RGB(20, 38, 34);
-    GZFTPalette.Muted := RGB(78, 104, 98);
-    GZFTPalette.Accent := RGB(13, 148, 136);
-    GZFTPalette.AccentSoft := RGB(204, 251, 241);
+    GZFTPalette.Border := RGB(211, 224, 220);
+    GZFTPalette.Text := RGB(15, 38, 34);
+    GZFTPalette.Muted := RGB(90, 116, 109);
+    GZFTPalette.Accent := RGB(14, 159, 138);
+    GZFTPalette.AccentHover := RGB(11, 132, 115);
+    GZFTPalette.AccentDown := RGB(9, 107, 94);
+    GZFTPalette.AccentSoft := RGB(217, 245, 239);
+    GZFTPalette.AccentSoftHover := RGB(199, 238, 230);
+    GZFTPalette.OnAccent := RGB(255, 255, 255);
     GZFTPalette.Success := RGB(21, 128, 61);
     GZFTPalette.Warning := RGB(180, 83, 9);
     GZFTPalette.Danger := RGB(185, 28, 28);
-    GZFTPalette.InputBg := RGB(252, 255, 254);
-    GZFTPalette.GridLine := RGB(220, 234, 229);
-    GZFTPalette.StatusBg := RGB(236, 247, 243);
-    GZFTPalette.StatusText := RGB(35, 68, 60);
+    GZFTPalette.InputBg := RGB(248, 251, 250);
+    GZFTPalette.GridLine := RGB(227, 238, 235);
+    GZFTPalette.StatusBg := RGB(233, 244, 240);
+    GZFTPalette.StatusText := RGB(36, 68, 61);
   end
   else
   begin
-    GZFTPalette.Bg := RGB(14, 22, 21);
-    GZFTPalette.Surface := RGB(23, 34, 32);
-    GZFTPalette.SurfaceAlt := RGB(18, 28, 26);
-    GZFTPalette.Header := RGB(18, 29, 27);
-    GZFTPalette.Border := RGB(47, 68, 63);
-    GZFTPalette.Text := RGB(236, 246, 243);
-    GZFTPalette.Muted := RGB(148, 172, 166);
+    GZFTPalette.Bg := RGB(11, 19, 18);
+    GZFTPalette.Surface := RGB(18, 29, 27);
+    GZFTPalette.SurfaceAlt := RGB(14, 24, 22);
+    GZFTPalette.Header := RGB(14, 24, 22);
+    GZFTPalette.Border := RGB(34, 55, 51);
+    GZFTPalette.Text := RGB(230, 244, 240);
+    GZFTPalette.Muted := RGB(138, 168, 161);
     GZFTPalette.Accent := RGB(45, 212, 191);
-    GZFTPalette.AccentSoft := RGB(17, 94, 89);
+    GZFTPalette.AccentHover := RGB(94, 234, 212);
+    GZFTPalette.AccentDown := RGB(20, 184, 166);
+    GZFTPalette.AccentSoft := RGB(17, 63, 58);
+    GZFTPalette.AccentSoftHover := RGB(22, 78, 71);
+    GZFTPalette.OnAccent := RGB(4, 33, 29);
     GZFTPalette.Success := RGB(74, 222, 128);
     GZFTPalette.Warning := RGB(251, 191, 36);
     GZFTPalette.Danger := RGB(248, 113, 113);
-    GZFTPalette.InputBg := RGB(13, 21, 20);
-    GZFTPalette.GridLine := RGB(37, 55, 51);
-    GZFTPalette.StatusBg := RGB(12, 20, 19);
-    GZFTPalette.StatusText := RGB(187, 213, 206);
+    GZFTPalette.InputBg := RGB(13, 23, 21);
+    GZFTPalette.GridLine := RGB(29, 48, 44);
+    GZFTPalette.StatusBg := RGB(12, 22, 20);
+    GZFTPalette.StatusText := RGB(191, 216, 210);
   end;
 end;
 

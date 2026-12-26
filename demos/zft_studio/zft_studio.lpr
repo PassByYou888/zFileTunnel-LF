@@ -30,6 +30,7 @@ SOFTWARE.
 {$codepage utf8}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, ZFTStudio.Main;
 
 begin

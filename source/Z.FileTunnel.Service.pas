@@ -225,7 +225,7 @@ var
   Attr: LongWord;
   W: UnicodeString;
 begin
-  W := UTF8Decode(Full);
+  W := Full;
   Attr := GetFileAttributesW(PWideChar(W));
   if Attr = LongWord($FFFFFFFF) then Exit(False);
   Result := (Attr and $400) <> 0; // FILE_ATTRIBUTE_REPARSE_POINT
@@ -293,7 +293,7 @@ end;
 procedure SortEntries(var Entries: TFTEntries; L, R: Integer);
 var
   I, J: Integer;
-  Pivot: TFTEntry;
+  Pivot, Temp: TFTEntry;
 begin
   if L >= R then Exit;
   I := L;
@@ -306,8 +306,9 @@ begin
     begin
       if I < J then
       begin
+        Temp := Entries[I];
         Entries[I] := Entries[J];
-        Entries[J] := Pivot;
+        Entries[J] := Temp;
       end;
       Inc(I);
       Dec(J);
