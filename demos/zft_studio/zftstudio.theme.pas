@@ -24,32 +24,44 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 *)
 
-// Light / dark palette for zFileTunnel-LF Studio. All visible controls are
-// declared in zftstudio.main.lfm; this unit only holds colours and fonts.
+// Semantic theme tokens, asset lookup and common UI helpers for the
+// zFileTunnel-LF LCL studio. Colours are semantic token values, not inversions.
 
 {$mode objfpc}{$H+}
 
 interface
 
 uses
-  SysUtils, Graphics, Controls, StdCtrls, ExtCtrls, ComCtrls, Grids, Forms;
+  Classes, SysUtils, Graphics, Controls, StdCtrls, ExtCtrls, ComCtrls, Grids,
+  Forms, Buttons, LCLType;
 
 type
   TZFTStudioPalette = record
     Light: Boolean;
-    Bg, Surface, SurfaceAlt, Header, Border: TColor;
-    Text, Muted, Accent, AccentSoft: TColor;
-    AccentHover, AccentDown, AccentSoftHover, OnAccent: TColor;
-    Success, Warning, Danger: TColor;
+    Bg, Surface, SurfaceAlt, Header, Border, BorderStrong: TColor;
+    Text, TextSoft, Muted, Accent, AccentHover, AccentDown: TColor;
+    AccentSoft, AccentSoftHover, OnAccent: TColor;
+    Success, Warning, Danger, SuccessSoft, DangerSoft: TColor;
     InputBg, GridLine, StatusBg, StatusText: TColor;
-    SelectionBg, RowAlt, ButtonBg, ButtonText: TColor;
+    SelectionBg, RowAlt, ButtonBg, ButtonHover, ButtonText: TColor;
+    ToolbarBg, QueueBg, DropBg: TColor;
   end;
 
 var
   GZFTPalette: TZFTStudioPalette;
 
 function RGB(r, g, b: Byte): TColor; inline;
+function FormatSize(AValue: Int64): string;
+function PickUIFont: string;
+function PickMonoFont: string;
+function FindAssetDir: string;
+function FindAssetFile(const AName: string): string;
 procedure SetZFTTheme(ALight: Boolean);
+function LoadGlyphGlyphSize(const AName: string; Light, White: Boolean; ASize: Integer): string;
+procedure LoadPngGlyph(Btn: TSpeedButton; const AName: string; Light: Boolean;
+  ASize: Integer = 16; White: Boolean = False);
+procedure LoadPngToImage(Img: TImage; const AFileName: string);
+function TryLoadAppIcon: Boolean;
 
 implementation
 
@@ -58,62 +70,246 @@ begin
   Result := TColor((Cardinal(r)) or (Cardinal(g) shl 8) or (Cardinal(b) shl 16));
 end;
 
+function FormatSize(AValue: Int64): string;
+begin
+  if AValue >= 1024 * 1024 * 1024 then
+    Result := Format('%.2f GiB', [AValue / (1024.0 * 1024.0 * 1024.0)])
+  else if AValue >= 1024 * 1024 then
+    Result := Format('%.2f MiB', [AValue / (1024.0 * 1024.0)])
+  else if AValue >= 1024 then
+    Result := Format('%.1f KiB', [AValue / 1024.0])
+  else
+    Result := IntToStr(AValue) + ' B';
+end;
+
 procedure SetZFTTheme(ALight: Boolean);
 begin
   GZFTPalette.Light := ALight;
   if ALight then
   begin
-    GZFTPalette.Bg := RGB(244, 248, 247);
+    GZFTPalette.Bg := RGB(241, 245, 244);
     GZFTPalette.Surface := RGB(255, 255, 255);
-    GZFTPalette.SurfaceAlt := RGB(238, 245, 243);
+    GZFTPalette.SurfaceAlt := RGB(246, 250, 249);
     GZFTPalette.Header := RGB(255, 255, 255);
-    GZFTPalette.Border := RGB(214, 226, 222);
-    GZFTPalette.Text := RGB(17, 40, 36);
-    GZFTPalette.Muted := RGB(92, 116, 110);
+    GZFTPalette.ToolbarBg := RGB(248, 251, 250);
+    GZFTPalette.QueueBg := RGB(247, 250, 249);
+    GZFTPalette.Border := RGB(220, 229, 226);
+    GZFTPalette.BorderStrong := RGB(192, 207, 203);
+    GZFTPalette.Text := RGB(22, 36, 33);
+    GZFTPalette.TextSoft := RGB(51, 72, 67);
+    GZFTPalette.Muted := RGB(101, 120, 115);
     GZFTPalette.Accent := RGB(13, 148, 136);
-    GZFTPalette.AccentHover := RGB(15, 118, 110);
-    GZFTPalette.AccentDown := RGB(17, 94, 89);
-    GZFTPalette.AccentSoft := RGB(221, 247, 242);
-    GZFTPalette.AccentSoftHover := RGB(199, 236, 228);
+    GZFTPalette.AccentHover := RGB(12, 129, 119);
+    GZFTPalette.AccentDown := RGB(15, 104, 97);
+    GZFTPalette.AccentSoft := RGB(226, 247, 243);
+    GZFTPalette.AccentSoftHover := RGB(207, 238, 232);
     GZFTPalette.OnAccent := RGB(255, 255, 255);
     GZFTPalette.Success := RGB(21, 128, 61);
+    GZFTPalette.SuccessSoft := RGB(223, 246, 230);
     GZFTPalette.Warning := RGB(180, 83, 9);
-    GZFTPalette.Danger := RGB(185, 28, 28);
-    GZFTPalette.InputBg := RGB(248, 252, 251);
-    GZFTPalette.GridLine := RGB(226, 236, 233);
-    GZFTPalette.StatusBg := RGB(238, 246, 243);
-    GZFTPalette.StatusText := RGB(47, 74, 67);
-    GZFTPalette.SelectionBg := RGB(209, 240, 233);
-    GZFTPalette.RowAlt := RGB(248, 251, 250);
-    GZFTPalette.ButtonBg := RGB(237, 246, 243);
-    GZFTPalette.ButtonText := RGB(22, 52, 46);
+    GZFTPalette.Danger := RGB(190, 38, 38);
+    GZFTPalette.DangerSoft := RGB(253, 232, 232);
+    GZFTPalette.InputBg := RGB(255, 255, 255);
+    GZFTPalette.GridLine := RGB(230, 237, 235);
+    GZFTPalette.StatusBg := RGB(243, 247, 246);
+    GZFTPalette.StatusText := RGB(66, 87, 82);
+    GZFTPalette.SelectionBg := RGB(211, 241, 235);
+    GZFTPalette.RowAlt := RGB(249, 252, 251);
+    GZFTPalette.ButtonBg := RGB(255, 255, 255);
+    GZFTPalette.ButtonHover := RGB(235, 245, 242);
+    GZFTPalette.ButtonText := RGB(30, 51, 46);
+    GZFTPalette.DropBg := RGB(213, 244, 238);
   end
   else
   begin
-    GZFTPalette.Bg := RGB(9, 17, 16);
-    GZFTPalette.Surface := RGB(16, 27, 25);
-    GZFTPalette.SurfaceAlt := RGB(21, 35, 32);
-    GZFTPalette.Header := RGB(13, 23, 21);
-    GZFTPalette.Border := RGB(35, 57, 52);
-    GZFTPalette.Text := RGB(232, 244, 240);
-    GZFTPalette.Muted := RGB(141, 169, 162);
+    GZFTPalette.Bg := RGB(8, 14, 13);
+    GZFTPalette.Surface := RGB(15, 24, 22);
+    GZFTPalette.SurfaceAlt := RGB(20, 32, 29);
+    GZFTPalette.Header := RGB(12, 20, 18);
+    GZFTPalette.ToolbarBg := RGB(14, 23, 21);
+    GZFTPalette.QueueBg := RGB(11, 19, 17);
+    GZFTPalette.Border := RGB(36, 54, 50);
+    GZFTPalette.BorderStrong := RGB(55, 78, 72);
+    GZFTPalette.Text := RGB(232, 241, 238);
+    GZFTPalette.TextSoft := RGB(196, 213, 208);
+    GZFTPalette.Muted := RGB(138, 160, 154);
     GZFTPalette.Accent := RGB(45, 212, 191);
-    GZFTPalette.AccentHover := RGB(94, 234, 212);
-    GZFTPalette.AccentDown := RGB(20, 184, 166);
-    GZFTPalette.AccentSoft := RGB(17, 63, 58);
-    GZFTPalette.AccentSoftHover := RGB(23, 82, 75);
-    GZFTPalette.OnAccent := RGB(4, 33, 29);
+    GZFTPalette.AccentHover := RGB(85, 228, 210);
+    GZFTPalette.AccentDown := RGB(24, 184, 166);
+    GZFTPalette.AccentSoft := RGB(17, 58, 53);
+    GZFTPalette.AccentSoftHover := RGB(23, 76, 69);
+    GZFTPalette.OnAccent := RGB(5, 33, 29);
     GZFTPalette.Success := RGB(74, 222, 128);
+    GZFTPalette.SuccessSoft := RGB(18, 52, 33);
     GZFTPalette.Warning := RGB(251, 191, 36);
     GZFTPalette.Danger := RGB(248, 113, 113);
-    GZFTPalette.InputBg := RGB(11, 21, 19);
-    GZFTPalette.GridLine := RGB(33, 52, 48);
-    GZFTPalette.StatusBg := RGB(10, 20, 18);
-    GZFTPalette.StatusText := RGB(191, 216, 210);
-    GZFTPalette.SelectionBg := RGB(22, 79, 72);
-    GZFTPalette.RowAlt := RGB(13, 24, 22);
-    GZFTPalette.ButtonBg := RGB(21, 37, 34);
-    GZFTPalette.ButtonText := RGB(224, 240, 235);
+    GZFTPalette.DangerSoft := RGB(62, 23, 24);
+    GZFTPalette.InputBg := RGB(11, 19, 18);
+    GZFTPalette.GridLine := RGB(31, 48, 44);
+    GZFTPalette.StatusBg := RGB(10, 18, 16);
+    GZFTPalette.StatusText := RGB(184, 204, 198);
+    GZFTPalette.SelectionBg := RGB(19, 79, 72);
+    GZFTPalette.RowAlt := RGB(13, 22, 20);
+    GZFTPalette.ButtonBg := RGB(20, 33, 30);
+    GZFTPalette.ButtonHover := RGB(28, 46, 42);
+    GZFTPalette.ButtonText := RGB(224, 238, 234);
+    GZFTPalette.DropBg := RGB(18, 67, 60);
+  end;
+end;
+
+function PickUIFont: string;
+var
+  I: Integer;
+  Candidates: array[0..6] of string;
+  Found: Boolean;
+begin
+  {$IFDEF MSWINDOWS}
+  Candidates[0] := 'Microsoft YaHei UI';
+  Candidates[1] := 'Segoe UI';
+  Candidates[2] := 'Microsoft YaHei';
+  {$ELSE}
+  Candidates[0] := 'Noto Sans CJK SC';
+  Candidates[1] := 'Source Han Sans SC';
+  Candidates[2] := 'WenQuanYi Micro Hei';
+  {$ENDIF}
+  Candidates[3] := 'DejaVu Sans';
+  Candidates[4] := 'Cantarell';
+  Candidates[5] := 'Arial';
+  Candidates[6] := 'sans-serif';
+  for I := 0 to High(Candidates) do
+  begin
+    Found := False;
+    try
+      Found := Screen.Fonts.IndexOf(Candidates[I]) >= 0;
+    except
+      Found := False;
+    end;
+    if Found then Exit(Candidates[I]);
+  end;
+  Result := Candidates[0];
+end;
+
+function PickMonoFont: string;
+var
+  I: Integer;
+  Candidates: array[0..6] of string;
+begin
+  {$IFDEF MSWINDOWS}
+  Candidates[0] := 'Cascadia Mono';
+  Candidates[1] := 'Consolas';
+  {$ELSE}
+  Candidates[0] := 'JetBrains Mono';
+  Candidates[1] := 'DejaVu Sans Mono';
+  {$ENDIF}
+  Candidates[2] := 'Liberation Mono';
+  Candidates[3] := 'Noto Sans Mono';
+  Candidates[4] := 'Courier New';
+  Candidates[5] := 'monospace';
+  Candidates[6] := 'Courier';
+  for I := 0 to High(Candidates) do
+    if Screen.Fonts.IndexOf(Candidates[I]) >= 0 then Exit(Candidates[I]);
+  Result := Candidates[0];
+end;
+
+function FindAssetDir: string;
+var
+  Base: string;
+  Candidates: array[0..4] of string;
+  I: Integer;
+begin
+  Base := ExtractFileDir(ExpandFileName(ParamStr(0)));
+  Candidates[0] := IncludeTrailingPathDelimiter(Base) + 'assets';
+  Candidates[1] := IncludeTrailingPathDelimiter(ExtractFileDir(Base)) + 'assets';
+  Candidates[2] := IncludeTrailingPathDelimiter(ExtractFileDir(ExtractFileDir(Base))) + 'assets';
+  Candidates[3] := IncludeTrailingPathDelimiter(GetCurrentDir) + 'assets';
+  Candidates[4] := IncludeTrailingPathDelimiter(ExtractFileDir(GetCurrentDir)) + 'assets';
+  for I := 0 to High(Candidates) do
+    if FileExists(IncludeTrailingPathDelimiter(Candidates[I]) + 'zft.ico') then
+      Exit(ExcludeTrailingPathDelimiter(Candidates[I]));
+  Result := Candidates[0];
+end;
+
+function FindAssetFile(const AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(FindAssetDir) + AName;
+  if FileExists(Result) then Exit;
+  Result := '';
+end;
+
+function LoadGlyphGlyphSize(const AName: string; Light, White: Boolean; ASize: Integer): string;
+var
+  Variant: string;
+begin
+  if White then Variant := 'white'
+  else if Light then Variant := 'light'
+  else Variant := 'dark';
+  Result := IncludeTrailingPathDelimiter(FindAssetDir) + 'icons' + PathDelim +
+    'ic_' + AName + '_' + IntToStr(ASize) + '_' + Variant + '.png';
+end;
+
+procedure LoadPngGlyph(Btn: TSpeedButton; const AName: string; Light: Boolean;
+  ASize: Integer; White: Boolean);
+var
+  Path: string;
+  Png: TPortableNetworkGraphic;
+begin
+  if (Btn = nil) or (AName = '') then Exit;
+  Path := LoadGlyphGlyphSize(AName, Light, White, ASize);
+  if not FileExists(Path) then Exit;
+  Png := TPortableNetworkGraphic.Create;
+  try
+    try
+      Png.LoadFromFile(Path);
+      Btn.Glyph.Assign(Png);
+      Btn.NumGlyphs := 1;
+      Btn.ShowHint := True;
+    except
+      // Missing glyph must never take the application down.
+    end;
+  finally
+    Png.Free;
+  end;
+end;
+
+procedure LoadPngToImage(Img: TImage; const AFileName: string);
+var
+  Path: string;
+begin
+  if Img = nil then Exit;
+  Path := FindAssetFile(AFileName);
+  if Path = '' then Exit;
+  try
+    Img.Picture.LoadFromFile(Path);
+    Img.Stretch := True;
+    Img.Proportional := True;
+    Img.Center := True;
+    Img.Transparent := True;
+  except
+    // keep placeholder empty
+  end;
+end;
+
+function TryLoadAppIcon: Boolean;
+var
+  Path: string;
+  Png: TPortableNetworkGraphic;
+begin
+  Result := False;
+  Path := FindAssetFile('zft_icon_64.png');
+  try
+    if Path <> '' then
+    begin
+      Png := TPortableNetworkGraphic.Create;
+      try
+        Png.LoadFromFile(Path);
+        Application.Icon.Assign(Png);
+        Result := True;
+      finally
+        Png.Free;
+      end;
+    end;
+  except
+    Result := False;
   end;
 end;
 

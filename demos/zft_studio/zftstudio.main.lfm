@@ -1,1027 +1,1419 @@
 object FormZFTStudio: TFormZFTStudio
-  Left = 80
-  Top = 50
-  Caption = 'zFileTunnel-LF Studio 3.0 · 加密文件隧道'
-  ClientHeight = 900
-  ClientWidth = 1400
+  Left = 60
+  Top = 40
+  Caption = 'zFileTunnel-LF · 安全文件隧道'
+  ClientHeight = 800
+  ClientWidth = 1280
   Color = clBtnFace
-  Constraints.MinHeight = 760
-  Constraints.MinWidth = 1220
+  Constraints.MinHeight = 620
+  Constraints.MinWidth = 900
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -13
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
-  Position = poScreenCenter
+  Menu = MainMenu
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnResize = FormResize
   OnShow = FormShow
+  object MainMenu: TMainMenu
+    Left = 8
+    Top = 8
+    object MiFile: TMenuItem
+      Caption = '文件(&F)'
+      object MiConnect: TMenuItem
+        Caption = '连接站点…'
+        ShortCut = 16462
+        Tag = 101
+        OnClick = MenuCommandClick
+      end
+      object MiDisconnect: TMenuItem
+        Caption = '断开连接'
+        ShortCut = 17476
+        Tag = 102
+        OnClick = MenuCommandClick
+      end
+      object MiFileSep1: TMenuItem
+        Caption = '-'
+      end
+      object MiNewFolder: TMenuItem
+        Caption = '新建远端文件夹…'
+        ShortCut = 17486
+        Tag = 104
+        OnClick = MenuCommandClick
+      end
+      object MiRefresh: TMenuItem
+        Caption = '刷新'
+        ShortCut = 116
+        Tag = 103
+        OnClick = MenuCommandClick
+      end
+      object MiFileSep2: TMenuItem
+        Caption = '-'
+      end
+      object MiExit: TMenuItem
+        Caption = '退出'
+        ShortCut = 16465
+        Tag = 116
+        OnClick = MenuCommandClick
+      end
+    end
+    object MiEdit: TMenuItem
+      Caption = '编辑(&E)'
+      object MiUpload: TMenuItem
+        Caption = '上传所选文件'
+        Tag = 110
+        OnClick = MenuCommandClick
+      end
+      object MiDownload: TMenuItem
+        Caption = '下载所选文件'
+        Tag = 111
+        OnClick = MenuCommandClick
+      end
+      object MiEditSep1: TMenuItem
+        Caption = '-'
+      end
+      object MiCopy: TMenuItem
+        Caption = '复制'
+        ShortCut = 16451
+        Tag = 107
+        OnClick = MenuCommandClick
+      end
+      object MiPaste: TMenuItem
+        Caption = '粘贴'
+        ShortCut = 16470
+        Tag = 108
+        OnClick = MenuCommandClick
+      end
+      object MiSelectAll: TMenuItem
+        Caption = '全选'
+        ShortCut = 16449
+        Tag = 109
+        OnClick = MenuCommandClick
+      end
+      object MiEditSep2: TMenuItem
+        Caption = '-'
+      end
+      object MiRename: TMenuItem
+        Caption = '重命名…'
+        ShortCut = 113
+        Tag = 105
+        OnClick = MenuCommandClick
+      end
+      object MiDelete: TMenuItem
+        Caption = '删除'
+        ShortCut = 46
+        Tag = 106
+        OnClick = MenuCommandClick
+      end
+    end
+    object MiView: TMenuItem
+      Caption = '视图(&V)'
+      object MiToggleQueue: TMenuItem
+        Caption = '显示传输队列'
+        ShortCut = 16458
+        Tag = 112
+        OnClick = MenuCommandClick
+      end
+      object MiResetLayout: TMenuItem
+        Caption = '重置窗口布局'
+        Tag = 115
+        OnClick = MenuCommandClick
+      end
+      object MiViewSep1: TMenuItem
+        Caption = '-'
+      end
+      object MiThemeSystem: TMenuItem
+        Caption = '跟随系统主题'
+        RadioItem = True
+        GroupIndex = 1
+        Tag = 130
+        OnClick = MenuCommandClick
+      end
+      object MiThemeLight: TMenuItem
+        Caption = '浅色主题'
+        RadioItem = True
+        GroupIndex = 1
+        Tag = 131
+        OnClick = MenuCommandClick
+      end
+      object MiThemeDark: TMenuItem
+        Caption = '深色主题'
+        RadioItem = True
+        GroupIndex = 1
+        Tag = 132
+        OnClick = MenuCommandClick
+      end
+    end
+    object MiTools: TMenuItem
+      Caption = '工具(&T)'
+      object MiMcp: TMenuItem
+        Caption = 'MCP 与自动化'
+        Tag = 113
+        OnClick = MenuCommandClick
+      end
+      object MiHash: TMenuItem
+        Caption = '校验远端 SHA-256'
+        Tag = 118
+        OnClick = MenuCommandClick
+      end
+    end
+    object MiHelp: TMenuItem
+      Caption = '帮助(&H)'
+      object MiHelpPage: TMenuItem
+        Caption = '操作说明与快捷键'
+        ShortCut = 112
+        Tag = 114
+        OnClick = MenuCommandClick
+      end
+    end
+  end
   object PnlHeader: TPanel
     Left = 0
     Top = 0
-    Width = 1400
-    Height = 68
+    Width = 1280
+    Height = 64
     Align = alTop
     BevelOuter = bvNone
-    object PnlMark: TPanel
-      Left = 20
-      Top = 16
-      Width = 36
-      Height = 36
-      BevelOuter = bvNone
-      object LblMark: TLabel
-        Left = 0
-        Top = 0
-        Width = 36
-        Height = 36
-        Align = alClient
-        Alignment = taCenter
-        AutoSize = False
-        Caption = 'Z'
-        Font.Height = -20
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = [fsBold]
-        Layout = tlCenter
-        ParentFont = False
-        Transparent = True
-      end
+    ParentBackground = False
+    Tag = 102
+    object ImgLogo: TImage
+      Left = 18
+      Top = 13
+      Width = 38
+      Height = 38
+      Center = True
+      Proportional = True
+      Stretch = True
+      Transparent = True
     end
     object LblBrand: TLabel
-      Left = 68
-      Top = 8
-      Width = 240
-      Height = 30
+      Left = 66
+      Top = 9
+      Width = 190
+      Height = 28
       Caption = 'zFileTunnel'
       Font.Height = -23
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
       Transparent = True
+      Tag = 100
     end
     object LblBrandSub: TLabel
-      Left = 69
-      Top = 39
-      Width = 460
-      Height = 18
-      Caption = 'LF 加密文件隧道 · 桌面传输工作台 · 3.0.0'
-      Font.Height = -13
-      Font.Name = 'Microsoft YaHei UI'
-      ParentFont = False
-      Transparent = True
-    end
-    object LblTopState: TLabel
-      Left = 930
-      Top = 23
-      Width = 290
-      Height = 22
-      Anchors = [akTop, akRight]
-      Alignment = taRightJustify
-      AutoSize = False
-      Caption = '● 未连接'
-      Font.Height = -14
-      Font.Name = 'Microsoft YaHei UI'
-      Font.Style = [fsBold]
-      ParentFont = False
-      Transparent = True
-    end
-    object BtnTheme: TSpeedButton
-      Left = 1258
-      Top = 18
-      Width = 122
-      Height = 32
-      Anchors = [akTop, akRight]
-      Caption = '深色主题'
-      OnClick = BtnThemeClick
-    end
-    object PnlHeaderLine: TPanel
-      Left = 0
-      Top = 67
-      Width = 1400
-      Height = 1
-      Align = alBottom
-      BevelOuter = bvNone
-    end
-  end
-  object PnlBody: TPanel
-    Left = 0
-    Top = 68
-    Width = 1400
-    Height = 832
-    Align = alClient
-    BevelOuter = bvNone
-    object PnlSidebar: TPanel
-      Left = 0
-      Top = 0
+      Left = 68
+      Top = 38
       Width = 210
-      Height = 832
-      Align = alLeft
+      Height = 18
+      Caption = 'LF 加密文件隧道 · 4.0'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Transparent = True
+      Tag = 101
+    end
+    object PnlConnCard: TPanel
+      Left = 286
+      Top = 12
+      Width = 580
+      Height = 40
+      Anchors = [akLeft, akTop, akRight]
       BevelOuter = bvNone
-      object LblNavTitle: TLabel
-        Left = 18
-        Top = 18
-        Width = 120
+      ParentBackground = False
+      Tag = 141
+      object LblConnDot: TLabel
+        Left = 12
+        Top = 11
+        Width = 14
         Height = 18
-        Caption = '工作区导航'
-        Font.Height = -12
+        Caption = '●'
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Transparent = True
+        Tag = 104
+      end
+      object LblConnHost: TLabel
+        Left = 32
+        Top = 3
+        Width = 530
+        Height = 18
+        Anchors = [akLeft, akTop, akRight]
+        AutoSize = False
+        Caption = '未连接'
+        Font.Height = -14
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentFont = False
         Transparent = True
+        Tag = 100
       end
-      object BtnNavFiles: TSpeedButton
-        Left = 14
-        Top = 46
-        Width = 182
-        Height = 40
-        Caption = '  文件传输'
-        OnClick = BtnNavClick
-      end
-      object BtnNavQueue: TSpeedButton
-        Left = 14
-        Top = 92
-        Width = 182
-        Height = 40
-        Caption = '  传输队列与日志'
-        OnClick = BtnNavClick
-      end
-      object BtnNavMcp: TSpeedButton
-        Left = 14
-        Top = 138
-        Width = 182
-        Height = 40
-        Caption = '  MCP 与自动化'
-        OnClick = BtnNavClick
-      end
-      object BtnNavHelp: TSpeedButton
-        Left = 14
-        Top = 184
-        Width = 182
-        Height = 40
-        Caption = '  使用说明'
-        OnClick = BtnNavClick
-      end
-      object PnlSideCard: TPanel
-        Left = 14
-        Top = 690
-        Width = 182
-        Height = 122
-        Anchors = [akLeft, akBottom]
-        BevelOuter = bvNone
-        object LblSideCardTitle: TLabel
-          Left = 12
-          Top = 10
-          Width = 150
-          Height = 18
-          Caption = '会话状态'
-          Font.Height = -13
-          Font.Name = 'Microsoft YaHei UI'
-          Font.Style = [fsBold]
-          ParentFont = False
-          Transparent = True
-        end
-        object LblSideCardText: TLabel
-          Left = 12
-          Top = 34
-          Width = 158
-          Height = 76
-          AutoSize = False
-          Caption = '尚未连接服务器。可填写地址后连接，或点击「启动本地演示」快速体验。'
-          Font.Height = -12
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-          WordWrap = True
-        end
+      object LblConnDetail: TLabel
+        Left = 32
+        Top = 21
+        Width = 530
+        Height = 16
+        Anchors = [akLeft, akTop, akRight]
+        AutoSize = False
+        Caption = '点击右上角「连接」选择站点并登录'
+        Font.Height = -12
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Transparent = True
+        Tag = 101
       end
     end
-    object PnlMain: TPanel
-      Left = 210
+    object BtnHeaderMcp: TSpeedButton
+      Left = 888
+      Top = 14
+      Width = 84
+      Height = 36
+      Anchors = [akTop, akRight]
+      Caption = 'MCP'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 121
+      OnClick = BtnMcpClick
+    end
+    object BtnHelp: TSpeedButton
+      Left = 978
+      Top = 14
+      Width = 72
+      Height = 36
+      Anchors = [akTop, akRight]
+      Caption = '帮助'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 121
+      OnClick = BtnHelpClick
+    end
+    object BtnTheme: TSpeedButton
+      Left = 1056
+      Top = 14
+      Width = 94
+      Height = 36
+      Anchors = [akTop, akRight]
+      Caption = '主题'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 121
+      OnClick = BtnThemeClick
+    end
+    object BtnConnect: TSpeedButton
+      Left = 1156
+      Top = 14
+      Width = 108
+      Height = 36
+      Anchors = [akTop, akRight]
+      Caption = '连接'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Tag = 120
+      OnClick = BtnHeaderConnectClick
+    end
+    object PnlHeaderLine: TPanel
+      Left = 0
+      Top = 63
+      Width = 1280
+      Height = 1
+      Align = alBottom
+      BevelOuter = bvNone
+      Tag = 107
+    end
+  end
+  object PnlToolbar: TPanel
+    Left = 0
+    Top = 64
+    Width = 1280
+    Height = 52
+    Align = alTop
+    BevelOuter = bvNone
+    ParentBackground = False
+    Tag = 103
+    object BtnUpload: TSpeedButton
+      Left = 14
+      Top = 8
+      Width = 102
+      Height = 36
+      Caption = '上传'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Tag = 123
+      OnClick = ToolActionClick
+    end
+    object BtnDownload: TSpeedButton
+      Left = 124
+      Top = 8
+      Width = 102
+      Height = 36
+      Caption = '下载'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 122
+      OnClick = ToolActionClick
+    end
+    object BtnMkdir: TSpeedButton
+      Left = 236
+      Top = 8
+      Width = 112
+      Height = 36
+      Caption = '新建文件夹'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 122
+      OnClick = ToolActionClick
+    end
+    object BtnRename: TSpeedButton
+      Left = 356
+      Top = 8
+      Width = 84
+      Height = 36
+      Caption = '重命名'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 122
+      OnClick = ToolActionClick
+    end
+    object BtnDelete: TSpeedButton
+      Left = 448
+      Top = 8
+      Width = 78
+      Height = 36
+      Caption = '删除'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 124
+      OnClick = ToolActionClick
+    end
+    object PnlToolbarSep: TPanel
+      Left = 540
+      Top = 12
+      Width = 1
+      Height = 28
+      BevelOuter = bvNone
+      Tag = 107
+    end
+    object BtnRefreshAll: TSpeedButton
+      Left = 554
+      Top = 8
+      Width = 82
+      Height = 36
+      Caption = '刷新'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 122
+      OnClick = ToolActionClick
+    end
+    object LblShortcutHint: TLabel
+      Left = 660
+      Top = 18
+      Width = 604
+      Height = 18
+      Anchors = [akLeft, akTop, akRight]
+      Alignment = taRightJustify
+      AutoSize = False
+      Caption = '拖放文件到窗口即可上传 · 双击文件夹进入 · Ctrl+C / Ctrl+V 复制粘贴 · F5 刷新'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Transparent = True
+      Tag = 101
+    end
+    object PnlToolbarLine: TPanel
+      Left = 0
+      Top = 51
+      Width = 1280
+      Height = 1
+      Align = alBottom
+      BevelOuter = bvNone
+      Tag = 107
+    end
+  end
+  object PnlStatus: TPanel
+    Left = 0
+    Top = 770
+    Width = 1280
+    Height = 30
+    Align = alBottom
+    BevelOuter = bvNone
+    ParentBackground = False
+    Tag = 105
+    object LblStatus: TLabel
+      Left = 14
+      Top = 6
+      Width = 870
+      Height = 18
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = '就绪'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Transparent = True
+      Tag = 101
+    end
+    object LblStatusRight: TLabel
+      Left = 920
+      Top = 6
+      Width = 346
+      Height = 18
+      Anchors = [akTop, akRight]
+      Alignment = taRightJustify
+      AutoSize = False
+      Caption = '未连接'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Transparent = True
+      Tag = 101
+    end
+  end
+  object PnlWorkspace: TPanel
+    Left = 0
+    Top = 116
+    Width = 1280
+    Height = 654
+    Align = alClient
+    BevelOuter = bvNone
+    Tag = 106
+    object PnlFilesPage: TPanel
+      Left = 0
       Top = 0
-      Width = 1190
-      Height = 832
+      Width = 1280
+      Height = 654
       Align = alClient
       BevelOuter = bvNone
-      object PnlConnect: TPanel
+      Tag = 106
+      object PnlQueueDock: TPanel
         Left = 0
-        Top = 0
-        Width = 1190
-        Height = 62
-        Align = alTop
-        BevelOuter = bvNone
-        object LblServer: TLabel
-          Left = 16
-          Top = 21
-          Width = 44
-          Height = 18
-          Caption = '服务地址'
-          Font.Height = -13
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-        object EdtEndpoint: TEdit
-          Left = 64
-          Top = 16
-          Width = 180
-          Height = 28
-          Font.Height = -14
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Text = '127.0.0.1:19897'
-        end
-        object LblUser: TLabel
-          Left = 258
-          Top = 21
-          Width = 28
-          Height = 18
-          Caption = '用户'
-          Font.Height = -13
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-        object EdtUser: TEdit
-          Left = 292
-          Top = 16
-          Width = 86
-          Height = 28
-          Font.Height = -14
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Text = 'user'
-        end
-        object LblPassword: TLabel
-          Left = 392
-          Top = 21
-          Width = 28
-          Height = 18
-          Caption = '口令'
-          Font.Height = -13
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-        object EdtPassword: TEdit
-          Left = 426
-          Top = 16
-          Width = 142
-          Height = 28
-          Font.Height = -14
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          PasswordChar = '*'
-        end
-        object BtnConnect: TSpeedButton
-          Left = 582
-          Top = 14
-          Width = 86
-          Height = 32
-          Caption = '连接'
-          OnClick = BtnConnectClick
-        end
-        object BtnDisconnect: TSpeedButton
-          Left = 674
-          Top = 14
-          Width = 86
-          Height = 32
-          Caption = '断开'
-          Enabled = False
-          OnClick = BtnDisconnectClick
-        end
-        object BtnDemo: TSpeedButton
-          Left = 766
-          Top = 14
-          Width = 102
-          Height = 32
-          Caption = '启动本地演示'
-          OnClick = BtnDemoClick
-        end
-        object BtnRefreshAll: TSpeedButton
-          Left = 874
-          Top = 14
-          Width = 92
-          Height = 32
-          Caption = '刷新全部'
-          OnClick = BtnRefreshAllClick
-        end
-        object PnlConnectLine: TPanel
-          Left = 0
-          Top = 61
-          Width = 1190
-          Height = 1
-          Align = alBottom
-          BevelOuter = bvNone
-        end
-      end
-      object PnlToolbar: TPanel
-        Left = 0
-        Top = 62
-        Width = 1190
-        Height = 52
-        Align = alTop
-        BevelOuter = bvNone
-        object BtnUpload: TSpeedButton
-          Left = 16
-          Top = 10
-          Width = 118
-          Height = 32
-          Caption = '上传到远端 →'
-          OnClick = BtnUploadClick
-        end
-        object BtnDownload: TSpeedButton
-          Left = 140
-          Top = 10
-          Width = 118
-          Height = 32
-          Caption = '← 下载到本地'
-          OnClick = BtnDownloadClick
-        end
-        object BtnMkdir: TSpeedButton
-          Left = 264
-          Top = 10
-          Width = 112
-          Height = 32
-          Caption = '新建文件夹'
-          OnClick = BtnMkdirClick
-        end
-        object BtnRename: TSpeedButton
-          Left = 382
-          Top = 10
-          Width = 92
-          Height = 32
-          Caption = '重命名'
-          OnClick = BtnRenameClick
-        end
-        object BtnDelete: TSpeedButton
-          Left = 480
-          Top = 10
-          Width = 84
-          Height = 32
-          Caption = '删除'
-          OnClick = BtnDeleteClick
-        end
-        object BtnHash: TSpeedButton
-          Left = 570
-          Top = 10
-          Width = 126
-          Height = 32
-          Caption = '校验 SHA-256'
-          OnClick = BtnHashClick
-        end
-        object LblToolHint: TLabel
-          Left = 712
-          Top = 18
-          Width = 460
-          Height = 18
-          Anchors = [akTop, akLeft, akRight]
-          AutoSize = False
-          Caption = '双击文件夹进入 · 双击文件快速传输 · 右键更多操作'
-          Font.Height = -12
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-        object PnlToolbarLine: TPanel
-          Left = 0
-          Top = 51
-          Width = 1190
-          Height = 1
-          Align = alBottom
-          BevelOuter = bvNone
-        end
-      end
-      object PnlStatus: TPanel
-        Left = 0
-        Top = 802
-        Width = 1190
-        Height = 30
+        Top = 470
+        Width = 1280
+        Height = 184
         Align = alBottom
         BevelOuter = bvNone
-        object LblStatus: TLabel
-          Left = 14
-          Top = 7
-          Width = 720
-          Height = 18
-          Anchors = [akTop, akLeft, akRight]
-          AutoSize = False
-          Caption = '就绪'
-          Font.Height = -13
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-        object LblStatusRight: TLabel
-          Left = 740
-          Top = 7
-          Width = 436
-          Height = 18
-          Anchors = [akTop, akRight]
-          Alignment = taRightJustify
-          AutoSize = False
-          Caption = 'zFileTunnel-LF 3.0.0'
-          Font.Height = -12
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          Transparent = True
-        end
-      end
-      object PnlPages: TPanel
-        Left = 0
-        Top = 114
-        Width = 1190
-        Height = 688
-        Align = alClient
-        BevelOuter = bvNone
-        object PnlPageFiles: TPanel
+        Tag = 110
+        object PnlQueueHead: TPanel
           Left = 0
           Top = 0
-          Width = 1190
-          Height = 688
-          Align = alClient
+          Width = 1280
+          Height = 38
+          Align = alTop
           BevelOuter = bvNone
-          object PnlQueueCard: TPanel
+          ParentBackground = False
+          Tag = 111
+          object LblQueueTitle: TLabel
+            Left = 14
+            Top = 8
+            Width = 92
+            Height = 22
+            Caption = '传输队列'
+            Font.Height = -15
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            Tag = 100
+          end
+          object LblQueueSummary: TLabel
+            Left = 104
+            Top = 12
+            Width = 160
+            Height = 18
+            Caption = '0 个任务'
+            Font.Height = -12
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Transparent = True
+            Tag = 101
+          end
+          object LblProgress: TLabel
+            Left = 286
+            Top = 11
+            Width = 760
+            Height = 18
+            Anchors = [akLeft, akTop, akRight]
+            AutoSize = False
+            Caption = '等待传输任务'
+            Font.Height = -13
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Transparent = True
+            Tag = 102
+          end
+          object BtnClearQueue: TSpeedButton
+            Left = 1200
+            Top = 5
+            Width = 66
+            Height = 28
+            Anchors = [akTop, akRight]
+            Caption = '清理'
+            Font.Height = -13
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Tag = 121
+            OnClick = BtnClearQueueClick
+          end
+          object BtnQueueCollapse: TSpeedButton
+            Left = 1158
+            Top = 5
+            Width = 32
+            Height = 28
+            Anchors = [akTop, akRight]
+            Caption = ''
+            Font.Height = -13
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Tag = 121
+            OnClick = BtnQueueCollapseClick
+          end
+          object PnlProgTrack: TPanel
             Left = 0
-            Top = 508
-            Width = 1190
-            Height = 180
+            Top = 35
+            Width = 1280
+            Height = 3
             Align = alBottom
             BevelOuter = bvNone
-            object LblQueueTitle: TLabel
-              Left = 16
+            ParentBackground = False
+            Tag = 150
+            object PnlProgFill: TPanel
+              Left = 0
+              Top = 0
+              Width = 0
+              Height = 3
+              Align = alLeft
+              BevelOuter = bvNone
+              ParentBackground = False
+              Tag = 151
+            end
+          end
+        end
+        object PnlQueueBody: TPanel
+          Left = 0
+          Top = 38
+          Width = 1280
+          Height = 146
+          Align = alClient
+          BevelOuter = bvNone
+          Tag = 110
+          object PnlLogBox: TPanel
+            Left = 920
+            Top = 0
+            Width = 360
+            Height = 146
+            Align = alRight
+            BevelOuter = bvNone
+            Tag = 111
+            object PnlLogHead: TPanel
+              Left = 0
+              Top = 0
+              Width = 360
+              Height = 28
+              Align = alTop
+              BevelOuter = bvNone
+              ParentBackground = False
+              Tag = 111
+              object LblLogTitle: TLabel
+                Left = 12
+                Top = 5
+                Width = 120
+                Height = 18
+                Caption = '活动日志'
+                Font.Height = -12
+                Font.Name = 'Microsoft YaHei UI'
+                Font.Style = [fsBold]
+                ParentFont = False
+                Transparent = True
+                Tag = 100
+              end
+            end
+            object PnlLogPad: TPanel
+              Left = 0
+              Top = 28
+              Width = 360
+              Height = 118
+              Align = alClient
+              BevelOuter = bvNone
+              Tag = 111
+              object MemoLog: TMemo
+                Left = 8
+                Top = 2
+                Width = 344
+                Height = 112
+                Anchors = [akLeft, akTop, akRight, akBottom]
+                BorderStyle = bsNone
+                Font.Height = -12
+                Font.Name = 'Consolas'
+                ParentFont = False
+                ReadOnly = True
+                ScrollBars = ssVertical
+                TabOrder = 0
+                WordWrap = False
+              end
+            end
+          end
+          object PnlLogSep: TPanel
+            Left = 919
+            Top = 0
+            Width = 1
+            Height = 146
+            Align = alRight
+            BevelOuter = bvNone
+            Tag = 107
+          end
+          object GridQueue: TStringGrid
+            Left = 0
+            Top = 0
+            Width = 919
+            Height = 146
+            Align = alClient
+            ColCount = 5
+            DefaultColWidth = 150
+            DefaultRowHeight = 28
+            FixedCols = 0
+            FixedRows = 1
+            RowCount = 2
+            BorderStyle = bsNone
+            Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook]
+            TabOrder = 1
+            OnDrawCell = GridQueueDrawCell
+          end
+        end
+      end
+      object PnlDual: TPanel
+        Left = 0
+        Top = 0
+        Width = 1280
+        Height = 470
+        Align = alClient
+        BevelOuter = bvNone
+        Tag = 106
+        object PnlLocal: TPanel
+          Left = 0
+          Top = 0
+          Width = 636
+          Height = 470
+          Align = alLeft
+          BevelOuter = bvNone
+          Tag = 112
+          object PnlLocalHead: TPanel
+            Left = 0
+            Top = 0
+            Width = 636
+            Height = 42
+            Align = alTop
+            BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
+            object LblLocalTitle: TLabel
+              Left = 14
               Top = 9
-              Width = 120
+              Width = 76
               Height = 22
-              Caption = '最近传输'
-              Font.Height = -15
+              Caption = '本地文件'
+              Font.Height = -16
               Font.Name = 'Microsoft YaHei UI'
               Font.Style = [fsBold]
               ParentFont = False
               Transparent = True
+              Tag = 100
             end
-            object LblQueueHint: TLabel
-              Left = 138
+            object LblLocalCount: TLabel
+              Left = 98
               Top = 13
               Width = 320
               Height = 18
-              Caption = '上传与下载任务会在这里实时汇总'
-              Font.Height = -12
-              Font.Name = 'Microsoft YaHei UI'
-              ParentFont = False
-              Transparent = True
-            end
-            object GridQueue: TStringGrid
-              Left = 10
-              Top = 36
-              Width = 1170
-              Height = 102
-              Anchors = [akLeft, akTop, akRight, akBottom]
-              ColCount = 5
-              DefaultColWidth = 160
-              DefaultRowHeight = 28
-              FixedCols = 0
-              FixedRows = 1
-              RowCount = 2
-              Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook]
-              OnDrawCell = GridQueueDrawCell
-            end
-            object PnlProgTrack: TPanel
-              Left = 14
-              Top = 147
-              Width = 1162
-              Height = 6
-              Anchors = [akLeft, akTop, akRight]
-              BevelOuter = bvNone
-              Color = clBtnShadow
-              ParentBackground = False
-              Tag = 150
-              object PnlProgFill: TPanel
-                Left = 0
-                Top = 0
-                Width = 0
-                Height = 6
-                BevelOuter = bvNone
-                Color = clTeal
-                ParentBackground = False
-                Tag = 151
-              end
-            end
-            object LblProgress: TLabel
-              Left = 14
-              Top = 162
-              Width = 1140
-              Height = 16
-              Anchors = [akLeft, akTop, akRight]
-              AutoSize = False
-              Caption = '等待传输任务'
-              Font.Height = -12
-              Font.Name = 'Microsoft YaHei UI'
-              ParentFont = False
-              Transparent = True
-            end
-          end
-          object PnlLocal: TPanel
-            Left = 0
-            Top = 0
-            Width = 568
-            Height = 508
-            Align = alLeft
-            BevelOuter = bvNone
-            object LblLocalTitle: TLabel
-              Left = 16
-              Top = 11
-              Width = 170
-              Height = 24
-              Caption = '本地工作区'
-              Font.Height = -17
-              Font.Name = 'Microsoft YaHei UI'
-              Font.Style = [fsBold]
-              ParentFont = False
-              Transparent = True
-            end
-            object LblLocalCount: TLabel
-              Left = 400
-              Top = 16
-              Width = 152
-              Height = 18
-              Anchors = [akTop, akRight]
-              Alignment = taRightJustify
-              AutoSize = False
               Caption = '0 项'
               Font.Height = -12
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
-            end
-            object EdtLocalPath: TEdit
-              Left = 14
-              Top = 44
-              Width = 356
-              Height = 28
-              Anchors = [akTop, akLeft, akRight]
-              Font.Height = -14
-              Font.Name = 'Microsoft YaHei UI'
-              ParentFont = False
-              OnKeyDown = EdtLocalPathKeyDown
-            end
-            object BtnLocalGo: TSpeedButton
-              Left = 376
-              Top = 42
-              Width = 62
-              Height = 30
-              Anchors = [akTop, akRight]
-              Caption = '打开'
-              OnClick = BtnLocalGoClick
+              Tag = 101
             end
             object BtnLocalUp: TSpeedButton
-              Left = 444
-              Top = 42
-              Width = 38
-              Height = 30
+              Left = 544
+              Top = 7
+              Width = 30
+              Height = 28
               Anchors = [akTop, akRight]
-              Caption = '↑'
+              Caption = ''
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
               OnClick = BtnLocalUpClick
             end
             object BtnLocalRefresh: TSpeedButton
-              Left = 488
-              Top = 42
-              Width = 66
-              Height = 30
+              Left = 580
+              Top = 7
+              Width = 30
+              Height = 28
               Anchors = [akTop, akRight]
-              Caption = '刷新'
+              Caption = ''
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
               OnClick = BtnLocalRefreshClick
             end
-            object GridLocal: TStringGrid
-              Left = 10
-              Top = 82
-              Width = 548
-              Height = 416
-              Anchors = [akLeft, akTop, akRight, akBottom]
-              ColCount = 4
-              DefaultColWidth = 120
-              DefaultRowHeight = 30
-              FixedCols = 0
-              FixedRows = 1
-              RowCount = 2
-              PopupMenu = MenuLocal
-              ScrollBars = ssNone
-              Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook]
-              OnClick = GridLocalClick
-              OnDblClick = GridLocalDblClick
-              OnDrawCell = GridLocalDrawCell
+            object PnlLocalHeadLine: TPanel
+              Left = 0
+              Top = 41
+              Width = 636
+              Height = 1
+              Align = alBottom
+              BevelOuter = bvNone
+              Tag = 107
             end
           end
-          object SplitterLocal: TSplitter
-            Left = 568
-            Top = 0
-            Width = 10
-            Height = 508
-            Align = alLeft
-            MinSize = 360
-            ResizeStyle = rsUpdate
-          end
-          object PnlRemote: TPanel
-            Left = 578
-            Top = 0
-            Width = 612
-            Height = 508
-            Align = alClient
+          object PnlLocalPath: TPanel
+            Left = 0
+            Top = 42
+            Width = 636
+            Height = 40
+            Align = alTop
             BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
+            object EdtLocalPath: TEdit
+              Left = 10
+              Top = 6
+              Width = 552
+              Height = 28
+              Anchors = [akLeft, akTop, akRight]
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              TabOrder = 0
+              OnKeyDown = EdtLocalPathKeyDown
+            end
+            object BtnLocalGo: TSpeedButton
+              Left = 570
+              Top = 6
+              Width = 56
+              Height = 28
+              Anchors = [akTop, akRight]
+              Caption = '转到'
+              Font.Height = -12
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
+              OnClick = BtnLocalGoClick
+            end
+          end
+          object PnlLocalFoot: TPanel
+            Left = 0
+            Top = 442
+            Width = 636
+            Height = 28
+            Align = alBottom
+            BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
+            object LblLocalHint: TLabel
+              Left = 12
+              Top = 5
+              Width = 600
+              Height = 18
+              Anchors = [akLeft, akTop, akRight]
+              AutoSize = False
+              Caption = '双击文件夹进入 · 拖动到右侧上传 · 右键管理'
+              Font.Height = -12
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Transparent = True
+              Tag = 101
+            end
+          end
+          object GridLocal: TStringGrid
+            Left = 0
+            Top = 82
+            Width = 636
+            Height = 360
+            Align = alClient
+            BorderStyle = bsNone
+            ColCount = 4
+            DefaultColWidth = 140
+            DefaultRowHeight = 30
+            FixedCols = 0
+            FixedRows = 1
+            RowCount = 2
+            PopupMenu = PopupLocal
+            Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook, goRangeSelect]
+            TabOrder = 1
+            OnClick = GridLocalClick
+            OnDblClick = GridLocalDblClick
+            OnDragDrop = GridLocalDragDrop
+            OnDragOver = GridLocalDragOver
+            OnDrawCell = GridLocalDrawCell
+            OnEndDrag = GridLocalEndDrag
+            OnKeyDown = GridLocalKeyDown
+            OnMouseDown = GridLocalMouseDown
+            OnMouseMove = GridLocalMouseMove
+            OnStartDrag = GridLocalStartDrag
+          end
+        end
+        object SplitterLocal: TSplitter
+          Left = 636
+          Top = 0
+          Width = 8
+          Height = 470
+          Align = alLeft
+          MinSize = 300
+          ResizeStyle = rsUpdate
+        end
+        object PnlRemote: TPanel
+          Left = 644
+          Top = 0
+          Width = 636
+          Height = 470
+          Align = alClient
+          BevelOuter = bvNone
+          Tag = 112
+          object PnlRemoteHead: TPanel
+            Left = 0
+            Top = 0
+            Width = 636
+            Height = 42
+            Align = alTop
+            BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
             object LblRemoteTitle: TLabel
-              Left = 16
-              Top = 11
-              Width = 170
-              Height = 24
-              Caption = '远端服务器'
-              Font.Height = -17
+              Left = 14
+              Top = 9
+              Width = 150
+              Height = 22
+              Caption = '远程服务器'
+              Font.Height = -16
               Font.Name = 'Microsoft YaHei UI'
               Font.Style = [fsBold]
               ParentFont = False
               Transparent = True
+              Tag = 100
             end
             object LblRemoteCount: TLabel
-              Left = 444
-              Top = 16
-              Width = 152
+              Left = 112
+              Top = 13
+              Width = 320
               Height = 18
-              Anchors = [akTop, akRight]
-              Alignment = taRightJustify
-              AutoSize = False
               Caption = '未连接'
               Font.Height = -12
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
-            end
-            object EdtRemotePath: TEdit
-              Left = 14
-              Top = 44
-              Width = 396
-              Height = 28
-              Anchors = [akTop, akLeft, akRight]
-              Font.Height = -14
-              Font.Name = 'Microsoft YaHei UI'
-              ParentFont = False
-              Text = '.'
-              OnKeyDown = EdtRemotePathKeyDown
-            end
-            object BtnRemoteGo: TSpeedButton
-              Left = 416
-              Top = 42
-              Width = 62
-              Height = 30
-              Anchors = [akTop, akRight]
-              Caption = '打开'
-              OnClick = BtnRemoteGoClick
+              Tag = 101
             end
             object BtnRemoteUp: TSpeedButton
-              Left = 484
-              Top = 42
-              Width = 38
-              Height = 30
+              Left = 544
+              Top = 7
+              Width = 30
+              Height = 28
               Anchors = [akTop, akRight]
-              Caption = '↑'
+              Caption = ''
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
               OnClick = BtnRemoteUpClick
             end
             object BtnRemoteRefresh: TSpeedButton
-              Left = 528
-              Top = 42
-              Width = 66
-              Height = 30
+              Left = 580
+              Top = 7
+              Width = 30
+              Height = 28
               Anchors = [akTop, akRight]
-              Caption = '刷新'
+              Caption = ''
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
               OnClick = BtnRemoteRefreshClick
             end
-            object GridRemote: TStringGrid
-              Left = 10
-              Top = 82
-              Width = 592
-              Height = 416
-              Anchors = [akLeft, akTop, akRight, akBottom]
-              ColCount = 4
-              DefaultColWidth = 120
-              DefaultRowHeight = 30
-              FixedCols = 0
-              FixedRows = 1
-              RowCount = 2
-              PopupMenu = MenuRemote
-              ScrollBars = ssNone
-              Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook]
-              OnClick = GridRemoteClick
-              OnDblClick = GridRemoteDblClick
-              OnDrawCell = GridRemoteDrawCell
+            object PnlRemoteHeadLine: TPanel
+              Left = 0
+              Top = 41
+              Width = 636
+              Height = 1
+              Align = alBottom
+              BevelOuter = bvNone
+              Tag = 107
             end
           end
-        end
-        object PnlPageQueue: TPanel
-          Left = 0
-          Top = 0
-          Width = 1190
-          Height = 688
-          Align = alClient
-          BevelOuter = bvNone
-          Visible = False
-          object LblQueuePageTitle: TLabel
-            Left = 16
-            Top = 14
-            Width = 180
-            Height = 26
-            Caption = '传输队列'
-            Font.Height = -19
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            ParentFont = False
-            Transparent = True
+          object PnlRemotePath: TPanel
+            Left = 0
+            Top = 42
+            Width = 636
+            Height = 40
+            Align = alTop
+            BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
+            object EdtRemotePath: TEdit
+              Left = 10
+              Top = 6
+              Width = 552
+              Height = 28
+              Anchors = [akLeft, akTop, akRight]
+              Font.Height = -13
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              TabOrder = 0
+              OnKeyDown = EdtRemotePathKeyDown
+            end
+            object BtnRemoteGo: TSpeedButton
+              Left = 570
+              Top = 6
+              Width = 56
+              Height = 28
+              Anchors = [akTop, akRight]
+              Caption = '转到'
+              Font.Height = -12
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Tag = 121
+              OnClick = BtnRemoteGoClick
+            end
           end
-          object LblQueuePageSub: TLabel
-            Left = 140
-            Top = 20
-            Width = 560
-            Height = 18
-            Caption = '完整任务记录、方向、大小与状态；右侧为操作日志'
-            Font.Height = -13
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
-            Transparent = True
+          object PnlRemoteFoot: TPanel
+            Left = 0
+            Top = 442
+            Width = 636
+            Height = 28
+            Align = alBottom
+            BevelOuter = bvNone
+            ParentBackground = False
+            Tag = 113
+            object LblRemoteHint: TLabel
+              Left = 12
+              Top = 5
+              Width = 600
+              Height = 18
+              Anchors = [akLeft, akTop, akRight]
+              AutoSize = False
+              Caption = '双击文件夹进入 · 拖动到左侧下载 · 支持窗口文件拖入上传'
+              Font.Height = -12
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Transparent = True
+              Tag = 101
+            end
           end
-          object BtnClearQueue: TSpeedButton
-            Left = 1060
-            Top = 14
-            Width = 114
-            Height = 32
-            Anchors = [akTop, akRight]
-            Caption = '清空队列'
-            OnClick = BtnClearQueueClick
-          end
-          object GridQueueFull: TStringGrid
-            Left = 12
-            Top = 78
-            Width = 788
-            Height = 596
-            Anchors = [akLeft, akTop, akRight, akBottom]
-            ColCount = 5
-            DefaultColWidth = 150
+          object GridRemote: TStringGrid
+            Left = 0
+            Top = 82
+            Width = 636
+            Height = 360
+            Align = alClient
+            BorderStyle = bsNone
+            ColCount = 4
+            DefaultColWidth = 140
             DefaultRowHeight = 30
             FixedCols = 0
             FixedRows = 1
             RowCount = 2
-            Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook]
-            OnDrawCell = GridQueueDrawCell
-          end
-          object PnlLog: TPanel
-            Left = 812
-            Top = 78
-            Width = 366
-            Height = 596
-            Anchors = [akTop, akLeft, akRight, akBottom]
-            BevelOuter = bvNone
-            object LblLogTitle: TLabel
-              Left = 12
-              Top = 9
-              Width = 120
-              Height = 22
-              Caption = '操作日志'
-              Font.Height = -15
-              Font.Name = 'Microsoft YaHei UI'
-              Font.Style = [fsBold]
-              ParentFont = False
-              Transparent = True
-            end
-            object MemoLog: TMemo
-              Left = 10
-              Top = 36
-              Width = 346
-              Height = 550
-              Anchors = [akLeft, akTop, akRight, akBottom]
-              BorderStyle = bsNone
-              Font.Height = -13
-              Font.Name = 'Consolas'
-              ParentFont = False
-              ReadOnly = True
-              ScrollBars = ssVertical
-              WordWrap = False
-            end
-          end
-        end
-        object PnlPageMcp: TPanel
-          Left = 0
-          Top = 0
-          Width = 1190
-          Height = 688
-          Align = alClient
-          BevelOuter = bvNone
-          Visible = False
-          object LblMcpTitle: TLabel
-            Left = 16
-            Top = 14
-            Width = 220
-            Height = 26
-            Caption = 'MCP 与自动化'
-            Font.Height = -19
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            ParentFont = False
-            Transparent = True
-          end
-          object LblMcpSub: TLabel
-            Left = 16
-            Top = 46
-            Width = 1140
-            Height = 18
-            Anchors = [akTop, akLeft, akRight]
-            AutoSize = False
-            Caption = 'zft_mcp 提供标准 MCP stdio / HTTP 服务，可接入 Z-AgentHub、Claude Desktop 等支持 MCP 的客户端。'
-            Font.Height = -13
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
-            Transparent = True
-          end
-          object PnlMcpSide: TPanel
-            Left = 14
-            Top = 78
-            Width = 362
-            Height = 596
-            BevelOuter = bvNone
-            object LblMcpStateTitle: TLabel
-              Left = 14
-              Top = 12
-              Width = 120
-              Height = 22
-              Caption = '接入状态'
-              Font.Height = -15
-              Font.Name = 'Microsoft YaHei UI'
-              Font.Style = [fsBold]
-              ParentFont = False
-              Transparent = True
-            end
-            object LblMcpState: TLabel
-              Left = 14
-              Top = 40
-              Width = 332
-              Height = 64
-              AutoSize = False
-              Caption = '安装包内已附带 zft_mcp 与全部运行依赖，无需额外安装 Python / Node。'
-              Font.Height = -13
-              Font.Name = 'Microsoft YaHei UI'
-              ParentFont = False
-              Transparent = True
-              WordWrap = True
-            end
-            object BtnCopyMcp: TSpeedButton
-              Left = 14
-              Top = 112
-              Width = 160
-              Height = 34
-              Caption = '复制接入命令'
-              OnClick = BtnCopyMcpClick
-            end
-            object BtnRefreshMcp: TSpeedButton
-              Left = 182
-              Top = 112
-              Width = 160
-              Height = 34
-              Caption = '刷新接入说明'
-              OnClick = BtnRefreshMcpClick
-            end
-            object LblMcpToolsTitle: TLabel
-              Left = 14
-              Top = 166
-              Width = 120
-              Height = 22
-              Caption = '工具清单'
-              Font.Height = -15
-              Font.Name = 'Microsoft YaHei UI'
-              Font.Style = [fsBold]
-              ParentFont = False
-              Transparent = True
-            end
-            object MemoMcpTools: TMemo
-              Left = 12
-              Top = 194
-              Width = 338
-              Height = 390
-              Anchors = [akLeft, akTop, akRight, akBottom]
-              BorderStyle = bsNone
-              Font.Height = -13
-              Font.Name = 'Consolas'
-              ParentFont = False
-              ReadOnly = True
-              ScrollBars = ssVertical
-              WordWrap = False
-            end
-          end
-          object MemoMcp: TMemo
-            Left = 392
-            Top = 78
-            Width = 784
-            Height = 596
-            Anchors = [akLeft, akTop, akRight, akBottom]
-            BorderStyle = bsNone
-            Font.Height = -13
-            Font.Name = 'Consolas'
-            ParentFont = False
-            ReadOnly = True
-            ScrollBars = ssBoth
-            WordWrap = False
-          end
-        end
-        object PnlPageHelp: TPanel
-          Left = 0
-          Top = 0
-          Width = 1190
-          Height = 688
-          Align = alClient
-          BevelOuter = bvNone
-          Visible = False
-          object LblHelpTitle: TLabel
-            Left = 16
-            Top = 14
-            Width = 220
-            Height = 26
-            Caption = '使用说明'
-            Font.Height = -19
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            ParentFont = False
-            Transparent = True
-          end
-          object LblHelpSub: TLabel
-            Left = 16
-            Top = 46
-            Width = 1140
-            Height = 18
-            Anchors = [akTop, akLeft, akRight]
-            AutoSize = False
-            Caption = '桌面端、Web 控制台、CLI 与 MCP 使用同一套加密文件隧道和账户口令。'
-            Font.Height = -13
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
-            Transparent = True
-          end
-          object MemoHelp: TMemo
-            Left = 14
-            Top = 78
-            Width = 1162
-            Height = 596
-            Anchors = [akLeft, akTop, akRight, akBottom]
-            BorderStyle = bsNone
-            Font.Height = -14
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
-            ReadOnly = True
-            ScrollBars = ssVertical
-            WordWrap = True
+            PopupMenu = PopupRemote
+            Options = [goColSizing, goRowSelect, goHeaderHotTracking, goHeaderPushedLook, goRangeSelect]
+            TabOrder = 1
+            OnClick = GridRemoteClick
+            OnDblClick = GridRemoteDblClick
+            OnDragDrop = GridRemoteDragDrop
+            OnDragOver = GridRemoteDragOver
+            OnDrawCell = GridRemoteDrawCell
+            OnEndDrag = GridRemoteEndDrag
+            OnKeyDown = GridRemoteKeyDown
+            OnMouseDown = GridRemoteMouseDown
+            OnMouseMove = GridRemoteMouseMove
+            OnStartDrag = GridRemoteStartDrag
           end
         end
       end
     end
+    object PnlMcpPage: TPanel
+      Left = 0
+      Top = 0
+      Width = 1280
+      Height = 654
+      Align = alClient
+      BevelOuter = bvNone
+      Visible = False
+      Tag = 106
+      object PnlMcpTop: TPanel
+        Left = 0
+        Top = 0
+        Width = 1280
+        Height = 60
+        Align = alTop
+        BevelOuter = bvNone
+        ParentBackground = False
+        Tag = 113
+        object BtnMcpBack: TSpeedButton
+          Left = 14
+          Top = 12
+          Width = 98
+          Height = 34
+          Caption = '← 返回文件'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Tag = 121
+          OnClick = BtnBackFilesClick
+        end
+        object LblMcpTitle: TLabel
+          Left = 126
+          Top = 8
+          Width = 280
+          Height = 24
+          Caption = 'MCP 与自动化'
+          Font.Height = -19
+          Font.Name = 'Microsoft YaHei UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          Transparent = True
+          Tag = 100
+        end
+        object LblMcpSub: TLabel
+          Left = 127
+          Top = 34
+          Width = 560
+          Height = 18
+          Caption = '让智能体通过标准 MCP 工具接管上传、下载、目录管理与校验'
+          Font.Height = -12
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Transparent = True
+          Tag = 101
+        end
+        object BtnCopyMcp: TSpeedButton
+          Left = 1162
+          Top = 12
+          Width = 104
+          Height = 34
+          Anchors = [akTop, akRight]
+          Caption = '复制配置'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Tag = 121
+          OnClick = BtnCopyMcpClick
+        end
+        object BtnRefreshMcp: TSpeedButton
+          Left = 1052
+          Top = 12
+          Width = 102
+          Height = 34
+          Anchors = [akTop, akRight]
+          Caption = '刷新状态'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Tag = 121
+          OnClick = BtnRefreshMcpClick
+        end
+        object PnlMcpTopLine: TPanel
+          Left = 0
+          Top = 59
+          Width = 1280
+          Height = 1
+          Align = alBottom
+          BevelOuter = bvNone
+          Tag = 107
+        end
+      end
+      object PnlMcpBody: TPanel
+        Left = 0
+        Top = 60
+        Width = 1280
+        Height = 594
+        Align = alClient
+        BevelOuter = bvNone
+        Tag = 106
+        object PnlMcpSide: TPanel
+          Left = 0
+          Top = 0
+          Width = 352
+          Height = 594
+          Align = alLeft
+          BevelOuter = bvNone
+          ParentBackground = False
+          Tag = 114
+          object LblMcpStateTitle: TLabel
+            Left = 16
+            Top = 14
+            Width = 160
+            Height = 20
+            Caption = '接入状态'
+            Font.Height = -14
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            Tag = 100
+          end
+          object LblMcpState: TLabel
+            Left = 16
+            Top = 40
+            Width = 320
+            Height = 86
+            AutoSize = False
+            Font.Height = -12
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Transparent = True
+            WordWrap = True
+            Tag = 101
+          end
+          object LblMcpToolsTitle: TLabel
+            Left = 16
+            Top = 136
+            Width = 200
+            Height = 20
+            Caption = '智能体可用工具（14）'
+            Font.Height = -14
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            Tag = 100
+          end
+          object MemoMcpTools: TMemo
+            Left = 16
+            Top = 164
+            Width = 320
+            Height = 412
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -12
+            Font.Name = 'Consolas'
+            ParentFont = False
+            ReadOnly = True
+            ScrollBars = ssVertical
+            TabOrder = 0
+            WordWrap = False
+          end
+        end
+        object PnlMcpSep: TPanel
+          Left = 352
+          Top = 0
+          Width = 1
+          Height = 594
+          Align = alLeft
+          BevelOuter = bvNone
+          Tag = 107
+        end
+        object PnlMcpDoc: TPanel
+          Left = 353
+          Top = 0
+          Width = 927
+          Height = 594
+          Align = alClient
+          BevelOuter = bvNone
+          Tag = 106
+          object MemoMcp: TMemo
+            Left = 14
+            Top = 14
+            Width = 899
+            Height = 566
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -12
+            Font.Name = 'Consolas'
+            ParentFont = False
+            ReadOnly = True
+            ScrollBars = ssBoth
+            TabOrder = 0
+            WordWrap = False
+          end
+        end
+      end
+    end
+    object PnlHelpPage: TPanel
+      Left = 0
+      Top = 0
+      Width = 1280
+      Height = 654
+      Align = alClient
+      BevelOuter = bvNone
+      Visible = False
+      Tag = 106
+      object PnlHelpTop: TPanel
+        Left = 0
+        Top = 0
+        Width = 1280
+        Height = 60
+        Align = alTop
+        BevelOuter = bvNone
+        ParentBackground = False
+        Tag = 113
+        object BtnHelpBack: TSpeedButton
+          Left = 14
+          Top = 12
+          Width = 98
+          Height = 34
+          Caption = '← 返回文件'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Tag = 121
+          OnClick = BtnBackFilesClick
+        end
+        object LblHelpTitle: TLabel
+          Left = 126
+          Top = 8
+          Width = 280
+          Height = 24
+          Caption = '操作说明与快捷键'
+          Font.Height = -19
+          Font.Name = 'Microsoft YaHei UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          Transparent = True
+          Tag = 100
+        end
+        object LblHelpSub: TLabel
+          Left = 127
+          Top = 34
+          Width = 620
+          Height = 18
+          Caption = '像熟悉的 FTP 客户端一样：连接、双栏浏览、拖放传输、队列管理、MCP 自动化'
+          Font.Height = -12
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Transparent = True
+          Tag = 101
+        end
+        object PnlHelpTopLine: TPanel
+          Left = 0
+          Top = 59
+          Width = 1280
+          Height = 1
+          Align = alBottom
+          BevelOuter = bvNone
+          Tag = 107
+        end
+      end
+      object PnlHelpBody: TPanel
+        Left = 0
+        Top = 60
+        Width = 1280
+        Height = 594
+        Align = alClient
+        BevelOuter = bvNone
+        ParentBackground = False
+        Tag = 106
+        object MemoHelp: TMemo
+          Left = 24
+          Top = 18
+          Width = 1232
+          Height = 558
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          BorderStyle = bsNone
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          ReadOnly = True
+          ScrollBars = ssVertical
+          TabOrder = 0
+          WordWrap = False
+        end
+      end
+    end
   end
-  object MenuLocal: TPopupMenu
-    Left = 500
-    Top = 600
+  object PopupLocal: TPopupMenu
+    Left = 96
+    Top = 8
     object MiLocalUpload: TMenuItem
-      Caption = '上传到远端'
-      OnClick = BtnUploadClick
+      Caption = '上传所选到远端'
+      Tag = 110
+      OnClick = MenuCommandClick
+    end
+    object MiLocalCopy: TMenuItem
+      Caption = '复制'
+      Tag = 107
+      OnClick = MenuCommandClick
+    end
+    object MiLocalPaste: TMenuItem
+      Caption = '粘贴到当前目录'
+      Tag = 108
+      OnClick = MenuCommandClick
+    end
+    object MiLocalSep1: TMenuItem
+      Caption = '-'
     end
     object MiLocalRefresh: TMenuItem
       Caption = '刷新本地目录'
-      OnClick = BtnLocalRefreshClick
+      Tag = 103
+      OnClick = MenuCommandClick
     end
   end
-  object MenuRemote: TPopupMenu
-    Left = 560
-    Top = 600
+  object PopupRemote: TPopupMenu
+    Left = 152
+    Top = 8
     object MiRemoteDownload: TMenuItem
-      Caption = '下载到本地'
-      OnClick = BtnDownloadClick
+      Caption = '下载所选到本地'
+      Tag = 111
+      OnClick = MenuCommandClick
+    end
+    object MiRemoteCopy: TMenuItem
+      Caption = '复制'
+      Tag = 107
+      OnClick = MenuCommandClick
+    end
+    object MiRemotePaste: TMenuItem
+      Caption = '粘贴到当前目录'
+      Tag = 108
+      OnClick = MenuCommandClick
+    end
+    object MiRemoteSep1: TMenuItem
+      Caption = '-'
     end
     object MiRemoteMkdir: TMenuItem
-      Caption = '新建文件夹'
-      OnClick = BtnMkdirClick
+      Caption = '新建文件夹…'
+      Tag = 104
+      OnClick = MenuCommandClick
     end
     object MiRemoteRename: TMenuItem
-      Caption = '重命名'
-      OnClick = BtnRenameClick
+      Caption = '重命名…'
+      Tag = 105
+      OnClick = MenuCommandClick
     end
     object MiRemoteHash: TMenuItem
       Caption = '校验 SHA-256'
-      OnClick = BtnHashClick
+      Tag = 118
+      OnClick = MenuCommandClick
+    end
+    object MiRemoteSep2: TMenuItem
+      Caption = '-'
     end
     object MiRemoteDelete: TMenuItem
-      Caption = '删除'
-      OnClick = BtnDeleteClick
+      Caption = '删除…'
+      Tag = 106
+      OnClick = MenuCommandClick
     end
     object MiRemoteRefresh: TMenuItem
       Caption = '刷新远端目录'
-      OnClick = BtnRemoteRefreshClick
+      Tag = 103
+      OnClick = MenuCommandClick
     end
   end
   object TimerAuto: TTimer
     Enabled = False
-    Interval = 200
+    Interval = 250
+    Left = 208
+    Top = 8
     OnTimer = TimerAutoTimer
-    Left = 640
-    Top = 600
   end
 end

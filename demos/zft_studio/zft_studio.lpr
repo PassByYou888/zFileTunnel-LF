@@ -28,10 +28,13 @@ SOFTWARE.
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
+{$IFDEF MSWINDOWS}
+{$R 'zft_studio.res'}
+{$ENDIF}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, ZFTStudio.Main;
+  Interfaces, Forms, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudio.Main;
 
 begin
   RequireDerivedFormResource := True;

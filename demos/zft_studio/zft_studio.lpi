@@ -8,7 +8,7 @@
             <Title Value="zft_studio"/>
             <Scaled Value="True"/>
             <ResourceType Value="res"/>
-            <Icon Value="0"/>
+            <Icon Value="..\..\assets\zft.ico"/>
         </General>
         <BuildModes Count="2">
             <Item1 Name="Release" Default="True">
@@ -90,6 +90,17 @@
                 <ComponentName Value="FormZFTStudio"/>
                 <HasResources Value="True"/>
                 <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudio.login.pas"/>
+                <ComponentName Value="FormZFLogin"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudio.theme.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
         </Units>
