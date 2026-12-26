@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>zFileTunnel Web · 加密文件隧道</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- 登录视图 -->
+  <main id="loginView" class="login-view">
+    <section class="login-shell">
+      <div class="login-brand">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="img"><use href="#mark-tunnel"/></svg>
+          </span>
+          <div>
+            <p class="eyebrow">zFileTunnel · LingoFuse</p>
+            <h1>加密文件隧道</h1>
+          </div>
+        </div>
+        <p class="login-lead">把服务器变成一条受控、可审计的文件隧道。浏览器、桌面客户端和命令行共用同一套 LingoFuse 口令与分块传输规则。</p>
+        <ul class="feature-list">
+          <li><span class="feature-ico">◈</span><div><strong>挑战响应认证</strong><small>口令在浏览器内完成 PBKDF2 派生，明文不离开本机。</small></div></li>
+          <li><span class="feature-ico">◈</span><div><strong>AES-256-CBC + HMAC-SHA256</strong><small>每个分块绑定会话、序号、偏移与路径，篡改即失效。</small></div></li>
+          <li><span class="feature-ico">◈</span><div><strong>浏览器 / 桌面 / 命令行</strong><small>同一服务端，多端协作；Web 端也能上传、下载与管理文件。</small></div></li>
+        </ul>
+        <div class="login-brand-foot">
+          <span class="pill" id="loginLabel">zFileTunnel 服务</span>
+          <button type="button" class="link-btn" id="loginClientsBtn">下载客户端</button>
+        </div>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-top-actions">
+          <button type="button" class="icon-btn" id="themeLoginBtn" aria-label="切换深浅色主题" title="切换深浅色主题"></button>
+        </div>
+        <div class="login-heading">
+          <p class="eyebrow">安全登录</p>
+          <h2>欢迎回来</h2>
+          <p>输入服务器共享口令，建立受保护的 Web 会话。</p>
+        </div>
+        <form id="loginForm" class="form-stack" autocomplete="off">
+          <label class="field">
+            <span>用户名</span>
+            <input id="loginUser" name="user" type="text" value="admin" maxlength="64" autocomplete="username" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>共享口令</span>
+            <span class="input-wrap">
+              <input id="loginPassword" name="password" type="password" placeholder="输入服务口令" autocomplete="current-password" required>
+              <button type="button" class="input-action" id="togglePassword" aria-label="显示或隐藏口令" title="显示或隐藏口令">显示</button>
+            </span>
+          </label>
+          <p class="form-error" id="loginError" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block" id="loginSubmit">
+            <span class="btn-label">连接服务器</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+        <div class="login-meta">
+          <div class="meta-line"><span>协议</span><strong>LingoFuse / zFileTunnel v1</strong></div>
+          <div class="meta-line"><span>加密</span><strong>AES-256-CBC · HMAC-SHA256</strong></div>
+          <div class="meta-line"><span>会话</span><strong>HttpOnly Cookie · 8 小时</strong></div>
+        </div>
+        <p class="login-note">提示：通过公网访问时请放在 HTTPS 反向代理之后，避免会话 Cookie 在明文链路上暴露。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 应用视图 -->
+  <div id="appView" class="app-view" hidden>
+    <aside class="sidebar">
+      <div class="side-brand">
+        <span class="brand-mark small" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><use href="#mark-tunnel"/></svg>
+        </span>
+        <div>
+          <strong>zFileTunnel</strong>
+          <small>Web Console</small>
+        </div>
+      </div>
+      <nav class="side-nav" aria-label="主导航">
+        <button type="button" class="nav-item active" data-nav="files">
+          <span class="nav-ico" data-icon="folder"></span><span>文件管理</span>
+        </button>
+        <button type="button" class="nav-item" id="sideClientsBtn">
+          <span class="nav-ico" data-icon="download"></span><span>下载客户端</span>
+        </button>
+        <button type="button" class="nav-item" id="sideInfoBtn">
+          <span class="nav-ico" data-icon="info"></span><span>关于与安全</span>
+        </button>
+      </nav>
+      <div class="side-server">
+        <p class="side-label">当前服务器</p>
+        <strong id="sideServerLabel">zFileTunnel</strong>
+        <div class="side-tags">
+          <span class="dot-pill" id="sideMode"><i></i><span>读写模式</span></span>
+          <span class="pill" id="sideApp">zFileTunnel</span>
+        </div>
+        <p class="side-expiry" id="sideSessionInfo">会话有效</p>
+      </div>
+      <div class="side-foot">
+        <button type="button" class="side-theme" id="themeAppBtn"><span data-icon="sun"></span><span>切换主题</span></button>
+        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v2.0.0</span></div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button type="button" class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="打开导航">☰</button>
+          <div>
+            <p class="eyebrow">服务器文件</p>
+            <h1 id="pageTitle">文件管理</h1>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-chip" id="connChip"><i></i><span>已连接</span></span>
+          <div class="user-chip"><span class="avatar" id="userAvatar">A</span><span id="userName">admin</span></div>
+          <button type="button" class="btn btn-ghost" id="logoutBtn">退出</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="stats-grid" aria-label="服务状态">
+          <article class="stat-card">
+            <span class="stat-label">服务模式</span>
+            <strong id="statMode">读写</strong>
+            <small id="statRootLabel">受控根目录</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">累计上传</span>
+            <strong id="statUp">0 B</strong>
+            <small>经服务端统计</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">累计下载</span>
+            <strong id="statDown">0 B</strong>
+            <small>经服务端统计</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">协议调用</span>
+            <strong id="statCalls">0</strong>
+            <small id="statChunk">分块 1 MiB</small>
+          </article>
+        </section>
+
+        <section class="file-card">
+          <div class="file-card-head">
+            <div class="path-row">
+              <nav class="breadcrumbs" id="breadcrumbs" aria-label="当前路径"></nav>
+              <button type="button" class="icon-btn subtle" id="refreshBtn" aria-label="刷新文件列表" title="刷新"></button>
+            </div>
+            <div class="toolbar">
+              <label class="search-box">
+                <span data-icon="search"></span>
+                <input id="searchInput" type="search" placeholder="筛选当前目录…" autocomplete="off">
+              </label>
+              <button type="button" class="btn btn-soft" id="newFolderBtn"><span data-icon="folderPlus"></span>新建文件夹</button>
+              <button type="button" class="btn btn-primary" id="uploadBtn"><span data-icon="upload"></span>上传文件</button>
+              <input id="fileInput" type="file" multiple hidden>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="file-table">
+              <thead>
+                <tr>
+                  <th class="col-name">名称</th>
+                  <th class="col-size">大小</th>
+                  <th class="col-time">修改时间</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="fileRows"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState" hidden>
+              <div class="empty-orb" aria-hidden="true"><span data-icon="folder"></span></div>
+              <h3 id="emptyTitle">这个目录还是空的</h3>
+              <p id="emptyText">上传第一个文件，或新建一个文件夹开始整理。</p>
+              <button type="button" class="btn btn-soft" id="emptyUploadBtn"><span data-icon="upload"></span>上传文件</button>
+            </div>
+            <div class="loading-mask" id="listLoading"><span class="spinner dark"></span><span>正在读取目录…</span></div>
+          </div>
+          <div class="file-card-foot">
+            <span id="listSummary">0 个项目</span>
+            <span class="foot-hint">点击文件夹进入 · 文件支持下载、重命名、删除与哈希校验</span>
+          </div>
+        </section>
+
+        <section class="quick-card">
+          <div class="quick-item">
+            <div class="quick-ico"><span data-icon="shield"></span></div>
+            <div>
+              <strong>LingoFuse 加密隧道</strong>
+              <p>Web 端与桌面客户端复用同一套挑战响应认证、AES-256 分块封包与路径沙箱。</p>
+            </div>
+            <button type="button" class="link-btn" id="aboutBtn">查看安全说明</button>
+          </div>
+          <div class="quick-divider"></div>
+          <div class="quick-item">
+            <div class="quick-ico"><span data-icon="monitor"></span></div>
+            <div>
+              <strong>需要桌面客户端？</strong>
+              <p>从当前服务器直接下载 Windows、Linux 或 macOS 客户端包。</p>
+            </div>
+            <button type="button" class="link-btn" id="quickClientsBtn">客户端下载</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 传输队列 -->
+  <aside class="transfer-dock" id="transferDock" hidden aria-live="polite">
+    <div class="dock-head">
+      <strong>传输任务</strong>
+      <button type="button" class="icon-btn subtle" id="dockToggleBtn" aria-label="收起或展开传输任务" title="收起或展开">–</button>
+    </div>
+    <div class="dock-list" id="transferList"></div>
+  </aside>
+
+  <!-- 模态框 -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">操作</p>
+          <h2 id="modalTitle">标题</h2>
+        </div>
+        <button type="button" class="icon-btn" id="modalCloseBtn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark-tunnel" viewBox="0 0 48 48">
+      <defs>
+        <linearGradient id="g-tunnel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2dd4bf"/>
+          <stop offset="1" stop-color="#0f766e"/>
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#g-tunnel)"/>
+      <path d="M13 17h14a7 7 0 0 1 0 14h-4l-3.5 5V31H13a6 6 0 0 1 0-12h1" fill="none" stroke="#f0fdfa" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="33.5" cy="17" r="2.6" fill="#f0fdfa"/>
+    </symbol>
+  </svg>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
