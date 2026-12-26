@@ -52,7 +52,7 @@ uses
   Z.FileTunnel.WebAssets;
 
 const
-  C_ZFT_WEB_VERSION = '3.0.0';
+  C_ZFT_WEB_VERSION = '4.0.0';
   C_ZFT_WEB_DEFAULT_PORT = 9898;
   C_ZFT_WEB_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 

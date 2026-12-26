@@ -38,7 +38,7 @@ uses
   Z.FileTunnel.Web;
 
 const
-  VERSION = '3.0.0';
+  VERSION = '4.0.0';
 
 var
   OptRoot, OptListen, OptAdvert, OptApp, OptLabel: string;
