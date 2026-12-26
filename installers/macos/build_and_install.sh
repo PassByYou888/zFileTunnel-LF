@@ -3,7 +3,7 @@
 # Requires Xcode Command Line Tools, Lazarus 4.2+ (Cocoa widgetset) and FPC 3.2.2+.
 set -euo pipefail
 
-VERSION="3.0.0"
+VERSION="4.0.0"
 PRODUCT="zFileTunnel-LF"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 INSTALL_DIR="${ZFT_INSTALL_DIR:-$HOME/.local/opt/$PRODUCT}"
@@ -38,7 +38,7 @@ if [ ! -x "$SRC_BIN/zft_studio" ]; then
 fi
 
 say "Installing $PRODUCT $VERSION to $INSTALL_DIR"
-mkdir -p "$INSTALL_DIR/bin" "$INSTALL_DIR/web" "$INSTALL_DIR/docs" "$INSTALL_DIR/licenses"
+mkdir -p "$INSTALL_DIR/bin" "$INSTALL_DIR/web" "$INSTALL_DIR/docs" "$INSTALL_DIR/licenses" "$INSTALL_DIR/assets" "$INSTALL_DIR/agent-kb"
 for exe in zft_studio zft_server zft_cli zft_mcp zft_selftest; do
   cp -f "$SRC_BIN/$exe" "$INSTALL_DIR/bin/$exe"
   chmod 0755 "$INSTALL_DIR/bin/$exe"
@@ -46,9 +46,35 @@ done
 [ -d "$REPO_ROOT/web" ] && cp -Rf "$REPO_ROOT/web/." "$INSTALL_DIR/web/"
 [ -d "$REPO_ROOT/docs" ] && cp -Rf "$REPO_ROOT/docs/." "$INSTALL_DIR/docs/"
 [ -d "$REPO_ROOT/LICENSES" ] && cp -Rf "$REPO_ROOT/LICENSES/." "$INSTALL_DIR/licenses/"
-for f in README.md README_en.md LICENSE NOTICE THIRD_PARTY_NOTICES.md PLATFORM_COMPATIBILITY.md llms.txt installer/deps-manifest.json installer/mcp-config.example.json; do
+[ -d "$REPO_ROOT/assets" ] && cp -Rf "$REPO_ROOT/assets/." "$INSTALL_DIR/assets/"
+[ -d "$REPO_ROOT/agent-kb" ] && cp -Rf "$REPO_ROOT/agent-kb/." "$INSTALL_DIR/agent-kb/"
+for f in README.md README_en.md LICENSE NOTICE THIRD_PARTY_NOTICES.md PLATFORM_COMPATIBILITY.md llms.txt installers/deps-manifest.json installers/mcp-config.example.json; do
   [ -f "$REPO_ROOT/$f" ] && cp -f "$REPO_ROOT/$f" "$INSTALL_DIR/$(basename "$f")"
 done
+
+APP_BUNDLE="$INSTALL_DIR/zFileTunnel Studio.app"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+cp -f "$SRC_BIN/zft_studio" "$APP_BUNDLE/Contents/MacOS/zft_studio"
+chmod 0755 "$APP_BUNDLE/Contents/MacOS/zft_studio"
+[ -f "$REPO_ROOT/assets/zft.icns" ] && cp -f "$REPO_ROOT/assets/zft.icns" "$APP_BUNDLE/Contents/Resources/zft.icns"
+cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>zFileTunnel Studio</string>
+  <key>CFBundleDisplayName</key><string>zFileTunnel Studio</string>
+  <key>CFBundleIdentifier</key><string>net.zpascal.zfiletunnel.studio</string>
+  <key>CFBundleVersion</key><string>4.0.0</string>
+  <key>CFBundleShortVersionString</key><string>4.0.0</string>
+  <key>CFBundleExecutable</key><string>zft_studio</string>
+  <key>CFBundleIconFile</key><string>zft</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+</dict>
+</plist>
+PLIST
 
 cat > "$INSTALL_DIR/Uninstall.command" <<EOF
 #!/usr/bin/env bash
@@ -58,5 +84,7 @@ echo "Removed $INSTALL_DIR"
 EOF
 chmod 0755 "$INSTALL_DIR/Uninstall.command"
 say "Configuration sample: $INSTALL_DIR/mcp-config.example.json"
-say "Launch the studio with: $INSTALL_DIR/bin/zft_studio"
+say "Agent knowledge base: $INSTALL_DIR/agent-kb/"
+say "App bundle: $APP_BUNDLE"
+say "Launch the studio with: $INSTALL_DIR/zFileTunnel Studio.app/Contents/MacOS/zft_studio"
 say "Note: macOS support is L3 source-level; run zft_selftest before production use."

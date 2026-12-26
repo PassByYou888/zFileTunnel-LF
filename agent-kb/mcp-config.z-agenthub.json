@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "mcp_servers": [
+      {
+        "id": "zfiletunnel",
+        "language": "pascal",
+        "transport": "http",
+        "url": "http://127.0.0.1:19899/mcp",
+        "headers": {
+          "Authorization": "Bearer REPLACE_WITH_ZFT_MCP_TOKEN"
+        },
+        "risk": "execute",
+        "timeout_s": 90
+      }
+    ]
+  },
+  "context": {
+    "rules": [
+      "agent-kb/Z-AGENTHUB.md",
+      "agent-kb/AGENTS.md"
+    ]
+  }
+}

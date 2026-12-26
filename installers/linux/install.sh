@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="3.0.0"
+VERSION="4.0.0"
 PRODUCT="zFileTunnel-LF"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="${ZFT_INSTALL_DIR:-$HOME/.local/opt/$PRODUCT}"
@@ -17,7 +17,7 @@ if [ ! -x "$HERE/bin/zft_server" ]; then
 fi
 
 say "Installing $PRODUCT $VERSION to $INSTALL_DIR"
-mkdir -p "$INSTALL_DIR/bin" "$INSTALL_DIR/web" "$INSTALL_DIR/docs" "$INSTALL_DIR/licenses" "$BIN_DIR" "$APP_DIR"
+mkdir -p "$INSTALL_DIR/bin" "$INSTALL_DIR/web" "$INSTALL_DIR/docs" "$INSTALL_DIR/licenses" "$INSTALL_DIR/assets" "$INSTALL_DIR/agent-kb" "$BIN_DIR" "$APP_DIR"
 
 for exe in zft_studio zft_server zft_cli zft_mcp zft_selftest; do
   cp -f "$HERE/bin/$exe" "$INSTALL_DIR/bin/$exe"
@@ -26,6 +26,8 @@ done
 [ -d "$HERE/web" ] && cp -Rf "$HERE/web/." "$INSTALL_DIR/web/"
 [ -d "$HERE/docs" ] && cp -Rf "$HERE/docs/." "$INSTALL_DIR/docs/"
 [ -d "$HERE/licenses" ] && cp -Rf "$HERE/licenses/." "$INSTALL_DIR/licenses/"
+[ -d "$HERE/assets" ] && cp -Rf "$HERE/assets/." "$INSTALL_DIR/assets/"
+[ -d "$HERE/agent-kb" ] && cp -Rf "$HERE/agent-kb/." "$INSTALL_DIR/agent-kb/"
 for f in README.md README_en.md LICENSE NOTICE THIRD_PARTY_NOTICES.md PLATFORM_COMPATIBILITY.md llms.txt deps-manifest.json mcp-config.example.json uninstall.sh; do
   [ -f "$HERE/$f" ] && cp -f "$HERE/$f" "$INSTALL_DIR/$f"
 done
@@ -49,7 +51,7 @@ Type=Application
 Name=zFileTunnel Studio
 Comment=Encrypted LingoFuse file tunnel desktop studio
 Exec=$INSTALL_DIR/bin/zft_studio
-Icon=utilities-terminal
+Icon=$INSTALL_DIR/assets/zft_icon_256.png
 Terminal=false
 Categories=Network;FileTransfer;Utility;
 StartupNotify=true

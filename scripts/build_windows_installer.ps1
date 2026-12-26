@@ -1,5 +1,5 @@
 param(
-  [string]$Version = '3.0.0',
+  [string]$Version = '4.0.0',
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$OutDir = '',
   [switch]$SkipIExpress
@@ -26,7 +26,7 @@ try {
   foreach ($exe in @('zft_studio.exe', 'zft_server.exe', 'zft_cli.exe', 'zft_mcp.exe', 'zft_selftest.exe')) {
     Copy-Item -LiteralPath (Join-Path $BinaryDir $exe) -Destination (Join-Path $PayloadDir "bin\$exe") -Force
   }
-  foreach ($dir in @('web', 'docs')) {
+  foreach ($dir in @('web', 'docs', 'assets', 'agent-kb')) {
     $src = Join-Path $RepoRoot $dir
     if (Test-Path -LiteralPath $src) {
       Copy-Item -LiteralPath $src -Destination (Join-Path $PayloadDir $dir) -Recurse -Force

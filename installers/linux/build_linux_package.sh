@@ -3,11 +3,14 @@
 # Usage: bash installers/linux/build_linux_package.sh [out_dir]
 set -euo pipefail
 
-VERSION="3.0.0"
+VERSION="4.0.0"
 PRODUCT="zFileTunnel-LF"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${1:-$REPO_ROOT/installers/dist}"
-BIN_SRC="${ZFT_BIN_SRC:-$REPO_ROOT/out}"
+BIN_SRC="${ZFT_BIN_SRC:-$REPO_ROOT/Binary}"
+if [ ! -x "$BIN_SRC/zft_studio" ] && [ -x "$REPO_ROOT/out/zft_studio" ]; then
+  BIN_SRC="$REPO_ROOT/out"
+fi
 PKG_NAME="${PRODUCT}_v${VERSION}_linux-x86_64"
 STAGE_ROOT="$(mktemp -d)"
 STAGE="$STAGE_ROOT/$PKG_NAME"
@@ -22,7 +25,7 @@ for exe in zft_studio zft_server zft_cli zft_mcp zft_selftest; do
   fi
 done
 
-mkdir -p "$STAGE/bin" "$STAGE/web" "$STAGE/docs" "$STAGE/licenses" "$OUT_DIR"
+mkdir -p "$STAGE/bin" "$STAGE/web" "$STAGE/docs" "$STAGE/licenses" "$STAGE/assets" "$STAGE/agent-kb" "$OUT_DIR"
 for exe in zft_studio zft_server zft_cli zft_mcp zft_selftest; do
   cp -f "$BIN_SRC/$exe" "$STAGE/bin/$exe"
   chmod 0755 "$STAGE/bin/$exe"
@@ -30,6 +33,8 @@ done
 cp -Rf "$REPO_ROOT/web/." "$STAGE/web/"
 cp -Rf "$REPO_ROOT/docs/." "$STAGE/docs/"
 cp -Rf "$REPO_ROOT/LICENSES/." "$STAGE/licenses/"
+[ -d "$REPO_ROOT/assets" ] && cp -Rf "$REPO_ROOT/assets/." "$STAGE/assets/"
+[ -d "$REPO_ROOT/agent-kb" ] && cp -Rf "$REPO_ROOT/agent-kb/." "$STAGE/agent-kb/"
 for f in README.md README_en.md LICENSE NOTICE THIRD_PARTY_NOTICES.md PLATFORM_COMPATIBILITY.md llms.txt; do
   [ -f "$REPO_ROOT/$f" ] && cp -f "$REPO_ROOT/$f" "$STAGE/$f"
 done

@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProductName = 'zFileTunnel-LF'
-$Version = '3.0.0'
+$Version = '4.0.0'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Payload = Join-Path $Here 'payload.zip'
 $LogPath = Join-Path $env:TEMP 'zFileTunnel-LF-install.log'
@@ -44,7 +44,7 @@ try {
       $candidate = Get-ChildItem -LiteralPath $Stage -Directory | Select-Object -First 1
       if ($candidate) { $payloadRoot = $candidate.FullName }
     }
-    foreach ($dir in @('bin', 'web', 'docs', 'licenses')) {
+    foreach ($dir in @('bin', 'web', 'docs', 'licenses', 'assets', 'agent-kb')) {
       $src = Join-Path $payloadRoot $dir
       if (Test-Path -LiteralPath $src) {
         $dst = Join-Path $InstallDir $dir
@@ -67,6 +67,9 @@ try {
     if (-not (Test-Path -LiteralPath $p)) { throw "Missing installed file: $p" }
   }
   Log 'Payload extracted and verified.'
+  foreach ($kb in @('agent-kb\README.md', 'agent-kb\Z-AGENTHUB.md', 'agent-kb\TOOLS.md', 'agent-kb\mcp-config.z-agenthub.json')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir $kb))) { throw "Missing agent knowledge file: $kb" }
+  }
 
   $Wsh = New-Object -ComObject WScript.Shell
   $StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\zFileTunnel-LF'
@@ -83,6 +86,13 @@ try {
   $ReadmeShortcut = $Wsh.CreateShortcut((Join-Path $StartMenu 'README.lnk'))
   $ReadmeShortcut.TargetPath = Join-Path $InstallDir 'README.md'
   $ReadmeShortcut.Save()
+
+  $AgentKbReadme = Join-Path $InstallDir 'agent-kb\README.md'
+  if (Test-Path -LiteralPath $AgentKbReadme) {
+    $KbShortcut = $Wsh.CreateShortcut((Join-Path $StartMenu 'Agent KB (Z-AgentHub).lnk'))
+    $KbShortcut.TargetPath = $AgentKbReadme
+    $KbShortcut.Save()
+  }
 
   $uninstallCmd = Join-Path $InstallDir 'uninstall.ps1'
   $UninstallShortcut = $Wsh.CreateShortcut((Join-Path $StartMenu 'Uninstall zFileTunnel-LF.lnk'))
