@@ -24,9 +24,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 *)
 
-// zFileTunnel-LF LCL GUI demo.
-// The form is declared in zftstudio.main.lfm; this unit only wires events,
-// state, local/remote file lists and the LingoFuse file service.
+// zFileTunnel-LF Studio 3.0 (LCL / FPC).
+// The complete UI is declared in zftstudio.main.lfm (standard LCL controls:
+// TPanel, TLabel, TSpeedButton, TEdit, TStringGrid, TSplitter,
+// TMemo, TPopupMenu). This unit only owns state, theming,
+// event handling, file operations and the built-in smoke workflow.
 //
 // CLI switches for smoke / screenshots:
 //   --smoke              run the built-in end-to-end demo, write --log, exit
@@ -42,11 +44,13 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls, DateUtils, Types, LCLType,
+  ComCtrls, Grids, DateUtils, Types, Menus, Buttons, LCLType, Clipbrd,
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
   Z.Core, Z.FileTunnel.Crypto, Z.FileTunnel.Protocol,
-  Z.FileTunnel.LingoFuse, Z.FileTunnel.Client,
-  ZFTStudio.Theme, ZFTStudio.Controls;
+  Z.FileTunnel.LingoFuse, Z.FileTunnel.Client, ZFTStudio.Theme;
+
+const
+  C_ZFT_STUDIO_VERSION = '3.0.0';
 
 type
   TFormZFTStudio = class;
@@ -57,98 +61,175 @@ type
     procedure Report(Done, Total: Int64; const Stage: string); override;
   end;
 
+  TLocalItem = record
+    Name: string;
+    IsDir: Boolean;
+    Size: Int64;
+    MTime: Int64;
+  end;
+
+  TQueueItem = record
+    TimeText: string;
+    Name: string;
+    Direction: string;
+    SizeText: string;
+    Status: string;
+    Failed: Boolean;
+  end;
+
   TFormZFTStudio = class(TForm)
-    PnlHeader: TZCard;
-    PnlLogo: TZCard;
-    LblLogo: TLabel;
+    PnlHeader: TPanel;
+    PnlMark: TPanel;
+    LblMark: TLabel;
     LblBrand: TLabel;
-    LblSubtitle: TLabel;
-    LblFlow: TLabel;
-    BtnTheme: TZFlatButton;
+    LblBrandSub: TLabel;
+    LblTopState: TLabel;
+    BtnTheme: TSpeedButton;
     PnlHeaderLine: TPanel;
-    PnlConnect: TZCard;
-    PnlConnectAccent: TZCard;
-    LblConnectTitle: TLabel;
-    PnlConnBadge: TZCard;
-    LblConnState: TLabel;
-    LblEndpointCaption: TLabel;
-    EdtEndpoint: TEdit;
-    LblAppCaption: TLabel;
-    EdtApp: TEdit;
-    LblUserCaption: TLabel;
-    EdtUser: TEdit;
-    LblPwdCaption: TLabel;
-    EdtPassword: TEdit;
-    BtnConnect: TZFlatButton;
-    BtnDisconnect: TZFlatButton;
-    BtnDemoServer: TZFlatButton;
-    LblConnHint: TLabel;
+    PnlBody: TPanel;
+    PnlSidebar: TPanel;
+    LblNavTitle: TLabel;
+    BtnNavFiles: TSpeedButton;
+    BtnNavQueue: TSpeedButton;
+    BtnNavMcp: TSpeedButton;
+    BtnNavHelp: TSpeedButton;
+    PnlSideCard: TPanel;
+    LblSideCardTitle: TLabel;
+    LblSideCardText: TLabel;
     PnlMain: TPanel;
-    PnlLists: TPanel;
-    PnlLocal: TZCard;
-    LblLocalTitle: TLabel;
-    PnlLocalPathWrap: TZCard;
-    EdtLocalPath: TEdit;
-    BtnLocalUp: TZFlatButton;
-    BtnLocalRefresh: TZFlatButton;
-    LblLocalCols: TLabel;
-    LblLocalColsMeta: TLabel;
-    PnlLocalListWrap: TZCard;
-    LstLocal: TListBox;
-    BtnUpload: TZFlatButton;
-    LblLocalHint: TLabel;
-    PnlGap: TPanel;
-    PnlRemote: TZCard;
-    LblRemoteTitle: TLabel;
-    PnlRemotePathWrap: TZCard;
-    EdtRemotePath: TEdit;
-    BtnRemoteUp: TZFlatButton;
-    BtnRemoteRefresh: TZFlatButton;
-    LblRemoteCols: TLabel;
-    LblRemoteColsMeta: TLabel;
-    PnlRemoteListWrap: TZCard;
-    LstRemote: TListBox;
-    BtnDownload: TZFlatButton;
-    LblRemoteHint: TLabel;
+    PnlConnect: TPanel;
+    LblServer: TLabel;
+    EdtEndpoint: TEdit;
+    LblUser: TLabel;
+    EdtUser: TEdit;
+    LblPassword: TLabel;
+    EdtPassword: TEdit;
+    BtnConnect: TSpeedButton;
+    BtnDisconnect: TSpeedButton;
+    BtnDemo: TSpeedButton;
+    BtnRefreshAll: TSpeedButton;
+    PnlConnectLine: TPanel;
+    PnlToolbar: TPanel;
+    BtnUpload: TSpeedButton;
+    BtnDownload: TSpeedButton;
+    BtnMkdir: TSpeedButton;
+    BtnRename: TSpeedButton;
+    BtnDelete: TSpeedButton;
+    BtnHash: TSpeedButton;
+    LblToolHint: TLabel;
+    PnlToolbarLine: TPanel;
     PnlStatus: TPanel;
-    PnlStatusDot: TZCard;
     LblStatus: TLabel;
     LblStatusRight: TLabel;
-    PnlTransfer: TZCard;
-    LblTransferTitle: TLabel;
+    PnlPages: TPanel;
+    PnlPageFiles: TPanel;
+    PnlQueueCard: TPanel;
+    LblQueueTitle: TLabel;
+    LblQueueHint: TLabel;
+    GridQueue: TStringGrid;
+    PnlProgTrack: TPanel;
+    PnlProgFill: TPanel;
     LblProgress: TLabel;
-    PrgTransfer: TZProgressBar;
-    LblTransferHint: TLabel;
-    PnlLogWrap: TZCard;
+    PnlLocal: TPanel;
+    LblLocalTitle: TLabel;
+    LblLocalCount: TLabel;
+    EdtLocalPath: TEdit;
+    BtnLocalGo: TSpeedButton;
+    BtnLocalUp: TSpeedButton;
+    BtnLocalRefresh: TSpeedButton;
+    GridLocal: TStringGrid;
+    SplitterLocal: TSplitter;
+    PnlRemote: TPanel;
+    LblRemoteTitle: TLabel;
+    LblRemoteCount: TLabel;
+    EdtRemotePath: TEdit;
+    BtnRemoteGo: TSpeedButton;
+    BtnRemoteUp: TSpeedButton;
+    BtnRemoteRefresh: TSpeedButton;
+    GridRemote: TStringGrid;
+    PnlPageQueue: TPanel;
+    LblQueuePageTitle: TLabel;
+    LblQueuePageSub: TLabel;
+    BtnClearQueue: TSpeedButton;
+    GridQueueFull: TStringGrid;
+    PnlLog: TPanel;
+    LblLogTitle: TLabel;
     MemoLog: TMemo;
+    PnlPageMcp: TPanel;
+    LblMcpTitle: TLabel;
+    LblMcpSub: TLabel;
+    PnlMcpSide: TPanel;
+    LblMcpStateTitle: TLabel;
+    LblMcpState: TLabel;
+    BtnCopyMcp: TSpeedButton;
+    BtnRefreshMcp: TSpeedButton;
+    LblMcpToolsTitle: TLabel;
+    MemoMcpTools: TMemo;
+    MemoMcp: TMemo;
+    PnlPageHelp: TPanel;
+    LblHelpTitle: TLabel;
+    LblHelpSub: TLabel;
+    MemoHelp: TMemo;
+    MenuLocal: TPopupMenu;
+    MiLocalUpload: TMenuItem;
+    MiLocalRefresh: TMenuItem;
+    MenuRemote: TPopupMenu;
+    MiRemoteDownload: TMenuItem;
+    MiRemoteMkdir: TMenuItem;
+    MiRemoteRename: TMenuItem;
+    MiRemoteHash: TMenuItem;
+    MiRemoteDelete: TMenuItem;
+    MiRemoteRefresh: TMenuItem;
     TimerAuto: TTimer;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure BtnThemeClick(Sender: TObject);
+    procedure BtnNavClick(Sender: TObject);
     procedure BtnConnectClick(Sender: TObject);
     procedure BtnDisconnectClick(Sender: TObject);
-    procedure BtnDemoServerClick(Sender: TObject);
+    procedure BtnDemoClick(Sender: TObject);
+    procedure BtnRefreshAllClick(Sender: TObject);
+    procedure BtnUploadClick(Sender: TObject);
+    procedure BtnDownloadClick(Sender: TObject);
+    procedure BtnMkdirClick(Sender: TObject);
+    procedure BtnRenameClick(Sender: TObject);
+    procedure BtnDeleteClick(Sender: TObject);
+    procedure BtnHashClick(Sender: TObject);
+    procedure BtnLocalGoClick(Sender: TObject);
     procedure BtnLocalUpClick(Sender: TObject);
     procedure BtnLocalRefreshClick(Sender: TObject);
-    procedure LstLocalDblClick(Sender: TObject);
-    procedure LstLocalDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
-    procedure BtnUploadClick(Sender: TObject);
+    procedure EdtLocalPathKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure GridLocalClick(Sender: TObject);
+    procedure GridLocalDblClick(Sender: TObject);
+    procedure GridLocalDrawCell(Sender: TObject; ACol, ARow: Integer;
+      ARect: TRect; State: TGridDrawState);
+    procedure BtnRemoteGoClick(Sender: TObject);
     procedure BtnRemoteUpClick(Sender: TObject);
     procedure BtnRemoteRefreshClick(Sender: TObject);
-    procedure LstRemoteDblClick(Sender: TObject);
-    procedure LstRemoteDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
-    procedure BtnDownloadClick(Sender: TObject);
+    procedure EdtRemotePathKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure GridRemoteClick(Sender: TObject);
+    procedure GridRemoteDblClick(Sender: TObject);
+    procedure GridRemoteDrawCell(Sender: TObject; ACol, ARow: Integer;
+      ARect: TRect; State: TGridDrawState);
+    procedure GridQueueDrawCell(Sender: TObject; ACol, ARow: Integer;
+      ARect: TRect; State: TGridDrawState);
+    procedure BtnClearQueueClick(Sender: TObject);
+    procedure BtnCopyMcpClick(Sender: TObject);
+    procedure BtnRefreshMcpClick(Sender: TObject);
     procedure TimerAutoTimer(Sender: TObject);
   private
     FLFServer: TFTLFServer;
     FClient: TFTClient;
     FLight: Boolean;
     FLocalDir, FRemoteDir: string;
-    FLocalNames: TStringList;
-    FLocalMeta: TStringList;
+    FLocalItems: array of TLocalItem;
     FRemoteEntries: TFTEntries;
+    FQueue: array of TQueueItem;
+    FQueueActive: Integer;
+    FActivePage: Integer;
     FUiFont, FMonoFont: string;
     FProgressSink: TGuiProgressSink;
     FTransferBusy: Boolean;
@@ -157,27 +238,42 @@ type
     FAutoStep: Integer;
     FSmokePass, FSmokeFail: Integer;
     FSmokeLines: TStringList;
-    function CombineRemote(const AName: string): string;
     function JoinLocal(const AName: string): string;
+    function CombineRemote(const AName: string): string;
     function CurrentDemoBase: string;
     function EnsureDemoServer: Boolean;
     procedure ApplyTheme;
     procedure ApplyThemeTo(AControl: TControl);
-    procedure ApplyButtonTheme(B: TZFlatButton);
+    procedure ApplyButtonTheme(B: TSpeedButton);
     procedure ApplyFonts(AControl: TControl; const AUi, AMono: string);
     procedure Tone(ALabel: TLabel; AColor: TColor);
-    procedure StyleInput(AEdit: TEdit);
-    procedure DrawListRow(AList: TListBox; AIndex: Integer; const ARect: TRect;
-      AState: TOwnerDrawState; const AName, AMeta: string; AIsDir: Boolean);
+    procedure InitStaticText;
+    procedure LayoutGrids;
+    procedure SetupGrid(G: TStringGrid);
     procedure Log(const Line: string);
     procedure SetStatus(const AText: string; AColor: TColor);
+    procedure UpdateNavState;
+    procedure ShowPage(AIndex: Integer);
     procedure UpdateClientUI;
     function DoConnect: Boolean;
     procedure DoDisconnect;
     procedure RefreshLocal;
     procedure RefreshRemote;
+    function SelectedLocal(out Item: TLocalItem): Boolean;
+    function SelectedRemote(out Entry: TFTEntry): Boolean;
+    procedure SelectLocalByName(const AName: string);
+    procedure SelectRemoteByName(const AName: string);
     procedure DoUpload(const LocalPath, RemotePath: string);
     procedure DoDownload(const RemotePath, LocalPath: string);
+    function DoMkdir(const RemotePath: string): Boolean;
+    function DoRename(const OldPath, NewPath: string): Boolean;
+    function DoRemove(const RemotePath: string; Recursive: Boolean): Boolean;
+    function DoHash(const RemotePath: string; ShowDialog: Boolean): Boolean;
+    procedure QueueBegin(const AName, ADirection, ASizeText: string);
+    procedure QueueUpdateStatus(const AStatus: string; Failed: Boolean);
+    procedure QueueFinish(const AStatus: string; Failed: Boolean);
+    procedure RefreshQueueViews;
+    procedure RefreshMcpText;
     procedure SeedDemoFiles;
     procedure PrepareAutoDemo;
     procedure RunAutoTransfer;
@@ -194,14 +290,6 @@ var
 implementation
 
 {$R *.lfm}
-
-{$IFDEF MSWINDOWS}
-const
-  ZFT_PW_CLIENTONLY = 1;
-  ZFT_PW_RENDERFULLCONTENT = 2;
-function ZFTPrintWindow(hWnd: HWND; hdcBlt: HDC; nFlags: UINT): BOOL; stdcall;
-  external 'user32.dll' name 'PrintWindow';
-{$ENDIF}
 
 function LocalFileSize(const Path: string): Int64;
 var
@@ -321,6 +409,19 @@ begin
   {$ENDIF}
 end;
 
+function JsonEscape(const S: string): string;
+begin
+  Result := StringReplace(S, '\', '\\', [rfReplaceAll]);
+  Result := StringReplace(Result, '"', '\"', [rfReplaceAll]);
+  Result := StringReplace(Result, #13, '\r', [rfReplaceAll]);
+  Result := StringReplace(Result, #10, '\n', [rfReplaceAll]);
+end;
+
+function CompareDirNames(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := CompareText(List[Index1], List[Index2]);
+end;
+
 { TGuiProgressSink }
 
 procedure TGuiProgressSink.Report(Done, Total: Int64; const Stage: string);
@@ -331,14 +432,6 @@ end;
 
 { TFormZFTStudio }
 
-// CompareText is the pure-Pascal case-insensitive ASCII comparison. Avoid
-// AnsiCompareText here: on Windows its first call inside the LCL app raises
-// EOSError(6) before the RTL locale cache is warm, which aborted RefreshLocal.
-function CompareDirNames(List: TStringList; Index1, Index2: Integer): Integer;
-begin
-  Result := CompareText(List[Index1], List[Index2]);
-end;
-
 procedure TFormZFTStudio.FormCreate(Sender: TObject);
 var
   I: Integer;
@@ -348,6 +441,8 @@ begin
   FClient := nil;
   FLight := True;
   FTransferBusy := False;
+  FQueueActive := -1;
+  FActivePage := 0;
   FSmokeMode := False;
   FAutoMode := False;
   FLogPathSet := False;
@@ -358,9 +453,9 @@ begin
   FSmokePass := 0;
   FSmokeFail := 0;
   FSmokeLines := TStringList.Create;
-  FLocalNames := TStringList.Create;
-  FLocalMeta := TStringList.Create;
+  SetLength(FLocalItems, 0);
   SetLength(FRemoteEntries, 0);
+  SetLength(FQueue, 0);
   FProgressSink := TGuiProgressSink.Create;
   FProgressSink.Form := Self;
 
@@ -392,14 +487,90 @@ begin
 
   FLocalDir := GetCurrentDir;
   FRemoteDir := '';
+  EdtLocalPath.Text := FLocalDir;
   EdtRemotePath.Text := '.';
+
+  // Semantic tags used by the theme engine.
+  LblMark.Tag := 106;
+  LblBrand.Tag := 100;
+  LblBrandSub.Tag := 101;
+  LblTopState.Tag := 101;
+  LblNavTitle.Tag := 101;
+  LblSideCardTitle.Tag := 100;
+  LblSideCardText.Tag := 101;
+  LblLocalTitle.Tag := 100;
+  LblLocalCount.Tag := 101;
+  LblRemoteTitle.Tag := 100;
+  LblRemoteCount.Tag := 101;
+  LblQueueTitle.Tag := 100;
+  LblQueueHint.Tag := 101;
+  LblProgress.Tag := 102;
+  LblStatus.Tag := 101;
+  LblStatusRight.Tag := 101;
+  LblQueuePageTitle.Tag := 100;
+  LblQueuePageSub.Tag := 101;
+  LblLogTitle.Tag := 100;
+  LblMcpTitle.Tag := 100;
+  LblMcpSub.Tag := 101;
+  LblMcpStateTitle.Tag := 100;
+  LblMcpState.Tag := 101;
+  LblMcpToolsTitle.Tag := 100;
+  LblHelpTitle.Tag := 100;
+  LblHelpSub.Tag := 101;
+
+  PnlMark.Tag := 104;
+  PnlHeader.Tag := 102;
+  PnlHeaderLine.Tag := 107;
+  PnlSidebar.Tag := 108;
+  PnlSideCard.Tag := 140;
+  PnlMain.Tag := 106;
+  PnlConnect.Tag := 102;
+  PnlConnectLine.Tag := 107;
+  PnlToolbar.Tag := 102;
+  PnlToolbarLine.Tag := 107;
+  PnlStatus.Tag := 103;
+  PnlPages.Tag := 106;
+  PnlPageFiles.Tag := 106;
+  PnlQueueCard.Tag := 141;
+  PnlLocal.Tag := 109;
+  PnlRemote.Tag := 109;
+  PnlPageQueue.Tag := 106;
+  PnlLog.Tag := 109;
+  PnlPageMcp.Tag := 106;
+  PnlMcpSide.Tag := 109;
+  PnlPageHelp.Tag := 106;
+
+  BtnConnect.Tag := 120;
+  BtnCopyMcp.Tag := 120;
+  BtnUpload.Tag := 123;
+  BtnDownload.Tag := 123;
+  BtnDemo.Tag := 123;
+  BtnDelete.Tag := 124;
+  BtnTheme.Tag := 121;
+  BtnNavFiles.Tag := 122;
+  BtnNavQueue.Tag := 122;
+  BtnNavMcp.Tag := 122;
+  BtnNavHelp.Tag := 122;
+
   FUiFont := PickUIFont;
   FMonoFont := PickMonoFont;
   ApplyFonts(Self, FUiFont, FMonoFont);
+  GridLocal.DefaultDrawing := False;
+  GridRemote.DefaultDrawing := False;
+  GridQueue.DefaultDrawing := False;
+  GridQueueFull.DefaultDrawing := False;
+  SetupGrid(GridLocal);
+  SetupGrid(GridRemote);
+  SetupGrid(GridQueue);
+  SetupGrid(GridQueueFull);
+
+  InitStaticText;
   ApplyTheme;
+  LayoutGrids;
+  ShowPage(0);
   RefreshLocal;
   UpdateClientUI;
-  Log('zFileTunnel-LF 工作室已就绪：可连接远端服务，或点击“启动本地演示”。');
+  Log('zFileTunnel-LF Studio ' + C_ZFT_STUDIO_VERSION + ' 已就绪。');
 end;
 
 procedure TFormZFTStudio.FormDestroy(Sender: TObject);
@@ -415,9 +586,12 @@ begin
     FreeAndNil(FLFServer);
   end;
   FreeAndNil(FProgressSink);
-  FreeAndNil(FLocalNames);
-  FreeAndNil(FLocalMeta);
   FreeAndNil(FSmokeLines);
+end;
+
+procedure TFormZFTStudio.FormResize(Sender: TObject);
+begin
+  LayoutGrids;
 end;
 
 procedure TFormZFTStudio.FormShow(Sender: TObject);
@@ -431,7 +605,129 @@ end;
 
 procedure TFormZFTStudio.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  CanClose := True;
+  CanClose := not FTransferBusy;
+end;
+
+procedure TFormZFTStudio.InitStaticText;
+begin
+  MemoMcpTools.Text :=
+    'zft_ping        连通性、版本与服务端能力' + sLineBreak +
+    'zft_list        列出远端目录条目' + sLineBreak +
+    'zft_stat        查询远端文件/目录元数据' + sLineBreak +
+    'zft_hash        计算远端文件 SHA-256' + sLineBreak +
+    'zft_mkdir       新建远端文件夹' + sLineBreak +
+    'zft_rename      重命名或移动远端条目' + sLineBreak +
+    'zft_remove      删除远端文件或文件夹' + sLineBreak +
+    'zft_upload      上传本地文件到远端' + sLineBreak +
+    'zft_download    下载远端文件到本地';
+  MemoHelp.Text :=
+    '一、连接服务器' + sLineBreak +
+    '1. 填写服务地址（例如 127.0.0.1:19897）、用户与口令，点击「连接」。' + sLineBreak +
+    '2. 没有服务端时，点击「启动本地演示」会启动内置演示服务并自动连接。' + sLineBreak +
+    sLineBreak +
+    '二、文件传输与管理' + sLineBreak +
+    '1. 左侧是本地工作区，右侧是远端服务器；双击文件夹进入，上方路径栏可输入路径后点击「打开」。' + sLineBreak +
+    '2. 选中本地文件后点击「上传到远端」，选中远端文件后点击「下载到本地」；也可以双击文件快速传输。' + sLineBreak +
+    '3. 「新建文件夹」「重命名」「删除」「校验 SHA-256」位于工具栏与右键菜单。' + sLineBreak +
+    '4. 底部「最近传输」与左侧「传输队列与日志」显示每次操作的状态与完整日志。' + sLineBreak +
+    sLineBreak +
+    '三、Web 控制台' + sLineBreak +
+    '1. 服务端启动时指定 --web=<端口>（默认 19898）；在浏览器打开对应地址即可登录 Web 控制台。' + sLineBreak +
+    '2. Web 端支持与桌面端一致的目录浏览、分块上传下载、重命名、删除、SHA-256 校验与客户端下载。' + sLineBreak +
+    sLineBreak +
+    '四、MCP 自动化' + sLineBreak +
+    '1. 安装包内附带 zft_mcp，可通过 stdio 或 HTTP 接入支持 MCP 的客户端（如 Z-AgentHub、Claude Desktop）。' + sLineBreak +
+    '2. 在「MCP 与自动化」页复制接入配置；建议使用 --password-file 与 --local-root 限制本地文件范围。' + sLineBreak +
+    '3. 只读场景可加 --readonly，禁止上传、下载写入、新建、重命名与删除。' + sLineBreak +
+    sLineBreak +
+    '五、界面与快捷键' + sLineBreak +
+    '1. 右上角「深色主题 / 浅色主题」一键切换；工作区导航可切换文件、队列、MCP 与说明页。' + sLineBreak +
+    '2. 路径输入框按 Enter 打开；表格支持列宽拖动；右键可执行常用文件操作。';
+end;
+
+procedure TFormZFTStudio.SetupGrid(G: TStringGrid);
+begin
+  if G = nil then Exit;
+  G.FixedRows := 1;
+  G.FixedCols := 0;
+  G.RowCount := 2;
+  G.DefaultDrawing := False;
+end;
+
+procedure TFormZFTStudio.LayoutGrids;
+var
+  W, C0, C1, C2, C3, C4: Integer;
+begin
+  if GridLocal = nil then Exit;
+  // Local / remote file grids: 4 columns.
+  W := GridLocal.ClientWidth;
+  if W > 180 then
+  begin
+    C3 := 132; C2 := 68; C1 := 88;
+    C0 := W - C1 - C2 - C3 - 6;
+    if C0 < 96 then C0 := 96;
+    GridLocal.ColWidths[0] := C0;
+    GridLocal.ColWidths[1] := C1;
+    GridLocal.ColWidths[2] := C2;
+    GridLocal.ColWidths[3] := C3;
+  end;
+  W := GridRemote.ClientWidth;
+  if W > 180 then
+  begin
+    C3 := 132; C2 := 68; C1 := 88;
+    C0 := W - C1 - C2 - C3 - 6;
+    if C0 < 96 then C0 := 96;
+    GridRemote.ColWidths[0] := C0;
+    GridRemote.ColWidths[1] := C1;
+    GridRemote.ColWidths[2] := C2;
+    GridRemote.ColWidths[3] := C3;
+  end;
+  // Queue grids: Time / Name / Direction / Size / Status.
+  W := GridQueue.ClientWidth;
+  if W > 240 then
+  begin
+    C0 := 78; C2 := 68; C3 := 86; C4 := 100;
+    C1 := W - C0 - C2 - C3 - C4 - 8;
+    if C1 < 120 then C1 := 120;
+    GridQueue.ColWidths[0] := C0;
+    GridQueue.ColWidths[1] := C1;
+    GridQueue.ColWidths[2] := C2;
+    GridQueue.ColWidths[3] := C3;
+    GridQueue.ColWidths[4] := C4;
+  end;
+  W := GridQueueFull.ClientWidth;
+  if W > 240 then
+  begin
+    C0 := 78; C2 := 68; C3 := 86; C4 := 100;
+    C1 := W - C0 - C2 - C3 - C4 - 8;
+    if C1 < 120 then C1 := 120;
+    GridQueueFull.ColWidths[0] := C0;
+    GridQueueFull.ColWidths[1] := C1;
+    GridQueueFull.ColWidths[2] := C2;
+    GridQueueFull.ColWidths[3] := C3;
+    GridQueueFull.ColWidths[4] := C4;
+  end;
+end;
+
+procedure TFormZFTStudio.ApplyFonts(AControl: TControl; const AUi, AMono: string);
+var
+  I: Integer;
+begin
+  if AControl = nil then Exit;
+  if AControl is TForm then
+    AControl.Font.Name := AUi
+  else if AControl is TMemo then
+  begin
+    if AControl.Name = 'MemoHelp' then
+      AControl.Font.Name := AUi
+    else
+      AControl.Font.Name := AMono;
+  end
+  else if (AControl is TLabel) or (AControl is TSpeedButton) or (AControl is TEdit) then
+    AControl.Font.Name := AUi;
+  if AControl is TWinControl then
+    for I := 0 to TWinControl(AControl).ControlCount - 1 do
+      ApplyFonts(TWinControl(AControl).Controls[I], AUi, AMono);
 end;
 
 procedure TFormZFTStudio.Tone(ALabel: TLabel; AColor: TColor);
@@ -440,131 +736,95 @@ begin
     ALabel.Font.Color := AColor;
 end;
 
-procedure TFormZFTStudio.StyleInput(AEdit: TEdit);
-begin
-  if AEdit = nil then Exit;
-  AEdit.BorderStyle := bsNone;
-  AEdit.AutoSize := False;
-  AEdit.Color := GZFTPalette.InputBg;
-  AEdit.Font.Color := GZFTPalette.Text;
-end;
-
-procedure TFormZFTStudio.ApplyButtonTheme(B: TZFlatButton);
+procedure TFormZFTStudio.ApplyButtonTheme(B: TSpeedButton);
 begin
   if B = nil then Exit;
+  B.Transparent := False;
+  B.Flat := True;
   case B.Tag of
-    120: begin
-      B.FillColor := GZFTPalette.Accent;
-      B.HoverColor := GZFTPalette.AccentHover;
-      B.DownColor := GZFTPalette.AccentDown;
-      B.BorderColor := clNone;
-      B.TextColor := GZFTPalette.OnAccent;
-    end;
-    121: begin
-      B.FillColor := GZFTPalette.SurfaceAlt;
-      B.HoverColor := GZFTPalette.AccentSoft;
-      B.DownColor := GZFTPalette.AccentSoftHover;
-      B.BorderColor := GZFTPalette.Border;
-      B.TextColor := GZFTPalette.Text;
-    end;
-    123: begin
-      B.FillColor := GZFTPalette.AccentSoft;
-      B.HoverColor := GZFTPalette.AccentSoftHover;
-      B.DownColor := GZFTPalette.AccentSoftHover;
-      B.BorderColor := clNone;
-      B.TextColor := GZFTPalette.Accent;
-    end;
-    124: begin
-      B.FillColor := GZFTPalette.Danger;
-      B.HoverColor := GZFTPalette.Danger;
-      B.DownColor := GZFTPalette.Danger;
-      B.BorderColor := clNone;
-      B.TextColor := clWhite;
-    end;
+    120:
+      begin
+        B.Color := GZFTPalette.Accent;
+        B.Font.Color := GZFTPalette.OnAccent;
+        B.Font.Style := [fsBold];
+      end;
+    123:
+      begin
+        B.Color := GZFTPalette.AccentSoft;
+        B.Font.Color := GZFTPalette.Accent;
+        B.Font.Style := [fsBold];
+      end;
+    124:
+      begin
+        B.Color := GZFTPalette.Danger;
+        B.Font.Color := clWhite;
+        B.Font.Style := [fsBold];
+      end;
+    130:
+      begin
+        B.Color := GZFTPalette.AccentSoft;
+        B.Font.Color := GZFTPalette.Accent;
+        B.Font.Style := [fsBold];
+      end;
   else
-    B.FillColor := GZFTPalette.Surface;
-    B.HoverColor := GZFTPalette.SurfaceAlt;
-    B.DownColor := GZFTPalette.AccentSoft;
-    B.BorderColor := clNone;
-    B.TextColor := GZFTPalette.Muted;
+    begin
+      B.Color := GZFTPalette.ButtonBg;
+      B.Font.Color := GZFTPalette.ButtonText;
+      B.Font.Style := [];
+    end;
   end;
-  B.DisabledFill := GZFTPalette.SurfaceAlt;
-  B.DisabledText := GZFTPalette.Muted;
-  B.CornerRadius := 10;
   B.Invalidate;
 end;
 
 procedure TFormZFTStudio.ApplyThemeTo(AControl: TControl);
 var
   I: Integer;
-  C: TZCard;
-  PB: TZProgressBar;
   L: TLabel;
-  LB: TListBox;
-  M: TMemo;
   P: TPanel;
+  E: TEdit;
+  M: TMemo;
+  G: TStringGrid;
+  B: TSpeedButton;
 begin
-  if AControl is TZFlatButton then
-    ApplyButtonTheme(TZFlatButton(AControl))
-  else if AControl is TZProgressBar then
+  if AControl = nil then Exit;
+  if AControl is TSpeedButton then
   begin
-    PB := TZProgressBar(AControl);
-    PB.Color := GZFTPalette.SurfaceAlt;
-    PB.FillColor := GZFTPalette.Accent;
-    PB.BorderColor := GZFTPalette.Border;
-    PB.CornerRadius := 8;
-    PB.Invalidate;
-  end
-  else if AControl is TZCard then
-  begin
-    C := TZCard(AControl);
-    case C.Tag of
-      102: begin C.Color := GZFTPalette.Header; C.BorderColor := clNone; C.Radius := 0; end;
-      104: begin
-        C.Color := GZFTPalette.Accent;
-        C.BorderColor := clNone;
-        if C.Name = 'PnlLogo' then C.Radius := 12
-        else if C.Name = 'PnlStatusDot' then C.Radius := 4
-        else C.Radius := 2;
-      end;
-      105: begin C.Color := GZFTPalette.InputBg; C.BorderColor := GZFTPalette.Border; C.Radius := 10; end;
-      140: begin C.Color := GZFTPalette.AccentSoft; C.BorderColor := clNone; C.Radius := 15; end;
-      141: begin C.Color := GZFTPalette.InputBg; C.BorderColor := GZFTPalette.Border; C.Radius := 12; end;
+    B := TSpeedButton(AControl);
+    if (B = BtnNavFiles) or (B = BtnNavQueue) or (B = BtnNavMcp) or (B = BtnNavHelp) then
+      B.Tag := 122
     else
-      C.Color := GZFTPalette.Surface;
-      C.BorderColor := GZFTPalette.Border;
-      C.Radius := 16;
-    end;
-    C.Invalidate;
+      ApplyButtonTheme(B);
   end
   else if AControl is TLabel then
   begin
     L := TLabel(AControl);
     L.Transparent := True;
     case L.Tag of
-      110: L.Font.Color := GZFTPalette.Text;
-      111: L.Font.Color := GZFTPalette.Muted;
-      112: L.Font.Color := GZFTPalette.Accent;
-      113: L.Font.Color := GZFTPalette.Success;
-      114: L.Font.Color := GZFTPalette.Warning;
-      115: L.Font.Color := GZFTPalette.Danger;
-      116: L.Font.Color := clWhite;
-      117: L.Font.Color := GZFTPalette.Accent;
+      100: L.Font.Color := GZFTPalette.Text;
+      101: L.Font.Color := GZFTPalette.Muted;
+      102: L.Font.Color := GZFTPalette.Accent;
+      103: L.Font.Color := GZFTPalette.Success;
+      104: L.Font.Color := GZFTPalette.Warning;
+      105: L.Font.Color := GZFTPalette.Danger;
+      106: L.Font.Color := clWhite;
     else
       L.Font.Color := GZFTPalette.Text;
     end;
-    if L = LblProgress then L.Font.Color := GZFTPalette.Accent;
-    if L = LblStatus then L.Font.Color := GZFTPalette.StatusText;
   end
   else if AControl is TEdit then
-    StyleInput(TEdit(AControl))
-  else if AControl is TListBox then
   begin
-    LB := TListBox(AControl);
-    LB.Color := GZFTPalette.InputBg;
-    LB.Font.Color := GZFTPalette.Text;
-    LB.BorderStyle := bsNone;
-    LB.Invalidate;
+    E := TEdit(AControl);
+    E.Color := GZFTPalette.InputBg;
+    E.Font.Color := GZFTPalette.Text;
+  end
+  else if AControl is TStringGrid then
+  begin
+    G := TStringGrid(AControl);
+    G.Color := GZFTPalette.Surface;
+    G.FixedColor := GZFTPalette.SurfaceAlt;
+    G.Font.Color := GZFTPalette.Text;
+    G.Font.Size := 10;
+    G.Invalidate;
   end
   else if AControl is TMemo then
   begin
@@ -577,9 +837,17 @@ begin
   begin
     P := TPanel(AControl);
     case P.Tag of
-      106: P.Color := GZFTPalette.Bg;
+      102: P.Color := GZFTPalette.Header;
       103: P.Color := GZFTPalette.StatusBg;
+      104: P.Color := GZFTPalette.Accent;
+      106: P.Color := GZFTPalette.Bg;
       107: P.Color := GZFTPalette.Border;
+      108: P.Color := GZFTPalette.SurfaceAlt;
+      109: P.Color := GZFTPalette.Surface;
+      140: P.Color := GZFTPalette.AccentSoft;
+      141: P.Color := GZFTPalette.SurfaceAlt;
+      150: P.Color := GZFTPalette.Border;
+      151: P.Color := GZFTPalette.Accent;
     else
       P.Color := GZFTPalette.Surface;
     end;
@@ -594,33 +862,12 @@ begin
       ApplyThemeTo(TWinControl(AControl).Controls[I]);
 end;
 
-procedure TFormZFTStudio.ApplyFonts(AControl: TControl; const AUi, AMono: string);
-var
-  I: Integer;
-begin
-  if AControl = nil then Exit;
-  if AControl is TMemo then
-    AControl.Font.Name := AMono
-  else if (AControl is TForm) or (AControl is TLabel) or (AControl is TZFlatButton) or
-    (AControl is TEdit) or (AControl is TListBox) then
-    AControl.Font.Name := AUi;
-  if AControl is TWinControl then
-    for I := 0 to TWinControl(AControl).ControlCount - 1 do
-      ApplyFonts(TWinControl(AControl).Controls[I], AUi, AMono);
-end;
-
 procedure TFormZFTStudio.ApplyTheme;
 begin
   SetZFTTheme(FLight);
   Color := GZFTPalette.Bg;
   ApplyThemeTo(Self);
-
-  if (FClient <> nil) and FClient.Authenticated then
-    Tone(LblConnState, GZFTPalette.Success)
-  else if (FLFServer <> nil) and FLFServer.Started then
-    Tone(LblConnState, GZFTPalette.Warning)
-  else
-    Tone(LblConnState, GZFTPalette.Muted);
+  UpdateNavState;
 
   if (FClient <> nil) and FClient.Authenticated then
     Tone(LblStatus, GZFTPalette.Success)
@@ -636,101 +883,66 @@ begin
     BtnTheme.Caption := '深色主题'
   else
     BtnTheme.Caption := '浅色主题';
+  UpdateNavState;
 end;
 
-procedure TFormZFTStudio.DrawListRow(AList: TListBox; AIndex: Integer;
-  const ARect: TRect; AState: TOwnerDrawState; const AName, AMeta: string;
-  AIsDir: Boolean);
-var
-  C: TCanvas;
-  Bg, NameColor, MetaColor, BadgeBg, BadgeFg: TColor;
-  BadgeR, NameR, MetaR: TRect;
-  Txt: string;
-  TW, TX, TY: Integer;
+procedure TFormZFTStudio.UpdateNavState;
+
+  procedure StyleNav(B: TSpeedButton; Index: Integer);
+  begin
+    if B = nil then Exit;
+    B.Transparent := False;
+    B.Flat := True;
+    if Index = FActivePage then
+    begin
+      B.Color := GZFTPalette.AccentSoft;
+      B.Font.Color := GZFTPalette.Accent;
+      B.Font.Style := [fsBold];
+    end
+    else
+    begin
+      B.Color := GZFTPalette.SurfaceAlt;
+      B.Font.Color := GZFTPalette.ButtonText;
+      B.Font.Style := [];
+    end;
+    B.Invalidate;
+  end;
+
 begin
-  if (AList = nil) or (AIndex < 0) then Exit;
-  C := AList.Canvas;
-  if odSelected in AState then
-  begin
-    Bg := GZFTPalette.AccentSoft;
-    NameColor := GZFTPalette.Text;
-    MetaColor := GZFTPalette.Accent;
-  end
-  else
-  begin
-    Bg := GZFTPalette.InputBg;
-    NameColor := GZFTPalette.Text;
-    MetaColor := GZFTPalette.Muted;
-  end;
-  C.Brush.Style := bsSolid;
-  C.Brush.Color := Bg;
-  C.Pen.Style := psClear;
-  C.FillRect(ARect);
-  if odSelected in AState then
-  begin
-    C.Brush.Color := GZFTPalette.Accent;
-    C.FillRect(Types.Rect(ARect.Left, ARect.Top, ARect.Left + 4, ARect.Bottom));
-  end;
+  StyleNav(BtnNavFiles, 0);
+  StyleNav(BtnNavQueue, 1);
+  StyleNav(BtnNavMcp, 2);
+  StyleNav(BtnNavHelp, 3);
+end;
 
-  BadgeR := Types.Rect(ARect.Left + 12, ARect.Top + 8, ARect.Left + 36, ARect.Top + 30);
-  if AIsDir then
-  begin
-    if odSelected in AState then BadgeBg := GZFTPalette.Surface
-    else BadgeBg := GZFTPalette.AccentSoft;
-    BadgeFg := GZFTPalette.Accent;
-    Txt := 'D';
-  end
-  else
-  begin
-    BadgeBg := GZFTPalette.SurfaceAlt;
-    if odSelected in AState then BadgeBg := GZFTPalette.Surface;
-    BadgeFg := GZFTPalette.Muted;
-    Txt := 'F';
-  end;
-  C.Brush.Style := bsSolid;
-  C.Brush.Color := BadgeBg;
-  C.Pen.Style := psClear;
-  C.RoundRect(BadgeR, 10, 10);
-  C.Brush.Style := bsClear;
-  C.Font.Assign(AList.Font);
-  C.Font.Style := [fsBold];
-  C.Font.Color := BadgeFg;
-  TX := BadgeR.Left + (BadgeR.Right - BadgeR.Left - C.TextWidth(Txt)) div 2;
-  TY := BadgeR.Top + (BadgeR.Bottom - BadgeR.Top - C.TextHeight(Txt)) div 2;
-  C.TextRect(BadgeR, TX, TY, Txt);
-
-  C.Font.Assign(AList.Font);
-  C.Font.Color := NameColor;
-  TY := ARect.Top + (ARect.Bottom - ARect.Top - C.TextHeight(AName)) div 2;
-  C.Font.Color := MetaColor;
-  TW := C.TextWidth(AMeta);
-  TX := ARect.Right - 14 - TW;
-  if TX < ARect.Left + 130 then TX := ARect.Left + 130;
-  NameR := Types.Rect(ARect.Left + 46, ARect.Top, TX - 12, ARect.Bottom);
-  if NameR.Right < NameR.Left + 24 then NameR.Right := NameR.Left + 24;
-  C.Font.Color := NameColor;
-  C.TextRect(NameR, NameR.Left, TY, AName);
-  C.Font.Color := MetaColor;
-  MetaR := Types.Rect(TX, ARect.Top, ARect.Right - 4, ARect.Bottom);
-  C.TextRect(MetaR, TX, TY, AMeta);
-
-  C.Brush.Style := bsSolid;
-  C.Brush.Color := GZFTPalette.GridLine;
-  C.Pen.Style := psClear;
-  C.FillRect(Types.Rect(ARect.Left + 12, ARect.Bottom - 1, ARect.Right - 12, ARect.Bottom));
-  C.Brush.Style := bsClear;
+procedure TFormZFTStudio.ShowPage(AIndex: Integer);
+begin
+  if AIndex < 0 then AIndex := 0;
+  if AIndex > 3 then AIndex := 3;
+  FActivePage := AIndex;
+  if PnlPageFiles <> nil then PnlPageFiles.Visible := AIndex = 0;
+  if PnlPageQueue <> nil then PnlPageQueue.Visible := AIndex = 1;
+  if PnlPageMcp <> nil then PnlPageMcp.Visible := AIndex = 2;
+  if PnlPageHelp <> nil then PnlPageHelp.Visible := AIndex = 3;
+  if AIndex = 1 then RefreshQueueViews;
+  if AIndex = 2 then RefreshMcpText;
+  UpdateNavState;
 end;
 
 procedure TFormZFTStudio.Log(const Line: string);
 begin
-  if MemoLog = nil then Exit;
-  MemoLog.Lines.Add(FormatDateTime('hh:nn:ss', Now) + '  ' + Line);
-  if MemoLog.Lines.Count > 400 then
-    MemoLog.Lines.Delete(0);
+  if MemoLog <> nil then
+  begin
+    MemoLog.Lines.Add(FormatDateTime('hh:nn:ss', Now) + '  ' + Line);
+    if MemoLog.Lines.Count > 500 then
+      MemoLog.Lines.Delete(0);
+    MemoLog.SelStart := Length(MemoLog.Text);
+  end;
 end;
 
 procedure TFormZFTStudio.SetStatus(const AText: string; AColor: TColor);
 begin
+  if LblStatus = nil then Exit;
   LblStatus.Caption := AText;
   if AColor = clNone then
     Tone(LblStatus, GZFTPalette.StatusText)
@@ -741,32 +953,77 @@ end;
 procedure TFormZFTStudio.UpdateClientUI;
 var
   Connected, RO: Boolean;
-  StateText: string;
 begin
   Connected := (FClient <> nil) and FClient.Authenticated;
   RO := Connected and FClient.ServerReadOnly;
+
   BtnConnect.Enabled := (not Connected) and (not FTransferBusy);
   BtnDisconnect.Enabled := Connected and (not FTransferBusy);
+  BtnDemo.Enabled := not FTransferBusy;
+  BtnRefreshAll.Enabled := not FTransferBusy;
   BtnUpload.Enabled := Connected and (not RO) and (not FTransferBusy);
   BtnDownload.Enabled := Connected and (not FTransferBusy);
-  BtnDemoServer.Enabled := not FTransferBusy;
+  BtnMkdir.Enabled := Connected and (not RO) and (not FTransferBusy);
+  BtnRename.Enabled := Connected and (not RO) and (not FTransferBusy);
+  BtnDelete.Enabled := Connected and (not RO) and (not FTransferBusy);
+  BtnHash.Enabled := Connected and (not FTransferBusy);
+  BtnLocalGo.Enabled := not FTransferBusy;
+  BtnLocalUp.Enabled := not FTransferBusy;
+  BtnLocalRefresh.Enabled := not FTransferBusy;
+  BtnRemoteGo.Enabled := Connected and (not FTransferBusy);
+  BtnRemoteUp.Enabled := Connected and (not FTransferBusy);
+  BtnRemoteRefresh.Enabled := Connected and (not FTransferBusy);
+  EdtLocalPath.Enabled := not FTransferBusy;
+  EdtRemotePath.Enabled := Connected and (not FTransferBusy);
+
   if Connected then
   begin
+    LblTopState.Caption := '● 已连接 ' + FClient.ServerLabel;
+    Tone(LblTopState, GZFTPalette.Success);
     if RO then
-      StateText := '已连接 ' + FClient.ServerLabel + ' · 只读 · 分块 ' + FormatSize(FClient.ServerChunkSize)
+      LblSideCardText.Caption := Format('已连接 %s' + sLineBreak + '权限：只读' +
+        sLineBreak + '分块：%s' + sLineBreak + '用户：%s',
+        [FClient.ServerLabel, FormatSize(FClient.ServerChunkSize), FClient.User])
     else
-      StateText := '已连接 ' + FClient.ServerLabel + ' · 读写 · 分块 ' + FormatSize(FClient.ServerChunkSize);
-    LblConnState.Caption := StateText;
-    Tone(LblConnState, GZFTPalette.Success);
+      LblSideCardText.Caption := Format('已连接 %s' + sLineBreak + '权限：读写' +
+        sLineBreak + '分块：%s' + sLineBreak + '用户：%s',
+        [FClient.ServerLabel, FormatSize(FClient.ServerChunkSize), FClient.User]);
   end
   else
   begin
     if (FLFServer <> nil) and FLFServer.Started then
-      LblConnState.Caption := '本地演示服务运行中（未连接）'
+    begin
+      LblTopState.Caption := '● 本地演示服务运行中';
+      Tone(LblTopState, GZFTPalette.Warning);
+    end
     else
-      LblConnState.Caption := '未连接';
-    Tone(LblConnState, GZFTPalette.Muted);
+    begin
+      LblTopState.Caption := '● 未连接';
+      Tone(LblTopState, GZFTPalette.Muted);
+    end;
+    LblSideCardText.Caption := '尚未连接服务器。可填写地址后连接，或点击「启动本地演示」快速体验。';
   end;
+  if MemoMcp <> nil then RefreshMcpText;
+end;
+
+function TFormZFTStudio.JoinLocal(const AName: string): string;
+begin
+  if AName = '' then
+    Result := FLocalDir
+  else if FLocalDir = '' then
+    Result := AName
+  else
+    Result := IncludeTrailingPathDelimiter(FLocalDir) + AName;
+end;
+
+function TFormZFTStudio.CombineRemote(const AName: string): string;
+begin
+  if FRemoteDir = '' then
+    Result := AName
+  else if AName = '' then
+    Result := FRemoteDir
+  else
+    Result := FRemoteDir + '/' + AName;
 end;
 
 function TFormZFTStudio.CurrentDemoBase: string;
@@ -788,7 +1045,7 @@ begin
     ForceDirectories(RootDir);
     try
       FLFServer := TFTLFServer.Create(RootDir, 'zft-local-demo', False,
-        'zft_studio-demo', Trim(EdtApp.Text), 64 * 1024);
+        'zft_studio-demo', C_FT_APP_DEFAULT, 64 * 1024);
     except
       on E: Exception do
       begin
@@ -809,7 +1066,6 @@ begin
     Log('本地演示服务已启动: 127.0.0.1:19897 · 根目录 ' + IncludeTrailingPathDelimiter(CurrentDemoBase) + 'server_root');
   end;
   EdtEndpoint.Text := '127.0.0.1:19897';
-  if Trim(EdtApp.Text) = '' then EdtApp.Text := C_FT_APP_DEFAULT;
   EdtUser.Text := 'demo';
   EdtPassword.Text := 'zft-local-demo';
   UpdateClientUI;
@@ -823,7 +1079,7 @@ begin
   Result := False;
   if FTransferBusy then Exit;
   Endpoint := Trim(EdtEndpoint.Text);
-  App := Trim(EdtApp.Text);
+  App := C_FT_APP_DEFAULT;
   User := Trim(EdtUser.Text);
   Pwd := EdtPassword.Text;
   if Endpoint = '' then
@@ -832,8 +1088,7 @@ begin
     SetStatus('请填写服务地址', GZFTPalette.Danger);
     Exit;
   end;
-  if App = '' then App := C_FT_APP_DEFAULT;
-  if User = '' then User := 'ops';
+  if User = '' then User := 'user';
   if Pwd = '' then
   begin
     Log('连接失败：口令为空');
@@ -858,7 +1113,7 @@ begin
   SetStatus('已连接 ' + FClient.ServerLabel, GZFTPalette.Success);
   UpdateClientUI;
   ApplyTheme;
-  UpdateClientUI;
+  FRemoteDir := '';
   RefreshRemote;
   Result := True;
 end;
@@ -875,136 +1130,162 @@ begin
     Log('已断开连接');
   end;
   SetLength(FRemoteEntries, 0);
-  if LstRemote <> nil then
-    LstRemote.Items.Clear;
+  if GridRemote <> nil then
+  begin
+    GridRemote.RowCount := 2;
+    GridRemote.Cells[0, 0] := '名称';
+    GridRemote.Cells[1, 0] := '大小';
+    GridRemote.Cells[2, 0] := '类型';
+    GridRemote.Cells[3, 0] := '修改时间';
+    GridRemote.Cells[0, 1] := '';
+    GridRemote.Cells[1, 1] := '';
+    GridRemote.Cells[2, 1] := '';
+    GridRemote.Cells[3, 1] := '';
+    GridRemote.Invalidate;
+  end;
   FRemoteDir := '';
-  if EdtRemotePath <> nil then
-    EdtRemotePath.Text := '.';
+  if EdtRemotePath <> nil then EdtRemotePath.Text := '.';
+  if LblRemoteCount <> nil then LblRemoteCount.Caption := '未连接';
   UpdateClientUI;
   ApplyTheme;
-  UpdateClientUI;
-end;
-
-function TFormZFTStudio.JoinLocal(const AName: string): string;
-begin
-  if AName = '' then
-    Result := FLocalDir
-  else if FLocalDir = '' then
-    Result := AName
-  else
-    Result := IncludeTrailingPathDelimiter(FLocalDir) + AName;
-end;
-
-function TFormZFTStudio.CombineRemote(const AName: string): string;
-begin
-  if FRemoteDir = '' then
-    Result := AName
-  else if AName = '' then
-    Result := FRemoteDir
-  else
-    Result := FRemoteDir + '/' + AName;
 end;
 
 procedure TFormZFTStudio.RefreshLocal;
 var
   SR: TSearchRec;
-  Base, Full, Meta, TimeText: string;
+  Full, TimeText: string;
   Dirs, Files: TStringList;
-  I: Integer;
+  I, Row: Integer;
+  Age: LongInt;
+  Item: TLocalItem;
 
-  function StampOf(const APath: string): string;
+  procedure AddLocalItem(const AName: string; AIsDir: Boolean);
   var
-    Age: LongInt;
+    It: TLocalItem;
+    FullPath: string;
+    AgeV: LongInt;
   begin
-    Age := SysUtils.FileAge(APath);
-    if Age < 0 then
-      Result := '-'
-    else
-      Result := FormatDateTime('yyyy-mm-dd hh:nn', SysUtils.FileDateToDateTime(Age));
-  end;
-
-  procedure AddEntry(const Item: string; IsDir: Boolean);
-  begin
-    if IsDir then
-      Meta := '文件夹 · ' + TimeText
-    else
-      Meta := FormatSize(LocalFileSize(Full)) + ' · ' + TimeText;
-    FLocalNames.Add(Item);
-    FLocalMeta.Add(Meta);
-    LstLocal.Items.Add(Item);
+    FullPath := JoinLocal(AName);
+    It.Name := AName;
+    It.IsDir := AIsDir;
+    It.Size := 0;
+    It.MTime := 0;
+    AgeV := SysUtils.FileAge(FullPath);
+    if AgeV > 0 then
+      It.MTime := DateTimeToUnix(FileDateToDateTime(AgeV));
+    if (not AIsDir) and FileExists(FullPath) then
+      It.Size := LocalFileSize(FullPath);
+    SetLength(FLocalItems, Length(FLocalItems) + 1);
+    FLocalItems[High(FLocalItems)] := It;
   end;
 
 begin
-  if (LstLocal = nil) or (FLocalNames = nil) then Exit;
+  if (GridLocal = nil) or (EdtLocalPath = nil) then Exit;
   if FLocalDir = '' then FLocalDir := '.';
   EdtLocalPath.Text := FLocalDir;
-  FLocalNames.Clear;
-  FLocalMeta.Clear;
-  LstLocal.Items.BeginUpdate;
+  SetLength(FLocalItems, 0);
+  GridLocal.RowCount := 2;
+  GridLocal.Cells[0, 0] := '名称';
+  GridLocal.Cells[1, 0] := '大小';
+  GridLocal.Cells[2, 0] := '类型';
+  GridLocal.Cells[3, 0] := '修改时间';
+
+  Dirs := TStringList.Create;
+  Files := TStringList.Create;
   try
-    LstLocal.Items.Clear;
-    Dirs := TStringList.Create;
-    Files := TStringList.Create;
-    try
-      Dirs.Sorted := False;
-      Files.Sorted := False;
-      if SysUtils.FindFirst(IncludeTrailingPathDelimiter(FLocalDir) + '*', faAnyFile, SR) = 0 then
-      begin
-        repeat
-          if (SR.Name <> '.') and (SR.Name <> '..') then
-          begin
-            if (SR.Attr and faDirectory) <> 0 then
-              Dirs.Add(SR.Name)
-            else
-              Files.Add(SR.Name);
-          end;
-        until SysUtils.FindNext(SR) <> 0;
-        SysUtils.FindClose(SR);
-      end;
-      Dirs.CustomSort(@CompareDirNames);
-      Files.CustomSort(@CompareDirNames);
-      for I := 0 to Dirs.Count - 1 do
-      begin
-        Base := Dirs[I];
-        Full := JoinLocal(Base);
-        if DirectoryExists(Full) then
+    Dirs.Sorted := False;
+    Files.Sorted := False;
+    if SysUtils.FindFirst(IncludeTrailingPathDelimiter(FLocalDir) + '*', faAnyFile, SR) = 0 then
+    begin
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
         begin
-          TimeText := StampOf(Full);
-          AddEntry(Base, True);
+          if (SR.Attr and faDirectory) <> 0 then
+            Dirs.Add(SR.Name)
+          else
+            Files.Add(SR.Name);
         end;
-      end;
-      for I := 0 to Files.Count - 1 do
-      begin
-        Base := Files[I];
-        Full := JoinLocal(Base);
-        if FileExists(Full) then
-        begin
-          TimeText := StampOf(Full);
-          AddEntry(Base, False);
-        end;
-      end;
-    finally
-      Dirs.Free;
-      Files.Free;
+      until SysUtils.FindNext(SR) <> 0;
+      SysUtils.FindClose(SR);
+    end;
+    Dirs.CustomSort(@CompareDirNames);
+    Files.CustomSort(@CompareDirNames);
+    for I := 0 to Dirs.Count - 1 do
+    begin
+      Full := JoinLocal(Dirs[I]);
+      if DirectoryExists(Full) then
+        AddLocalItem(Dirs[I], True);
+    end;
+    for I := 0 to Files.Count - 1 do
+    begin
+      Full := JoinLocal(Files[I]);
+      if FileExists(Full) then
+        AddLocalItem(Files[I], False);
     end;
   finally
-    LstLocal.Items.EndUpdate;
+    Dirs.Free;
+    Files.Free;
   end;
-  LstLocal.Invalidate;
+
+  if Length(FLocalItems) = 0 then
+  begin
+    GridLocal.RowCount := 2;
+    GridLocal.Cells[0, 1] := '（此目录为空）';
+    GridLocal.Cells[1, 1] := '';
+    GridLocal.Cells[2, 1] := '';
+    GridLocal.Cells[3, 1] := '';
+  end
+  else
+  begin
+    GridLocal.RowCount := Length(FLocalItems) + 1;
+    for I := 0 to High(FLocalItems) do
+    begin
+      Item := FLocalItems[I];
+      Row := I + 1;
+      GridLocal.Cells[0, Row] := Item.Name;
+      if Item.IsDir then
+        GridLocal.Cells[1, Row] := '-'
+      else
+        GridLocal.Cells[1, Row] := FormatSize(Item.Size);
+      if Item.IsDir then
+        GridLocal.Cells[2, Row] := '文件夹'
+      else
+        GridLocal.Cells[2, Row] := '文件';
+      if Item.MTime > 0 then
+        TimeText := FormatDateTime('yyyy-mm-dd hh:nn', UnixToDateTime(Item.MTime))
+      else
+        TimeText := '-';
+      GridLocal.Cells[3, Row] := TimeText;
+    end;
+  end;
+  LblLocalCount.Caption := Format('%d 项', [Length(FLocalItems)]);
+  GridLocal.Row := 1;
+  GridLocal.Invalidate;
 end;
 
 procedure TFormZFTStudio.RefreshRemote;
 var
   Err: string;
-  I: Integer;
+  I, Row: Integer;
   E: TFTEntry;
+  TimeText: string;
 begin
-  if LstRemote = nil then Exit;
+  if (GridRemote = nil) or (EdtRemotePath = nil) then Exit;
   if (FClient = nil) or (not FClient.Authenticated) then
   begin
     SetLength(FRemoteEntries, 0);
-    LstRemote.Items.Clear;
+    GridRemote.RowCount := 2;
+    GridRemote.Cells[0, 0] := '名称';
+    GridRemote.Cells[1, 0] := '大小';
+    GridRemote.Cells[2, 0] := '类型';
+    GridRemote.Cells[3, 0] := '修改时间';
+    GridRemote.Cells[0, 1] := '';
+    GridRemote.Cells[1, 1] := '';
+    GridRemote.Cells[2, 1] := '';
+    GridRemote.Cells[3, 1] := '';
     EdtRemotePath.Text := '.';
+    LblRemoteCount.Caption := '未连接';
+    GridRemote.Invalidate;
     Exit;
   end;
   if FRemoteDir = '' then
@@ -1016,47 +1297,230 @@ begin
     Log('列出远端目录失败 [' + FClient.LastCode + ']: ' + Err);
     SetStatus('列出远端目录失败：' + Err, GZFTPalette.Danger);
     SetLength(FRemoteEntries, 0);
-    LstRemote.Items.Clear;
+    GridRemote.RowCount := 2;
+    GridRemote.Cells[0, 1] := '（读取失败）';
+    GridRemote.Cells[1, 1] := '';
+    GridRemote.Cells[2, 1] := '';
+    GridRemote.Cells[3, 1] := '';
+    LblRemoteCount.Caption := '0 项';
+    GridRemote.Invalidate;
     Exit;
   end;
-  LstRemote.Items.BeginUpdate;
-  try
-    LstRemote.Items.Clear;
+  GridRemote.RowCount := Length(FRemoteEntries) + 2;
+  if Length(FRemoteEntries) = 0 then
+  begin
+    GridRemote.RowCount := 2;
+    GridRemote.Cells[0, 1] := '（此目录为空）';
+    GridRemote.Cells[1, 1] := '';
+    GridRemote.Cells[2, 1] := '';
+    GridRemote.Cells[3, 1] := '';
+  end
+  else
+  begin
+    GridRemote.RowCount := Length(FRemoteEntries) + 1;
     for I := 0 to High(FRemoteEntries) do
     begin
       E := FRemoteEntries[I];
-      LstRemote.Items.Add(E.Name);
+      Row := I + 1;
+      GridRemote.Cells[0, Row] := E.Name;
+      if E.IsDir then
+        GridRemote.Cells[1, Row] := '-'
+      else
+        GridRemote.Cells[1, Row] := FormatSize(E.Size);
+      if E.IsDir then
+        GridRemote.Cells[2, Row] := '文件夹'
+      else
+        GridRemote.Cells[2, Row] := '文件';
+      if E.MTimeUnix > 0 then
+        TimeText := FormatDateTime('yyyy-mm-dd hh:nn', UnixToDateTime(E.MTimeUnix))
+      else
+        TimeText := '-';
+      GridRemote.Cells[3, Row] := TimeText;
     end;
-  finally
-    LstRemote.Items.EndUpdate;
   end;
-  LstRemote.Invalidate;
+  LblRemoteCount.Caption := Format('%d 项', [Length(FRemoteEntries)]);
+  GridRemote.Row := 1;
+  GridRemote.Invalidate;
   SetStatus(Format('远端目录 %s：%d 项', [EdtRemotePath.Text, Length(FRemoteEntries)]), clNone);
+end;
+
+function TFormZFTStudio.SelectedLocal(out Item: TLocalItem): Boolean;
+var
+  Idx: Integer;
+begin
+  Result := False;
+  FillChar(Item, SizeOf(Item), 0);
+  if (GridLocal = nil) or (Length(FLocalItems) = 0) then Exit;
+  Idx := GridLocal.Row - 1;
+  if (Idx < 0) or (Idx >= Length(FLocalItems)) then Exit;
+  Item := FLocalItems[Idx];
+  Result := True;
+end;
+
+function TFormZFTStudio.SelectedRemote(out Entry: TFTEntry): Boolean;
+var
+  Idx: Integer;
+begin
+  Result := False;
+  FillChar(Entry, SizeOf(Entry), 0);
+  if (GridRemote = nil) or (Length(FRemoteEntries) = 0) then Exit;
+  Idx := GridRemote.Row - 1;
+  if (Idx < 0) or (Idx >= Length(FRemoteEntries)) then Exit;
+  Entry := FRemoteEntries[Idx];
+  Result := True;
+end;
+
+procedure TFormZFTStudio.SelectLocalByName(const AName: string);
+var
+  I: Integer;
+begin
+  if GridLocal = nil then Exit;
+  for I := 0 to High(FLocalItems) do
+    if CompareText(FLocalItems[I].Name, AName) = 0 then
+    begin
+      GridLocal.Row := I + 1;
+      GridLocal.Invalidate;
+      Exit;
+    end;
+end;
+
+procedure TFormZFTStudio.SelectRemoteByName(const AName: string);
+var
+  I: Integer;
+begin
+  if GridRemote = nil then Exit;
+  for I := 0 to High(FRemoteEntries) do
+    if CompareText(FRemoteEntries[I].Name, AName) = 0 then
+    begin
+      GridRemote.Row := I + 1;
+      GridRemote.Invalidate;
+      Exit;
+    end;
+end;
+
+procedure TFormZFTStudio.QueueBegin(const AName, ADirection, ASizeText: string);
+var
+  Q: TQueueItem;
+begin
+  Q.TimeText := FormatDateTime('hh:nn:ss', Now);
+  Q.Name := AName;
+  Q.Direction := ADirection;
+  Q.SizeText := ASizeText;
+  Q.Status := '进行中 0%';
+  Q.Failed := False;
+  SetLength(FQueue, Length(FQueue) + 1);
+  FQueue[High(FQueue)] := Q;
+  FQueueActive := High(FQueue);
+  RefreshQueueViews;
+end;
+
+procedure TFormZFTStudio.QueueUpdateStatus(const AStatus: string; Failed: Boolean);
+var
+  Row: Integer;
+begin
+  if (FQueueActive < 0) or (FQueueActive >= Length(FQueue)) then Exit;
+  FQueue[FQueueActive].Status := AStatus;
+  FQueue[FQueueActive].Failed := Failed;
+  Row := FQueueActive + 1;
+  if (GridQueue <> nil) and (Row < GridQueue.RowCount) and (Row > 0) then
+    GridQueue.Cells[4, Row] := AStatus;
+  if (GridQueueFull <> nil) and (Row < GridQueueFull.RowCount) and (Row > 0) then
+    GridQueueFull.Cells[4, Row] := AStatus;
+  if GridQueue <> nil then GridQueue.Invalidate;
+  if GridQueueFull <> nil then GridQueueFull.Invalidate;
+end;
+
+procedure TFormZFTStudio.QueueFinish(const AStatus: string; Failed: Boolean);
+begin
+  QueueUpdateStatus(AStatus, Failed);
+  FQueueActive := -1;
+end;
+
+procedure TFormZFTStudio.RefreshQueueViews;
+
+  procedure FillQueue(G: TStringGrid; MaxRows: Integer);
+  var
+    I, StartIdx, Row: Integer;
+  begin
+    if G = nil then Exit;
+    G.RowCount := 2;
+    G.Cells[0, 0] := '时间';
+    G.Cells[1, 0] := '文件';
+    G.Cells[2, 0] := '方向';
+    G.Cells[3, 0] := '大小';
+    G.Cells[4, 0] := '状态';
+    if Length(FQueue) = 0 then
+    begin
+      G.Cells[0, 1] := '（暂无传输任务）';
+      G.Cells[1, 1] := '';
+      G.Cells[2, 1] := '';
+      G.Cells[3, 1] := '';
+      G.Cells[4, 1] := '';
+      G.Invalidate;
+      Exit;
+    end;
+    StartIdx := 0;
+    if (MaxRows > 0) and (Length(FQueue) > MaxRows) then
+      StartIdx := Length(FQueue) - MaxRows;
+    G.RowCount := Length(FQueue) - StartIdx + 1;
+    for I := StartIdx to High(FQueue) do
+    begin
+      Row := I - StartIdx + 1;
+      G.Cells[0, Row] := FQueue[I].TimeText;
+      G.Cells[1, Row] := FQueue[I].Name;
+      G.Cells[2, Row] := FQueue[I].Direction;
+      G.Cells[3, Row] := FQueue[I].SizeText;
+      G.Cells[4, Row] := FQueue[I].Status;
+    end;
+    G.Invalidate;
+  end;
+
+begin
+  FillQueue(GridQueue, 2);
+  FillQueue(GridQueueFull, 0);
 end;
 
 procedure TFormZFTStudio.UpdateTransferProgress(Done, Total: Int64; const Stage: string);
 var
   Pct: Integer;
+  St: string;
 begin
   if Total <= 0 then Pct := 100 else Pct := Integer((Done * 100) div Total);
   if Pct < 0 then Pct := 0;
   if Pct > 100 then Pct := 100;
-  if PrgTransfer <> nil then
+  if (PnlProgTrack <> nil) and (PnlProgFill <> nil) then
   begin
-    PrgTransfer.Position := Pct;
+    if PnlProgTrack.ClientWidth > 0 then
+      PnlProgFill.Width := (PnlProgTrack.ClientWidth * Pct) div 100
+    else
+      PnlProgFill.Width := 0;
+    if Stage = '失败' then
+      PnlProgFill.Color := GZFTPalette.Danger
+    else
+      PnlProgFill.Color := GZFTPalette.Accent;
+  end;
+  if LblProgress <> nil then
+  begin
     LblProgress.Caption := Format('%s · %d%%（%s / %s）',
       [Stage, Pct, FormatSize(Done), FormatSize(Total)]);
     if Stage = '完成' then
       Tone(LblProgress, GZFTPalette.Success)
     else
       Tone(LblProgress, GZFTPalette.Accent);
-    Application.ProcessMessages;
   end;
+  if (FQueueActive >= 0) and (Stage <> '完成') then
+  begin
+    St := Format('%s %d%%', [Stage, Pct]);
+    QueueUpdateStatus(St, False);
+  end;
+  Application.ProcessMessages;
 end;
 
 procedure TFormZFTStudio.DoUpload(const LocalPath, RemotePath: string);
 var
-  Err: string;
+  Err, QName: string;
+  Size: Int64;
+  Idx: Integer;
 begin
   if FTransferBusy then Exit;
   if (FClient = nil) or (not FClient.Authenticated) then
@@ -1071,24 +1535,31 @@ begin
     SetStatus('找不到本地文件', GZFTPalette.Danger);
     Exit;
   end;
+  Size := LocalFileSize(LocalPath);
+  QName := ExtractFileName(LocalPath);
   FTransferBusy := True;
   UpdateClientUI;
   try
     LblProgress.Caption := '准备上传';
-    PrgTransfer.Position := 0;
+    PnlProgFill.Width := 0;
+    PnlProgFill.Color := GZFTPalette.Accent;
+    QueueBegin(QName, '上传', FormatSize(Size));
     Log('开始上传: ' + LocalPath + ' -> ' + RemotePath);
-    SetStatus('正在上传 ' + ExtractFileName(LocalPath), GZFTPalette.Accent);
+    SetStatus('正在上传 ' + QName, GZFTPalette.Accent);
     Application.ProcessMessages;
     if FClient.UploadFile(LocalPath, RemotePath, True, True, FProgressSink, Err) then
     begin
-      Log(Format('上传成功: %s -> %s（%s）', [LocalPath, RemotePath, FormatSize(LocalFileSize(LocalPath))]));
+      Log(Format('上传成功: %s -> %s（%s）', [LocalPath, RemotePath, FormatSize(Size)]));
       UpdateTransferProgress(1, 1, '完成');
+      QueueFinish('完成', False);
       SetStatus('上传完成：' + RemotePath, GZFTPalette.Success);
       RefreshRemote;
+      SelectRemoteByName(ExtractFileName(RemotePath));
     end
     else
     begin
       Log('上传失败 [' + FClient.LastCode + ']: ' + Err);
+      QueueFinish('失败：' + Err, True);
       SetStatus('上传失败：' + Err, GZFTPalette.Danger);
       Tone(LblProgress, GZFTPalette.Danger);
     end;
@@ -1096,13 +1567,13 @@ begin
     FTransferBusy := False;
     UpdateClientUI;
   end;
+  Idx := 0;
+  if Idx = 0 then ;
 end;
 
 procedure TFormZFTStudio.DoDownload(const RemotePath, LocalPath: string);
 var
-  Err: string;
-  I: Integer;
-  BaseName: string;
+  Err, QName: string;
 begin
   if FTransferBusy then Exit;
   if (FClient = nil) or (not FClient.Authenticated) then
@@ -1111,11 +1582,14 @@ begin
     SetStatus('请先连接服务端', GZFTPalette.Danger);
     Exit;
   end;
+  QName := ExtractFileName(LocalPath);
   FTransferBusy := True;
   UpdateClientUI;
   try
     LblProgress.Caption := '准备下载';
-    PrgTransfer.Position := 0;
+    PnlProgFill.Width := 0;
+    PnlProgFill.Color := GZFTPalette.Accent;
+    QueueBegin(QName, '下载', '—');
     Log('开始下载: ' + RemotePath + ' -> ' + LocalPath);
     SetStatus('正在下载 ' + RemotePath, GZFTPalette.Accent);
     Application.ProcessMessages;
@@ -1123,19 +1597,15 @@ begin
     begin
       Log(Format('下载成功: %s -> %s（%s）', [RemotePath, LocalPath, FormatSize(LocalFileSize(LocalPath))]));
       UpdateTransferProgress(1, 1, '完成');
-      SetStatus('下载完成：' + ExtractFileName(LocalPath), GZFTPalette.Success);
+      QueueFinish('完成', False);
+      SetStatus('下载完成：' + QName, GZFTPalette.Success);
       RefreshLocal;
-      BaseName := ExtractFileName(LocalPath);
-      for I := 0 to FLocalNames.Count - 1 do
-        if FLocalNames[I] = BaseName then
-        begin
-          LstLocal.ItemIndex := I;
-          Break;
-        end;
+      SelectLocalByName(QName);
     end
     else
     begin
       Log('下载失败 [' + FClient.LastCode + ']: ' + Err);
+      QueueFinish('失败：' + Err, True);
       SetStatus('下载失败：' + Err, GZFTPalette.Danger);
       Tone(LblProgress, GZFTPalette.Danger);
     end;
@@ -1145,11 +1615,110 @@ begin
   end;
 end;
 
+function TFormZFTStudio.DoMkdir(const RemotePath: string): Boolean;
+var
+  Err: string;
+begin
+  Result := False;
+  if (FClient = nil) or (not FClient.Authenticated) then Exit;
+  if FClient.Mkdir(RemotePath, Err) then
+  begin
+    Log('新建远端文件夹: ' + RemotePath);
+    SetStatus('已新建文件夹：' + RemotePath, GZFTPalette.Success);
+    RefreshRemote;
+    SelectRemoteByName(ExtractFileName(RemotePath));
+    Result := True;
+  end
+  else
+  begin
+    Log('新建文件夹失败 [' + FClient.LastCode + ']: ' + Err);
+    SetStatus('新建文件夹失败：' + Err, GZFTPalette.Danger);
+  end;
+end;
+
+function TFormZFTStudio.DoRename(const OldPath, NewPath: string): Boolean;
+var
+  Err: string;
+begin
+  Result := False;
+  if (FClient = nil) or (not FClient.Authenticated) then Exit;
+  if FClient.Rename(OldPath, NewPath, Err) then
+  begin
+    Log('重命名: ' + OldPath + ' -> ' + NewPath);
+    SetStatus('已重命名：' + ExtractFileName(NewPath), GZFTPalette.Success);
+    RefreshRemote;
+    SelectRemoteByName(ExtractFileName(NewPath));
+    Result := True;
+  end
+  else
+  begin
+    Log('重命名失败 [' + FClient.LastCode + ']: ' + Err);
+    SetStatus('重命名失败：' + Err, GZFTPalette.Danger);
+  end;
+end;
+
+function TFormZFTStudio.DoRemove(const RemotePath: string; Recursive: Boolean): Boolean;
+var
+  Err: string;
+begin
+  Result := False;
+  if (FClient = nil) or (not FClient.Authenticated) then Exit;
+  if FClient.Remove(RemotePath, Recursive, Err) then
+  begin
+    Log('删除远端: ' + RemotePath + BoolToStr(Recursive, '（递归）', ''));
+    SetStatus('已删除：' + RemotePath, GZFTPalette.Success);
+    RefreshRemote;
+    Result := True;
+  end
+  else
+  begin
+    Log('删除失败 [' + FClient.LastCode + ']: ' + Err);
+    SetStatus('删除失败：' + Err, GZFTPalette.Danger);
+  end;
+end;
+
+function TFormZFTStudio.DoHash(const RemotePath: string; ShowDialog: Boolean): Boolean;
+var
+  HashHex, Err: string;
+  Size: Int64;
+begin
+  Result := False;
+  if (FClient = nil) or (not FClient.Authenticated) then Exit;
+  if not FClient.HashFile(RemotePath, HashHex, Size, Err) then
+  begin
+    Log('SHA-256 失败 [' + FClient.LastCode + ']: ' + Err);
+    SetStatus('SHA-256 计算失败：' + Err, GZFTPalette.Danger);
+    Exit;
+  end;
+  Log(Format('SHA-256 %s = %s（%d 字节）', [RemotePath, HashHex, Size]));
+  SetStatus('SHA-256 已计算：' + ExtractFileName(RemotePath), GZFTPalette.Success);
+  if ShowDialog then
+    MessageDlg('SHA-256 校验结果' + sLineBreak + sLineBreak +
+      '文件：' + RemotePath + sLineBreak +
+      '大小：' + FormatSize(Size) + '（' + IntToStr(Size) + ' 字节）' + sLineBreak +
+      'SHA-256：' + sLineBreak + HashHex,
+      mtInformation, [mbOK], 0);
+  Result := True;
+end;
+
 procedure TFormZFTStudio.BtnThemeClick(Sender: TObject);
 begin
   FLight := not FLight;
   ApplyTheme;
   UpdateClientUI;
+  Log('主题已切换为：' + BoolToStr(FLight, '浅色', '深色'));
+end;
+
+procedure TFormZFTStudio.BtnNavClick(Sender: TObject);
+begin
+  if Sender = BtnNavFiles then
+    ShowPage(0)
+  else if Sender = BtnNavQueue then
+    ShowPage(1)
+  else if Sender = BtnNavMcp then
+    ShowPage(2)
+  else if Sender = BtnNavHelp then
+    ShowPage(3);
 end;
 
 procedure TFormZFTStudio.BtnConnectClick(Sender: TObject);
@@ -1163,7 +1732,7 @@ begin
   SetStatus('已断开连接', clNone);
 end;
 
-procedure TFormZFTStudio.BtnDemoServerClick(Sender: TObject);
+procedure TFormZFTStudio.BtnDemoClick(Sender: TObject);
 begin
   if EnsureDemoServer then
   begin
@@ -1172,10 +1741,163 @@ begin
   end;
 end;
 
-procedure TFormZFTStudio.BtnLocalRefreshClick(Sender: TObject);
+procedure TFormZFTStudio.BtnRefreshAllClick(Sender: TObject);
 begin
   RefreshLocal;
-  SetStatus('本地目录已刷新：' + FLocalDir, clNone);
+  if (FClient <> nil) and FClient.Authenticated then
+    RefreshRemote;
+  SetStatus('本地与远端目录已刷新', GZFTPalette.Success);
+end;
+
+procedure TFormZFTStudio.BtnUploadClick(Sender: TObject);
+var
+  Item: TLocalItem;
+  Full: string;
+begin
+  if not SelectedLocal(Item) then
+  begin
+    Log('请先在本地表格中选择一个文件');
+    SetStatus('请先选择本地文件', GZFTPalette.Warning);
+    Exit;
+  end;
+  if Item.IsDir then
+  begin
+    Log('选中的是目录：请双击进入后再选择文件');
+    SetStatus('请选择文件（不是目录）', GZFTPalette.Warning);
+    Exit;
+  end;
+  Full := JoinLocal(Item.Name);
+  DoUpload(Full, CombineRemote(Item.Name));
+end;
+
+procedure TFormZFTStudio.BtnDownloadClick(Sender: TObject);
+var
+  E: TFTEntry;
+begin
+  if not SelectedRemote(E) then
+  begin
+    Log('请先在服务器表格中选择一个文件');
+    SetStatus('请先选择服务器文件', GZFTPalette.Warning);
+    Exit;
+  end;
+  if E.IsDir then
+  begin
+    Log('选中的是目录：请双击进入后再选择文件');
+    SetStatus('请选择文件（不是目录）', GZFTPalette.Warning);
+    Exit;
+  end;
+  DoDownload(CombineRemote(E.Name), JoinLocal(E.Name));
+end;
+
+procedure TFormZFTStudio.BtnMkdirClick(Sender: TObject);
+var
+  FolderName: string;
+begin
+  if (FClient = nil) or (not FClient.Authenticated) then
+  begin
+    Log('新建文件夹失败：尚未连接');
+    SetStatus('请先连接服务端', GZFTPalette.Danger);
+    Exit;
+  end;
+  if FClient.ServerReadOnly then
+  begin
+    SetStatus('当前连接为只读，不能新建文件夹', GZFTPalette.Warning);
+    Exit;
+  end;
+  FolderName := '';
+  if not InputQuery('新建文件夹', '请输入远端文件夹名称：', FolderName) then Exit;
+  FolderName := Trim(FolderName);
+  if (FolderName = '') or (Pos('/', FolderName) > 0) or (Pos('\', FolderName) > 0) or (FolderName = '.') or (FolderName = '..') then
+  begin
+    SetStatus('文件夹名称无效', GZFTPalette.Warning);
+    Exit;
+  end;
+  DoMkdir(CombineRemote(FolderName));
+end;
+
+procedure TFormZFTStudio.BtnRenameClick(Sender: TObject);
+var
+  E: TFTEntry;
+  NewName: string;
+begin
+  if not SelectedRemote(E) then
+  begin
+    SetStatus('请先选择远端条目', GZFTPalette.Warning);
+    Exit;
+  end;
+  if (FClient = nil) or (not FClient.Authenticated) or FClient.ServerReadOnly then
+  begin
+    SetStatus('当前连接不能重命名', GZFTPalette.Warning);
+    Exit;
+  end;
+  NewName := E.Name;
+  if not InputQuery('重命名', '请输入新名称：', NewName) then Exit;
+  NewName := Trim(NewName);
+  if (NewName = '') or (Pos('/', NewName) > 0) or (Pos('\', NewName) > 0) or
+    (NewName = '.') or (NewName = '..') then
+  begin
+    SetStatus('名称无效', GZFTPalette.Warning);
+    Exit;
+  end;
+  if NewName = E.Name then Exit;
+  DoRename(CombineRemote(E.Name), CombineRemote(NewName));
+end;
+
+procedure TFormZFTStudio.BtnDeleteClick(Sender: TObject);
+var
+  E: TFTEntry;
+  Target: string;
+begin
+  if not SelectedRemote(E) then
+  begin
+    SetStatus('请先选择远端条目', GZFTPalette.Warning);
+    Exit;
+  end;
+  if (FClient = nil) or (not FClient.Authenticated) or FClient.ServerReadOnly then
+  begin
+    SetStatus('当前连接不能删除', GZFTPalette.Warning);
+    Exit;
+  end;
+  Target := CombineRemote(E.Name);
+  if MessageDlg('确定删除 ' + Target + ' 吗？' +
+    BoolToStr(E.IsDir, sLineBreak + '该文件夹及其内容将被递归删除。', ''),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  DoRemove(Target, E.IsDir);
+end;
+
+procedure TFormZFTStudio.BtnHashClick(Sender: TObject);
+var
+  E: TFTEntry;
+begin
+  if not SelectedRemote(E) then
+  begin
+    SetStatus('请先选择远端文件', GZFTPalette.Warning);
+    Exit;
+  end;
+  if E.IsDir then
+  begin
+    SetStatus('请选择文件（不是目录）', GZFTPalette.Warning);
+    Exit;
+  end;
+  DoHash(CombineRemote(E.Name), True);
+end;
+
+procedure TFormZFTStudio.BtnLocalGoClick(Sender: TObject);
+var
+  P: string;
+begin
+  P := Trim(EdtLocalPath.Text);
+  if P = '' then P := '.';
+  P := ExpandFileName(P);
+  if not DirectoryExists(P) then
+  begin
+    SetStatus('本地目录不存在：' + P, GZFTPalette.Danger);
+    EdtLocalPath.Text := FLocalDir;
+    Exit;
+  end;
+  FLocalDir := P;
+  RefreshLocal;
+  SetStatus('本地目录：' + FLocalDir, clNone);
 end;
 
 procedure TFormZFTStudio.BtnLocalUpClick(Sender: TObject);
@@ -1183,16 +1905,165 @@ var
   ParentDir: string;
 begin
   if (FLocalDir = '') or (FLocalDir = '.') then Exit;
-  ParentDir := ExtractFileDir(ExcludeTrailingPathDelimiter(FLocalDir));
-  if ParentDir = '' then
-    ParentDir := '.';
+  ParentDir := ExtractFileDir(ExcludeTrailingPathDelimiter(ExpandFileName(FLocalDir)));
+  if ParentDir = '' then ParentDir := '.';
   if ParentDir = FLocalDir then Exit;
   FLocalDir := ParentDir;
   RefreshLocal;
 end;
 
-procedure TFormZFTStudio.BtnRemoteRefreshClick(Sender: TObject);
+procedure TFormZFTStudio.BtnLocalRefreshClick(Sender: TObject);
 begin
+  RefreshLocal;
+  SetStatus('本地目录已刷新：' + FLocalDir, clNone);
+end;
+
+procedure TFormZFTStudio.EdtLocalPathKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    BtnLocalGoClick(nil);
+  end;
+end;
+
+procedure TFormZFTStudio.GridLocalClick(Sender: TObject);
+var
+  Item: TLocalItem;
+begin
+  if SelectedLocal(Item) then
+  begin
+    if Item.IsDir then
+      SetStatus('本地文件夹：' + Item.Name, clNone)
+    else
+      SetStatus(Format('本地文件：%s · %s', [Item.Name, FormatSize(Item.Size)]), clNone);
+  end;
+end;
+
+procedure TFormZFTStudio.GridLocalDblClick(Sender: TObject);
+var
+  Item: TLocalItem;
+  Full: string;
+begin
+  if not SelectedLocal(Item) then Exit;
+  Full := JoinLocal(Item.Name);
+  if Item.IsDir then
+  begin
+    FLocalDir := Full;
+    RefreshLocal;
+  end
+  else if FileExists(Full) then
+    DoUpload(Full, CombineRemote(Item.Name));
+end;
+
+procedure TFormZFTStudio.GridLocalDrawCell(Sender: TObject; ACol, ARow: Integer;
+  ARect: TRect; State: TGridDrawState);
+var
+  G: TStringGrid;
+  C: TCanvas;
+  S: string;
+  Bg, Fg: TColor;
+  R2, Badge: TRect;
+  Item: TLocalItem;
+  IsSel: Boolean;
+begin
+  G := TStringGrid(Sender);
+  C := G.Canvas;
+  if ARow = 0 then
+  begin
+    C.Brush.Color := GZFTPalette.SurfaceAlt;
+    C.FillRect(ARect);
+    C.Font.Assign(G.Font);
+    C.Font.Color := GZFTPalette.Text;
+    C.Font.Style := [fsBold];
+    case ACol of
+      0: S := '名称'; 1: S := '大小'; 2: S := '类型'; else S := '修改时间';
+    end;
+    R2 := ARect; InflateRect(R2, -10, 0);
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+    C.Brush.Color := GZFTPalette.Border;
+    C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+    Exit;
+  end;
+  if (ARow - 1 < 0) or (ARow - 1 >= Length(FLocalItems)) then
+  begin
+    C.Brush.Color := GZFTPalette.Surface;
+    C.FillRect(ARect);
+    C.Font.Assign(G.Font);
+    C.Font.Style := [];
+    C.Font.Color := GZFTPalette.Muted;
+    if ACol = 0 then
+    begin
+      R2 := ARect; InflateRect(R2, -10, 0);
+      C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(G.Cells[0, ARow])) div 2, G.Cells[0, ARow]);
+    end;
+    Exit;
+  end;
+  Item := FLocalItems[ARow - 1];
+  IsSel := ARow = G.Row;
+  if IsSel then Bg := GZFTPalette.SelectionBg
+  else if Odd(ARow - 1) then Bg := GZFTPalette.RowAlt
+  else Bg := GZFTPalette.Surface;
+  C.Brush.Color := Bg;
+  C.FillRect(ARect);
+  C.Font.Assign(G.Font);
+  C.Font.Style := [];
+  if ACol = 0 then
+  begin
+    if Item.IsDir then
+    begin
+      Badge := Types.Rect(ARect.Left + 10, ARect.Top + 5, ARect.Left + 30, ARect.Bottom - 5);
+      C.Brush.Color := GZFTPalette.AccentSoft;
+      C.Pen.Style := psClear;
+      C.RoundRect(Badge, 7, 7);
+      C.Brush.Style := bsClear;
+      C.Font.Style := [fsBold];
+      C.Font.Color := GZFTPalette.Accent;
+      C.TextRect(Badge, Badge.Left + (Badge.Right - Badge.Left - C.TextWidth('D')) div 2,
+        Badge.Top + (Badge.Bottom - Badge.Top - C.TextHeight('D')) div 2, 'D');
+    end
+    else
+    begin
+      Badge := Types.Rect(ARect.Left + 10, ARect.Top + 5, ARect.Left + 30, ARect.Bottom - 5);
+      C.Brush.Color := GZFTPalette.SurfaceAlt;
+      C.Pen.Style := psClear;
+      C.RoundRect(Badge, 7, 7);
+      C.Brush.Style := bsClear;
+      C.Font.Style := [fsBold];
+      C.Font.Color := GZFTPalette.Muted;
+      C.TextRect(Badge, Badge.Left + (Badge.Right - Badge.Left - C.TextWidth('F')) div 2,
+        Badge.Top + (Badge.Bottom - Badge.Top - C.TextHeight('F')) div 2, 'F');
+    end;
+    C.Font.Style := [];
+    if IsSel or Item.IsDir then Fg := GZFTPalette.Text else Fg := GZFTPalette.Text;
+    C.Font.Color := Fg;
+    R2 := Types.Rect(ARect.Left + 38, ARect.Top, ARect.Right - 8, ARect.Bottom);
+    R2.Bottom := ARect.Bottom;
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(Item.Name)) div 2, Item.Name);
+  end
+  else
+  begin
+    C.Font.Color := GZFTPalette.Muted;
+    R2 := ARect; InflateRect(R2, -10, 0);
+    S := G.Cells[ACol, ARow];
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+  end;
+  C.Brush.Color := GZFTPalette.GridLine;
+  C.Pen.Style := psClear;
+  C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+end;
+
+procedure TFormZFTStudio.BtnRemoteGoClick(Sender: TObject);
+var
+  P: string;
+begin
+  if (FClient = nil) or (not FClient.Authenticated) then Exit;
+  P := Trim(EdtRemotePath.Text);
+  P := StringReplace(P, '\', '/', [rfReplaceAll]);
+  while Copy(P, 1, 2) = './' do Delete(P, 1, 2);
+  if P = '.' then P := '';
+  if (P <> '') and (P[1] = '/') then Delete(P, 1, 1);
+  FRemoteDir := P;
   RefreshRemote;
 end;
 
@@ -1209,115 +2080,269 @@ begin
   RefreshRemote;
 end;
 
-procedure TFormZFTStudio.BtnUploadClick(Sender: TObject);
-var
-  LName, Full: string;
+procedure TFormZFTStudio.BtnRemoteRefreshClick(Sender: TObject);
 begin
-  if (LstLocal.ItemIndex < 0) or (LstLocal.ItemIndex >= FLocalNames.Count) then
+  RefreshRemote;
+end;
+
+procedure TFormZFTStudio.EdtRemotePathKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
   begin
-    Log('请先在本地列表中选择一个文件');
-    SetStatus('请先选择本地文件', GZFTPalette.Warning);
-    Exit;
+    Key := 0;
+    BtnRemoteGoClick(nil);
   end;
-  LName := FLocalNames[LstLocal.ItemIndex];
-  Full := JoinLocal(LName);
-  if DirectoryExists(Full) then
-  begin
-    Log('选中的是目录：请双击进入后再选择文件');
-    SetStatus('请选择文件（不是目录）', GZFTPalette.Warning);
-    Exit;
-  end;
-  DoUpload(Full, CombineRemote(LName));
 end;
 
-procedure TFormZFTStudio.LstLocalDblClick(Sender: TObject);
-var
-  LName, Full: string;
-begin
-  if (LstLocal.ItemIndex < 0) or (LstLocal.ItemIndex >= FLocalNames.Count) then Exit;
-  LName := FLocalNames[LstLocal.ItemIndex];
-  Full := JoinLocal(LName);
-  if DirectoryExists(Full) then
-  begin
-    FLocalDir := Full;
-    RefreshLocal;
-  end
-  else if FileExists(Full) then
-    DoUpload(Full, CombineRemote(LName));
-end;
-
-procedure TFormZFTStudio.LstLocalDrawItem(Control: TWinControl; Index: Integer;
-  ARect: TRect; State: TOwnerDrawState);
-var
-  ItemName, Meta: string;
-  IsDir: Boolean;
-begin
-  if (Index < 0) or (Index >= LstLocal.Items.Count) then Exit;
-  ItemName := LstLocal.Items[Index];
-  if Index < FLocalMeta.Count then
-    Meta := FLocalMeta[Index]
-  else
-    Meta := '';
-  IsDir := (Index < FLocalNames.Count) and DirectoryExists(JoinLocal(FLocalNames[Index]));
-  DrawListRow(LstLocal, Index, ARect, State, ItemName, Meta, IsDir);
-end;
-
-procedure TFormZFTStudio.LstRemoteDrawItem(Control: TWinControl; Index: Integer;
-  ARect: TRect; State: TOwnerDrawState);
+procedure TFormZFTStudio.GridRemoteClick(Sender: TObject);
 var
   E: TFTEntry;
-  Meta: string;
 begin
-  if (Index < 0) or (Index >= Length(FRemoteEntries)) then Exit;
-  E := FRemoteEntries[Index];
-  if E.MTimeUnix > 0 then
-    Meta := FormatDateTime('yyyy-mm-dd hh:nn', UnixToDateTime(E.MTimeUnix))
-  else
-    Meta := '-';
-  if E.IsDir then
-    Meta := '文件夹 · ' + Meta
-  else
-    Meta := FormatSize(E.Size) + ' · ' + Meta;
-  DrawListRow(LstRemote, Index, ARect, State, E.Name, Meta, E.IsDir);
+  if SelectedRemote(E) then
+  begin
+    if E.IsDir then
+      SetStatus('远端文件夹：' + E.Name, clNone)
+    else
+      SetStatus(Format('远端文件：%s · %s', [E.Name, FormatSize(E.Size)]), clNone);
+  end;
 end;
 
-procedure TFormZFTStudio.BtnDownloadClick(Sender: TObject);
+procedure TFormZFTStudio.GridRemoteDblClick(Sender: TObject);
 var
-  Idx: Integer;
   E: TFTEntry;
 begin
-  Idx := LstRemote.ItemIndex;
-  if (Idx < 0) or (Idx >= Length(FRemoteEntries)) then
-  begin
-    Log('请先在服务器列表中选择一个文件');
-    SetStatus('请先选择服务器文件', GZFTPalette.Warning);
-    Exit;
-  end;
-  E := FRemoteEntries[Idx];
-  if E.IsDir then
-  begin
-    Log('选中的是目录：请双击进入后再选择文件');
-    SetStatus('请选择文件（不是目录）', GZFTPalette.Warning);
-    Exit;
-  end;
-  DoDownload(CombineRemote(E.Name), JoinLocal(E.Name));
-end;
-
-procedure TFormZFTStudio.LstRemoteDblClick(Sender: TObject);
-var
-  Idx: Integer;
-  E: TFTEntry;
-begin
-  Idx := LstRemote.ItemIndex;
-  if (Idx < 0) or (Idx >= Length(FRemoteEntries)) then Exit;
-  E := FRemoteEntries[Idx];
+  if not SelectedRemote(E) then Exit;
   if E.IsDir then
   begin
     FRemoteDir := CombineRemote(E.Name);
     RefreshRemote;
   end
-  else
+  else if (FClient <> nil) and FClient.Authenticated then
     DoDownload(CombineRemote(E.Name), JoinLocal(E.Name));
+end;
+
+procedure TFormZFTStudio.GridRemoteDrawCell(Sender: TObject; ACol, ARow: Integer;
+  ARect: TRect; State: TGridDrawState);
+var
+  G: TStringGrid;
+  C: TCanvas;
+  S: string;
+  Bg: TColor;
+  R2, Badge: TRect;
+  E: TFTEntry;
+  IsSel: Boolean;
+begin
+  G := TStringGrid(Sender);
+  C := G.Canvas;
+  if ARow = 0 then
+  begin
+    C.Brush.Color := GZFTPalette.SurfaceAlt;
+    C.FillRect(ARect);
+    C.Font.Assign(G.Font);
+    C.Font.Color := GZFTPalette.Text;
+    C.Font.Style := [fsBold];
+    case ACol of
+      0: S := '名称'; 1: S := '大小'; 2: S := '类型'; else S := '修改时间';
+    end;
+    R2 := ARect; InflateRect(R2, -10, 0);
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+    C.Brush.Color := GZFTPalette.Border;
+    C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+    Exit;
+  end;
+  if (ARow - 1 < 0) or (ARow - 1 >= Length(FRemoteEntries)) then
+  begin
+    C.Brush.Color := GZFTPalette.Surface;
+    C.FillRect(ARect);
+    C.Font.Assign(G.Font);
+    C.Font.Style := [];
+    C.Font.Color := GZFTPalette.Muted;
+    if ACol = 0 then
+    begin
+      R2 := ARect; InflateRect(R2, -10, 0);
+      C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(G.Cells[0, ARow])) div 2, G.Cells[0, ARow]);
+    end;
+    Exit;
+  end;
+  E := FRemoteEntries[ARow - 1];
+  IsSel := ARow = G.Row;
+  if IsSel then Bg := GZFTPalette.SelectionBg
+  else if Odd(ARow - 1) then Bg := GZFTPalette.RowAlt
+  else Bg := GZFTPalette.Surface;
+  C.Brush.Color := Bg;
+  C.FillRect(ARect);
+  C.Font.Assign(G.Font);
+  C.Font.Style := [];
+  if ACol = 0 then
+  begin
+    Badge := Types.Rect(ARect.Left + 10, ARect.Top + 5, ARect.Left + 30, ARect.Bottom - 5);
+    if E.IsDir then
+    begin
+      C.Brush.Color := GZFTPalette.AccentSoft;
+      C.Pen.Style := psClear;
+      C.RoundRect(Badge, 7, 7);
+      C.Brush.Style := bsClear;
+      C.Font.Style := [fsBold];
+      C.Font.Color := GZFTPalette.Accent;
+      C.TextRect(Badge, Badge.Left + (Badge.Right - Badge.Left - C.TextWidth('D')) div 2,
+        Badge.Top + (Badge.Bottom - Badge.Top - C.TextHeight('D')) div 2, 'D');
+    end
+    else
+    begin
+      C.Brush.Color := GZFTPalette.SurfaceAlt;
+      C.Pen.Style := psClear;
+      C.RoundRect(Badge, 7, 7);
+      C.Brush.Style := bsClear;
+      C.Font.Style := [fsBold];
+      C.Font.Color := GZFTPalette.Muted;
+      C.TextRect(Badge, Badge.Left + (Badge.Right - Badge.Left - C.TextWidth('F')) div 2,
+        Badge.Top + (Badge.Bottom - Badge.Top - C.TextHeight('F')) div 2, 'F');
+    end;
+    C.Font.Style := [];
+    C.Font.Color := GZFTPalette.Text;
+    R2 := Types.Rect(ARect.Left + 38, ARect.Top, ARect.Right - 8, ARect.Bottom);
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(E.Name)) div 2, E.Name);
+  end
+  else
+  begin
+    C.Font.Color := GZFTPalette.Muted;
+    R2 := ARect; InflateRect(R2, -10, 0);
+    S := G.Cells[ACol, ARow];
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+  end;
+  C.Brush.Color := GZFTPalette.GridLine;
+  C.Pen.Style := psClear;
+  C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+end;
+
+procedure TFormZFTStudio.GridQueueDrawCell(Sender: TObject; ACol, ARow: Integer;
+  ARect: TRect; State: TGridDrawState);
+var
+  G: TStringGrid;
+  C: TCanvas;
+  S: string;
+  Bg, Fg: TColor;
+  R2: TRect;
+  IsSel: Boolean;
+begin
+  G := TStringGrid(Sender);
+  C := G.Canvas;
+  if ARow = 0 then
+  begin
+    C.Brush.Color := GZFTPalette.SurfaceAlt;
+    C.FillRect(ARect);
+    C.Font.Assign(G.Font);
+    C.Font.Color := GZFTPalette.Text;
+    C.Font.Style := [fsBold];
+    case ACol of
+      0: S := '时间'; 1: S := '文件'; 2: S := '方向'; 3: S := '大小'; else S := '状态';
+    end;
+    R2 := ARect; InflateRect(R2, -8, 0);
+    C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+    C.Brush.Color := GZFTPalette.Border;
+    C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+    Exit;
+  end;
+  IsSel := ARow = G.Row;
+  if IsSel then Bg := GZFTPalette.SelectionBg
+  else if Odd(ARow - 1) then Bg := GZFTPalette.RowAlt
+  else Bg := GZFTPalette.Surface;
+  C.Brush.Color := Bg;
+  C.FillRect(ARect);
+  C.Font.Assign(G.Font);
+  C.Font.Style := [];
+  S := G.Cells[ACol, ARow];
+  if (ACol = 4) and (ARow - 1 < Length(FQueue)) then
+  begin
+    if Pos('失败', S) > 0 then
+      C.Font.Color := GZFTPalette.Danger
+    else if Pos('完成', S) > 0 then
+      C.Font.Color := GZFTPalette.Success
+    else
+      C.Font.Color := GZFTPalette.Accent;
+    C.Font.Style := [fsBold];
+  end
+  else if ACol = 0 then
+    C.Font.Color := GZFTPalette.Muted
+  else
+    C.Font.Color := GZFTPalette.Text;
+  R2 := ARect; InflateRect(R2, -8, 0);
+  C.TextRect(R2, R2.Left, R2.Top + (R2.Bottom - R2.Top - C.TextHeight(S)) div 2, S);
+  C.Brush.Color := GZFTPalette.GridLine;
+  C.Pen.Style := psClear;
+  C.FillRect(Types.Rect(ARect.Left, ARect.Bottom - 1, ARect.Right, ARect.Bottom));
+end;
+
+procedure TFormZFTStudio.BtnClearQueueClick(Sender: TObject);
+begin
+  SetLength(FQueue, 0);
+  FQueueActive := -1;
+  RefreshQueueViews;
+  SetStatus('传输队列已清空（操作日志保留）', clNone);
+end;
+
+procedure TFormZFTStudio.RefreshMcpText;
+var
+  Endpoint, User, NL: string;
+begin
+  if MemoMcp = nil then Exit;
+  Endpoint := Trim(EdtEndpoint.Text);
+  if Endpoint = '' then Endpoint := '127.0.0.1:19897';
+  User := Trim(EdtUser.Text);
+  if User = '' then User := 'user';
+  NL := sLineBreak;
+  MemoMcp.Text :=
+    '// MCP stdio 配置（放入支持 MCP 的客户端配置中）' + NL +
+    '{' + NL +
+    '  "mcpServers": {' + NL +
+    '    "zfiletunnel": {' + NL +
+    '      "command": "zft_mcp",' + NL +
+    '      "args": [' + NL +
+    '        "--endpoint=' + JsonEscape(Endpoint) + '",' + NL +
+    '        "--user=' + JsonEscape(User) + '",' + NL +
+    '        "--password-file=zft_password.txt",' + NL +
+    '        "--local-root=.",' + NL +
+    '        "--transport=stdio"' + NL +
+    '      ]' + NL +
+    '    }' + NL +
+    '  }' + NL +
+    '}' + NL +
+    NL +
+    '// 说明：如 zft_mcp 未加入 PATH，请把 command 改为安装目录下的 zft_mcp(.exe)。' + NL +
+    '// password-file 为只含口令的单行文本，建议限制文件权限；也可直接使用 --password。' + NL +
+    NL +
+    '// HTTP 模式示例（供 Z-AgentHub 等远程 MCP 客户端使用）' + NL +
+    'zft_mcp --endpoint=' + Endpoint + ' --user=' + User + NL +
+    '        --password-file=zft_password.txt --transport=http' + NL +
+    '        --http=127.0.0.1:19899 --http-path=/mcp --token=<your-token>' + NL +
+    NL +
+    '// 安全选项：' + NL +
+    '//   --local-root=<dir>  限制上传/下载可访问的本地目录' + NL +
+    '//   --readonly          只读模式，禁用 mkdir/rename/remove/upload/download';
+  if (FClient <> nil) and FClient.Authenticated then
+    LblMcpState.Caption := '当前已连接 ' + FClient.ServerLabel + '。' + NL +
+      'zft_mcp 会复用这里的地址与账户；建议启动时通过 --password-file 传入口令。'
+  else
+    LblMcpState.Caption := '当前未连接；zft_mcp 会按配置独立连接服务器。' + NL +
+      '安装包已附带 zft_mcp、桌面端、服务端、CLI 与 Web 资源，无需额外安装 Python / Node。';
+end;
+
+procedure TFormZFTStudio.BtnCopyMcpClick(Sender: TObject);
+begin
+  try
+    Clipboard.AsText := MemoMcp.Text;
+    SetStatus('MCP 接入配置已复制到剪贴板', GZFTPalette.Success);
+    Log('已复制 MCP 接入配置到剪贴板');
+  except
+    on E: Exception do
+      SetStatus('复制失败：' + E.Message, GZFTPalette.Danger);
+  end;
+end;
+
+procedure TFormZFTStudio.BtnRefreshMcpClick(Sender: TObject);
+begin
+  RefreshMcpText;
+  SetStatus('MCP 接入说明已刷新', GZFTPalette.Success);
 end;
 
 { ---- Auto demo / smoke ---- }
@@ -1363,7 +2388,7 @@ begin
     '来自本地工作区的上传演示文件' + sLineBreak +
     'upload via zft_studio at 2026' + sLineBreak);
   WriteTextFile(JoinPath(Loc, 'local_note.txt'),
-    '本地笔记：演示上传、下载、刷新与主题切换。' + sLineBreak);
+    '本地笔记：演示上传、下载、管理远端文件、MCP 入口与主题切换。' + sLineBreak);
   WriteDemoBinary(JoinPath(Svr, 'demo.bin'), 256 * 1024, 3);
   WriteDemoBinary(JoinPath(Loc, 'report.bin'), 128 * 1024, 7);
   if FileExists(JoinPath(Loc, 'downloaded_readme.txt')) then
@@ -1394,16 +2419,15 @@ begin
   RefreshLocal;
   FRemoteDir := 'docs';
   RefreshRemote;
-  SmokeRec('list local and remote', (FLocalNames.Count >= 2) and (Length(FRemoteEntries) >= 2),
-    Format('local=%d remote=%d', [FLocalNames.Count, Length(FRemoteEntries)]));
+  SmokeRec('list local and remote', (Length(FLocalItems) >= 2) and (Length(FRemoteEntries) >= 2),
+    Format('local=%d remote=%d', [Length(FLocalItems), Length(FRemoteEntries)]));
 end;
 
 procedure TFormZFTStudio.RunAutoTransfer;
 var
-  LocalUp, LocalDown, RemoteUp, RemoteDown, RemoteHash, LocalHash, Err: string;
+  LocalUp, LocalDown, RemoteUp, RemoteDown, RemoteHash, LocalHash, Err, Moved: string;
   Size: Int64;
-  OkUp, OkDown: Boolean;
-  I: Integer;
+  OkUp, OkDown, OkManage: Boolean;
 begin
   if (FClient = nil) or (not FClient.Authenticated) then
   begin
@@ -1415,12 +2439,6 @@ begin
   RemoteDown := 'docs/readme.txt';
   LocalDown := JoinPath(JoinPath(FBaseDir, 'local'), 'downloaded_readme.txt');
 
-  for I := 0 to FLocalNames.Count - 1 do
-    if FLocalNames[I] = 'upload_demo.txt' then
-    begin
-      LstLocal.ItemIndex := I;
-      Break;
-    end;
   DoUpload(LocalUp, RemoteUp);
   OkUp := False;
   if FClient.HashFile(RemoteUp, RemoteHash, Size, Err) and SHA256FileHex(LocalUp, LocalHash, Err) then
@@ -1438,22 +2456,42 @@ begin
   if OkDown then
     SetStatus('自动演示完成：上传与下载均已通过 SHA-256 校验', GZFTPalette.Success);
 
+  // Remote management: mkdir, upload into it, rename, hash, recursive remove.
+  OkManage := False;
+  if DoMkdir('smoke_dir') then
+  begin
+    DoUpload(JoinPath(JoinPath(FBaseDir, 'local'), 'local_note.txt'), 'smoke_dir/note.txt');
+    Moved := 'smoke_dir/note_renamed.txt';
+    if DoRename('smoke_dir/note.txt', Moved) and DoHash(Moved, False) then
+    begin
+      if DoRemove('smoke_dir', True) then
+        OkManage := True;
+    end;
+  end;
+  SmokeRec('remote mkdir / rename / hash / remove', OkManage, '');
+  if OkManage then
+    SetStatus('远端管理操作：新建、重命名、校验与删除均通过', GZFTPalette.Success);
+
+  // Page navigation + theme switch smoke coverage.
+  ShowPage(2);
+  SmokeRec('MCP page visible', PnlPageMcp.Visible and (Pos('zft_mcp', MemoMcp.Text) > 0), '');
+  ShowPage(1);
+  SmokeRec('queue page visible', PnlPageQueue.Visible and (Length(FQueue) >= 3), '');
+  ShowPage(0);
+  FLight := not FLight;
+  ApplyTheme;
+  FLight := not FLight;
+  ApplyTheme;
+  SmokeRec('theme switch', (GridLocal.Color = GZFTPalette.Surface) and
+    (PnlHeader.Color = GZFTPalette.Header), '');
+
   FRemoteDir := 'docs';
   RefreshRemote;
-  for I := 0 to High(FRemoteEntries) do
-    if (not FRemoteEntries[I].IsDir) and (FRemoteEntries[I].Name = 'upload_demo.txt') then
-    begin
-      LstRemote.ItemIndex := I;
-      Break;
-    end;
+  SelectRemoteByName('upload_demo.txt');
   RefreshLocal;
-  for I := 0 to FLocalNames.Count - 1 do
-    if FLocalNames[I] = 'downloaded_readme.txt' then
-    begin
-      LstLocal.ItemIndex := I;
-      Break;
-    end;
-  PrgTransfer.Position := 100;
+  SelectLocalByName('downloaded_readme.txt');
+  PnlProgFill.Width := PnlProgTrack.ClientWidth;
+  PnlProgFill.Color := GZFTPalette.Accent;
   LblProgress.Caption := '完成 · upload_demo.txt  /  readme.txt';
   Tone(LblProgress, GZFTPalette.Success);
   UpdateClientUI;
@@ -1549,8 +2587,6 @@ begin
     FullBmp.SetSize(WW, WH);
     FullBmp.Canvas.Brush.Color := GZFTPalette.Bg;
     FullBmp.Canvas.FillRect(Types.Rect(0, 0, WW, WH));
-    // WM_PRINT renders the form and every child control, including parts
-    // covered by other windows; crop to the client area afterwards.
     PaintTo(FullBmp.Canvas, 0, 0);
     Bmp := Graphics.TBitmap.Create;
     try
