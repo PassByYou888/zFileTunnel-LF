@@ -1,61 +1,111 @@
-# 界面设计说明（zft_studio，3.0.0）
+# 界面设计说明（zft_studio，4.0.0）
 
-## 1. 设计目标与风格
+## 1. 设计目标与参考
 
-- `zft_studio` 是本仓库的标准 LCL 图形界面，定位为「文件部署与维护工作室」：打开即可连接服务端、对照本地与服务器文件、执行上传/下载与管理操作，并看到传输队列、进度与日志。
-- 3.0.0 按 2026-12-26 最新 UI 知识库（`91_LAZARUS_UI/LCL/standard-zstudio210.md`、`control-accumulation.md`）**整体重构**：全部使用标准 LCL 控件，完整 `.lfm` 设计文件 + `.pas` 成对实现，不在运行期用 `Create`/`SetBounds` 拼布局；删除旧 `zftstudio.controls.pas` 与所有 `TListBox`、`TPageControl`、`TStatusBar`、原生 `TButton`/`TBitBtn`/`TProgressBar`，改用 `TSpeedButton`、`TEdit`、`TStringGrid`、`TPanel` 自绘细进度条与页面容器，保证浅色/深色主题无白块。
-- 主窗 1400×900，现代青绿（Teal/Emerald）配色：浅色主题为浅青灰底 + 纯白卡片 + 青绿强调色；深色主题为墨绿黑底 + 深青卡片 + 亮青绿强调色。所有可见面板、输入框、文件表格、按钮、队列、日志与状态条统一从 `GZFTPalette` 取色并随主题即时刷新。
-- 遵循知识库 UI 工艺：`Application.Scaled := False`；正文不小于 12pt，标题更大；字体按平台回退（Windows：Microsoft YaHei UI / Segoe UI + Consolas；Linux：Noto Sans CJK SC / WenQuanYi Micro Hei / DejaVu Sans + DejaVu Sans Mono；macOS：PingFang SC / Helvetica Neue + Menlo / Monaco）。
-- 页面结构：顶部品牌栏（「Z」徽标、品牌标题、副标题、顶部连接状态、主题切换按钮）→ 左侧工作区导航（文件传输 / 传输队列与日志 / MCP 与自动化 / 使用说明 + 会话状态卡片）→ 右侧主工作区（连接认证行 + 操作工具栏 → 页面内容 → 底部状态条）。
+- 定位：成熟 FTP 客户端形态的跨平台加密文件工作室 —— 启动弹独立登录对话框，进入后直接看到
+  「本地 ↔ 服务器」双栏、顶部操作工具栏、可折叠的传输队列与日志。
+- 4.0.0 按 2026-12-26 最新 UI 知识库与产品规范重构，参考 FileZilla（双栏 + 底部传输队列）、
+  WinSCP Commander（工具栏 + 双面板 + 状态栏）、Cyberduck（简洁连接对话框）、ForkLift（双栏与拖放）：
+  - **去掉侧边导航**，主视区全部让给文件双栏；
+  - **登录改为独立对话框 `FormZFLogin`**（站点下拉、地址、用户名、口令、保存站点、本地演示）；
+  - **窗口可自由缩放**，默认 1280×800，最小实测 936×640；响应式隐藏非关键信息；
+  - **主题三态**（跟随系统 / 浅色 / 深色），运行中即时切换不重建窗口；
+  - 所有控件均在 `.lfm` 中声明、`.pas` 中绑定事件，禁止运行期用 `Create` 拼布局。
+- 视觉：青绿（Teal/Emerald）强调色。浅色为浅青灰底 + 白卡片；深色为墨绿黑底 + 深青卡片。
+  正文 `Font.Height = -13`（高密度 LCL 工具允许），表格行高 30，按钮同类等宽等距。
+- 不变量：`Application.Scaled := False`；文件表隐藏原生滚动条（`ssNone`）避免深色白条；
+  字体按平台回退（Windows：Microsoft YaHei UI / Segoe UI + Consolas；Linux：Noto Sans CJK SC /
+  WenQuanYi Micro Hei / DejaVu Sans；macOS：PingFang SC / Helvetica Neue + Menlo）。
 
-## 2. 窗体与控件
+## 2. 主窗口布局（`zftstudio.main.lfm`）
 
-设计文件：`demos/zft_studio/zftstudio.main.lfm`；事件与业务：`demos/zft_studio/zftstudio.main.pas`；配色：`demos/zft_studio/zftstudio.theme.pas`。
+```text
+┌ PnlHeader (64) ─────────────────────────────────────────────────────────┐
+│ [Logo] zFileTunnel / LF 加密文件隧道 · 4.0  [连接状态卡] [MCP][帮助][主题][连接] │
+├ PnlToolbar (52) ────────────────────────────────────────────────────────┤
+│ [上传][下载][新建文件夹][重命名][删除] | [刷新]   快捷键提示（宽屏显示）        │
+├ PnlWorkspace ───────────────────────────────────────────────────────────┤
+│ PnlFilesPage:                                                           │
+│   ┌ 左：本地目录 ─────────────┐ ┌ 右：服务器目录 ────────────────────┐   │
+│   │ 路径栏 + 打开/上级/刷新    │ │ 路径栏 + 打开/上级/刷新              │   │
+│   │ TStringGrid（名称/大小/    │ │ TStringGrid（名称/大小/类型/修改时间）│   │
+│   │ 类型/修改时间）            │ │                                     │   │
+│   └───────────────────────────┘ └─────────────────────────────────────┘   │
+│   ┌ PnlQueueDock（可折叠）: 传输队列 + 进度条 + 日志（宽屏显示） ─────────┐   │
+│   └──────────────────────────────────────────────────────────────────────┘   │
+├ PnlStatus (30)：LblStatus（业务状态） / LblStatusRight（连接与远端项数）   │
+└─────────────────────────────────────────────────────────────────────────┘
+```
 
-- **顶部 `PnlHeader`**：`PnlMark` + `LblMark`（「Z」徽标）、`LblBrand`、`LblBrandSub`、`LblTopState`（已连接/未连接状态）、`BtnTheme`（浅色/深色主题切换）、分隔线 `PnlHeaderLine`。
-- **左侧 `PnlSidebar`**：`LblNavTitle`、四个导航按钮 `BtnNavFiles` / `BtnNavQueue` / `BtnNavMcp` / `BtnNavHelp`（`TSpeedButton`，当前页高亮）、`PnlSideCard` 会话状态卡片（`LblSideCardTitle`、`LblSideCardText` 显示服务端 label、只读、分块大小、用户）。
-- **连接与工具栏**：`PnlConnect` 内 `EdtEndpoint` / `EdtUser` / `EdtPassword` 与 `BtnConnect`、`BtnDisconnect`、`BtnDemo`、`BtnRefreshAll`；`PnlToolbar` 内 `BtnUpload`、`BtnDownload`、`BtnMkdir`、`BtnRename`、`BtnDelete`（危险色）、`BtnHash` 与提示 `LblToolHint`。
-- **文件传输页 `PnlPageFiles`**：上方 `PnlQueueCard` 标题、说明、`GridQueue`（最近传输，最多 2 行，避免小卡片出现滚动条）、`PnlProgTrack` + `PnlProgFill` 细进度条与 `LblProgress`；下方左右双栏 `PnlLocal` / `PnlRemote`（`TSplitter` 可拖动）：
-  - 每栏含标题、项数计数、路径输入 `EdtLocalPath` / `EdtRemotePath`（`TEdit`，回车进入）、「打开 / 上级 / 刷新」按钮、`GridLocal` / `GridRemote`（`TStringGrid`，列为名称/大小/类型/修改时间，`goRowSelect`、`goColSizing`，隐藏滚动条 `ssNone`）、右键菜单 `MenuLocal` / `MenuRemote`。
-  - 双击本地文件夹进入、双击文件上传；双击远端文件夹进入、双击文件下载；双击不可执行操作时保持安全无动作。
-- **传输队列与日志页 `PnlPageQueue`**：`GridQueueFull`（完整队列，保留滚动条）、日志区 `PnlLog` + `MemoLog`（等宽字体、只读、保留最近 400 行）、`BtnClearQueue`。
-- **MCP 与自动化页 `PnlPageMcp`**：`LblMcpTitle` / `LblMcpSub`、`PnlMcpSide`（`LblMcpState` 当前 MCP 端点/工具状态、`BtnCopyMcp` 复制配置、`BtnRefreshMcp` 刷新）、`MemoMcpTools`（9 个工具说明）与 `MemoMcp`（可复制的命令行/配置示例）。
-- **使用说明页 `PnlPageHelp`**：`MemoHelp` 列出快捷键、连接步骤、MCP 配置与安全提示。
-- **底部状态条 `PnlStatus`**：`LblStatus`（左，业务状态）与 `LblStatusRight`（右，远端项数与版本），底色使用状态条配色，不使用原生 `TStatusBar`。
-- **`TimerAuto`**：仅用于 `--smoke` / `--auto` 自动演示分步推进，非可视。
+- **顶部品牌栏**：`ImgLogo`（PNG 应用图标）、`LblBrand`、`LblBrandSub`、连接状态卡
+  （`LblConnDot`、`LblConnHost`、`LblConnDetail`）、`BtnHeaderMcp`、`BtnHelp`、`BtnTheme`、`BtnConnect`。
+- **工具栏**：`BtnUpload`、`BtnDownload`、`BtnMkdir`、`BtnRename`、`BtnDelete`（危险色）、
+  `BtnRefreshAll`、`LblShortcutHint`。
+- **主菜单**：文件（连接站点、断开、新建远端文件夹、刷新、退出）、编辑（上传/下载、复制、粘贴、
+  全选、重命名、删除）、视图（显示传输队列、重置窗口布局、跟随系统/浅色/深色主题）、
+  工具（MCP 与自动化、校验远端 SHA-256）、帮助。
+- **文件双栏**：`PnlLocal` / `PnlRemote`，各含路径 `TEdit`、按钮与 `TStringGrid`；中间 `TSplitter`；
+  拖动时双栏等分（`PnlLocal.Width := Max(280, (Parent.ClientWidth - Splitter.Width) div 2)`）。
+  文件名列自适应，修改时间宽列 `yyyy-mm-dd hh:nn`、窄列 `mm-dd hh:nn`。
+- **传输队列与日志**：`PnlQueueDock` 可折叠（折叠高度 38）；含 `GridQueue`、进度轨道/填充、日志框
+  `MemoLog`（等宽、只读、保留最近 400 行）。
+- **页面切换**：点击 `MCP` / `帮助` 切换到 `PnlMcpPage` / `PnlHelpPage`，顶部有「← 返回文件」；
+  MCP 页展示接入状态、14 个工具说明与可复制配置。
 
-主题由 `ApplyThemeTo` 按控件 `Tag` 语义批量着色（Label 100 主文字 / 101 次级 / 102 强调 / 103 成功 / 104 警告 / 105 危险 / 106 白字；Panel 102 页头 / 103 状态条 / 104 强调 / 106 背景 / 107 描边 / 108 次表面 / 109 卡片 / 140 柔和强调 / 141 次表面 / 150 进度轨道 / 151 进度填充；按钮 120 强调主按钮 / 123 柔和按钮 / 124 危险按钮 / 其余为普通按钮）。`TSpeedButton` 使用 `Transparent = False; Flat = True;` + 显式 `Color`/`Font.Color`，规避原生 `TButton` 在 Win32 深色主题忽略 `Color` 留下白块，以及 `TBitBtn` 自绘文字异常的问题。导航按钮根据 `Sender` 身份而不是 `Tag` 切换页面，避免 `Tag` 与主题 `Tag` 冲突。
+## 3. 登录对话框（`zftstudio.login.lfm`）
 
-## 3. 主题配色
+- 尺寸 464×528，独立模态对话框；顶部品牌横幅（Logo + 标题 + 副标题）。
+- 表单：已保存站点 `ComboSites`、服务器地址 `EdtHost`（提示 `地址:端口`）、用户名 `EdtUser`、
+  口令 `EdtPassword`（掩码）、`ChkSaveSite`（明确不保存口令）。
+- 操作：`BtnDemo`（启动本地演示）、`BtnCancel`、`BtnLogin`（默认连接）；底部安全说明
+  「认证会话 · AES-256-CBC + HMAC-SHA256 分块加密 · 路径沙箱」。
+- 回车提交登录；错误信息内联显示在 `LblError`，不弹系统消息框。
 
-`SetZFTTheme(ALight)` 设置全局调色板 `GZFTPalette`，`ApplyThemeTo` 递归应用：
+## 4. 主题与响应式
 
-- 浅色：背景 `#F4F8F7`、卡片 `#FFFFFF`、次表面 `#EEF5F3`、描边 `#D6E2DE`、主文字 `#112824`、次级文字 `#5C746E`、强调 `#0D9488`、强调悬停 `#0F766E`、强调按下 `#115E59`、柔和强调 `#DDF7F2`、成功 `#15803D`、警告 `#B45309`、危险 `#B91C1C`、输入底 `#F8FCFB`、网格线 `#E2ECE9`、状态条 `#EEF6F3`、选中行 `#D1F0E9`、交替行 `#F8FBFA`、按钮底 `#EDF6F3`、按钮文字 `#16342E`。
-- 深色：背景 `#091110`、卡片 `#101B19`、次表面 `#152320`、页头 `#0D1715`、描边 `#233934`、主文字 `#E8F4F0`、次级文字 `#8DA9A2`、强调 `#2DD4BF`、强调悬停 `#5EEAD4`、强调按下 `#14B8A6`、柔和强调 `#113F3A`、成功 `#4ADE80`、警告 `#FBBF24`、危险 `#F87171`、输入底 `#0B1513`、网格线 `#213430`、状态条 `#0A1412`、选中行 `#164F48`、交替行 `#0D1816`、按钮底 `#152522`、按钮文字 `#E0F0EB`。
-- 切换主题会同时刷新页头、导航、连接区、工具栏、文件表格表头/单元格/选中行、队列、进度条、日志、MCP/帮助文本与状态条；`BtnTheme` 标题在「深色主题」/「浅色主题」间切换。
+- 主题三态：`跟随系统` / `浅色` / `深色`，由 `zftstudio.theme.pas` 的 `GZFTPalette` 提供调色板；
+  `ApplyThemeTo` 按控件 `Tag` 语义批量着色，运行中切换只刷新颜色和 PNG glyph，不重建窗口。
+- 响应式断点（`ApplyResponsive`）：
+  - `ClientWidth < 1120`：隐藏队列内日志框和工具栏快捷键提示；
+  - `ClientWidth < 1000`：隐藏连接卡第二行说明并压缩连接卡宽度；
+  - 任意宽度：双栏等分（最小 280），表格列宽自适应。
+- 主题切换与窗口尺寸、队列折叠状态写入 `settings.ini`，下次启动恢复。
 
-## 4. 交互路径
+## 5. 交互路径
 
-1. 启动后默认浅色主题，本地路径为当前工作目录，远端路径显示 `.`；顶部状态为未连接，底部显示就绪。
-2. 连接：填写服务地址、用户、口令，点击「连接」；或点击「启动本地演示」在本机起 127.0.0.1:19897 回环服务并自动连接（演示口令 `zft-local-demo`，仅用于本地体验）。「断开」断开当前会话；「刷新全部」刷新本地与远端。
-3. 文件操作：双击本地文件夹进入、双击本地文件上传；双击远端文件夹进入、双击远端文件下载；单击选中后可用工具栏或右键菜单执行上传/下载/新建文件夹/重命名/删除/校验 SHA-256。
-4. 进度与队列：上传/下载在队列中写入记录，细进度条 `PnlProgFill.Width := (PnlProgTrack.ClientWidth * Pct) div 100` 推进，`LblProgress` 显示阶段与百分比，`MemoLog` 追加带时间戳日志；完成后状态条显示结果。
-5. 工作区导航：点击左侧四个按钮切换「文件传输」「传输队列与日志」「MCP 与自动化」「使用说明」，当前项高亮；点击「深色主题/浅色主题」即时切换全窗配色。
+1. 启动 → 登录对话框；填地址/用户/口令 → 「连接」；或「启动本地演示」一键起回环服务并登录。
+2. 主界面双击文件夹进入；双击本地文件上传、双击远端文件下载；选中后可用工具栏/右键菜单执行
+   上传、下载、新建文件夹、重命名、删除、复制、粘贴（`Ctrl+C` / `Ctrl+V`）、校验 SHA-256；
+   `F5` 刷新。
+3. 拖放：把系统文件拖进窗口直接上传到当前远端目录；界面显示拖放高亮反馈。
+4. 队列：`PnlQueueDock` 展开显示传输进度、完成状态与日志；可折叠为 38 px 单行。
+5. `MCP` 页：查看接入状态与 14 个工具，一键复制配置；`帮助` 页列出操作说明与快捷键。
+6. 菜单「视图 → 重置窗口布局」恢复 1280×800、双栏与队列面板。
 
-## 5. 自动演示与截图配方
+## 6. 自动演示与截图配方
 
-- 参数：`--smoke`（自动演示后退出并写日志）、`--auto`（演示后停留）、`--theme=light|dark`、`--shot=<path.png>`、`--log=<path>`。
-- 自动演示在运行目录创建 `zft_studio_demo/local` 与 `zft_studio_demo/server_root/docs` 种子文件，启动进程内 `TFTLFServer`，用 `TFTClient` 连接回环，完成上传/下载与 SHA-256 校验、远端 mkdir/rename/hash/remove、MCP 页面可见、队列页面可见、主题切换并截图；共 10 项断言。
-- 截图使用知识库配方：Windows 下 `SetWindowPos(HWND_TOPMOST)` → `SetForegroundWindow` → 等待约 250ms → `GetClientRect` / `ClientToScreen` → `GetDC(0)` + `BitBlt` 到 `Graphics.TBitmap` → `TPortableNetworkGraphic` 保存 PNG；Unix 下由 `TPortableNetworkGraphic` 复制 Canvas 输出 PNG。抓取的是纯客户区，不包含鼠标指针、标题栏或本机路径。
-- Windows 与 Linux 共用同一套 `.lfm` 布局和配色；Linux GTK2 下文件表格显式 `ScrollBars = ssNone`，避免出现灰色滚动条破坏深色主题一致性。
+- 参数：`--smoke`（自动演示后退出并写日志）、`--auto`（演示后停留）、`--theme=light|dark`、
+  `--shot=<png>`、`--shot-login=<png>`、`--shot-mcp=<png>`、`--shot-queue=<png>`、
+  `--shot-narrow=<png>`、`--log=<file>`。
+- 自动流程共 42 项断言（`SMOKE_OK pass=42 fail=0`）：登录校验、连接、本地/远端列表、上传/下载、
+  哈希校验、新建/重命名/删除、拖放上传、复制粘贴、队列折叠、MCP 页、帮助页、主题切换、
+  日志、窄窗 936×640 布局、截图输出。
+- 截图使用 `CaptureFormClient`：Windows 下 `PaintTo` 后按客户区裁剪；Linux 下直接
+  `PaintTo` 到 PNG；只抓程序窗口自身，不含桌面、系统窗口与鼠标。
 
-## 6. 实机截图
+## 7. 实机截图（Windows，smoke 42/0）
 
-- Windows x64：浅色 `docs/screenshots/zft_studio_light.png`、深色 `docs/screenshots/zft_studio_dark.png`（1400×900）。
-- Linux x86_64（GTK2 + Xvfb）：浅色 `docs/screenshots/zft_studio_linux_light.png`、深色 `docs/screenshots/zft_studio_linux_dark.png`（1400×900）。
-- 以上 4 张均在根 `README.md` / `README_en.md` 的「运行截图与演示」章节直接嵌入。
+| 状态 | 浅色 | 深色 |
+| --- | --- | --- |
+| 主窗口 1280×800 | `docs/screenshots/zft_studio_light.png` | `docs/screenshots/zft_studio_dark.png` |
+| 登录对话框 | `docs/screenshots/zft_studio_login_light.png` | `docs/screenshots/zft_studio_login_dark.png` |
+| MCP 与自动化页 | `docs/screenshots/zft_studio_mcp_light.png` | `docs/screenshots/zft_studio_mcp_dark.png` |
+| 窄窗口 936×640 | `docs/screenshots/zft_studio_narrow_light.png` | `docs/screenshots/zft_studio_narrow_dark.png` |
 
-## 7. 已验证与未验证的界面边界
+## 8. 已验证与边界
 
-- 已验证：Windows x64 与 Linux x86_64（GTK2 + Xvfb）下 1400×900 窗口浅/深两套主题的完整实机渲染、连接认证区、双栏文件表格、最近传输队列、细进度条、日志/状态条、MCP 页与队列页可见性；`--smoke` 两个平台、两个主题均 `SMOKE_OK pass=10 fail=0`；人工目检确认无 ListBox、无深色白块、无表格滚动条（主文件页）、按钮/删除按钮/进度条配色一致。
-- 未验证：人工鼠标双击/键盘输入全路径、窗口缩放/高 DPI 缩放、macOS 上 LCL Cocoa/Qt 后端的字体与截图；由于 `Application.Scaled := False`，高 DPI 下不依赖系统缩放，但未在 4K 屏实机确认。
+- 已验证：Windows x64 浅/深主题与登录、MCP、队列、936×640 窄窗，`--smoke --auto` 42/0；
+  Linux x86_64（GTK2 + Xvfb）见 `docs/verification.md` 与 Linux 截图；深色主题无白色滚动条，
+  登录框底部安全说明完整显示。
+- 未验证：macOS LCL Cocoa 实机渲染与 4K 高 DPI 屏；由于 `Application.Scaled := False`，
+  不依赖系统缩放，高 DPI 效果以普通缩放为准。

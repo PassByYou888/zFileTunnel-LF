@@ -1,78 +1,81 @@
 # zFileTunnel-LF
 
-> English version: [README_en.md](README_en.md) | 中文版：[README.md](README.md)
+> English version: [README_en.md](README_en.md) | 中文版: [README.md](README.md)
 
-**zFileTunnel-LF is an encrypted file tunnel over the LingoFuse mesh — a server, desktop/CLI/MCP clients and a built-in web console that replace plaintext FTP for server file deployment, maintenance and AI-tool integration (Pascal / Lazarus / Free Pascal, MIT License, current version 3.0.0).**
+**zFileTunnel-LF is an encrypted file tunnel over the LingoFuse mesh — a server, desktop client, CLI, built-in web console and MCP bridge that replace plaintext FTP for server file deployment, maintenance and AI-tool integration (Pascal / Lazarus / Free Pascal, MIT License, current version 4.0.0).**
 
 ## What this repository is for
 
-- **An encrypted replacement for plaintext FTP**: every chunk is sealed with AES-256-CBC + HMAC-SHA256; passwords never cross the wire and are derived with PBKDF2-HMAC-SHA256 for challenge-response authentication.
-- **Server, clients and web console as a set**: `zft_server` confines one root folder on the target server as a sandbox and exposes both a LingoFuse encrypted endpoint and a built-in web console; `zft_cli` provides scriptable maintenance commands; `zft_studio` is a modern LCL desktop studio; a browser can log in, browse, upload, download, rename, delete, manage folders and fetch client packages.
-- **MCP support (new in 3.0.0)**: `zft_mcp` exposes the same file tunnel through a standard MCP Server over stdio or Streamable HTTP (`POST /mcp`), with 9 tools (`zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`), a `local-root` sandbox for local paths, `--readonly`, and HTTP Bearer/Token authentication.
-- **Modern UI (rebuilt in 3.0.0)**: `zft_studio` uses standard LCL controls and a `.lfm` form (`TSpeedButton`, `TEdit`, `TStringGrid`, custom slim progress bar) with no legacy ListBox styling; light and dark themes are consistent, body text is 12pt+, and four workspaces cover files, queue/log, MCP/automation and help.
-- **Installers with dependency manifests**: `installers/` contains a Windows x64 self-extracting `Setup.exe` (bundles all five executables, web assets, docs, licenses and `deps-manifest.json`, creates Start Menu/Desktop shortcuts and an uninstall entry), a Linux x86_64 `tar.gz` whose `install.sh` checks GTK2 dependencies and installs a desktop entry, and a macOS source-build script.
-- **Built for deployment and maintenance**: directory browsing, mkdir, rename, recursive remove, SHA-256 verification, resumable upload/download and a read-only mode.
-- **Server-side security boundary**: rejects absolute paths, `..`, ADS colons, Windows reserved device names and symlinks/reparse points; writes are refused in read-only mode. The web console adds HMAC challenge login, an HttpOnly + SameSite=Strict session cookie and a custom request-header CSRF guard; MCP local file access is confined to `--local-root`.
-- **Reusable core library**: the layered Pascal units under `source/` can be embedded in your own program, or you can use `Z.FileTunnel.LingoFuse` alone to join a LingoFuse mesh.
-- **An out-of-the-box open-source tool**: deploy one `zft_server` on the server and install clients when needed; the web frontend and static assets are embedded into the server binary, with no Python, Node or external web server required at runtime.
+- **Encrypted replacement for plaintext FTP**: every chunk is sealed with AES-256-CBC + HMAC-SHA256; passwords never travel on the wire and are used through a PBKDF2-HMAC-SHA256 challenge-response handshake.
+- **Server + clients + web console as one set**: `zft_server` confines the target server to a sandbox root directory and serves both the LingoFuse encrypted port and the built-in web console; `zft_cli` provides scripted maintenance; `zft_studio` is a cross-platform LCL desktop client; a browser can log in to the web console to browse, upload, download, rename, delete, manage folders and download desktop client packages.
+- **Product-grade desktop client (rebuilt in 4.0.0)**: modeled on FileZilla / WinSCP / Cyberduck / ForkLift. A standalone login dialog opens on launch; the main window is a clean local ↔ server dual-pane file table with a top toolbar and a collapsible transfer queue + log. Supports drag-and-drop upload, `Ctrl+C`/`Ctrl+V` copy/paste, double-click navigation/transfer, context menus and SHA-256 verification; the window resizes freely (1280×800 default, still complete at 936×640); light / dark / follow-system themes.
+- **Own brand icon**: `assets/` ships a teal rounded-square icon with white up/down arrows (`.ico`, `.icns`, PNG, SVG); used by the Windows exe and shortcuts, the Linux desktop entry and the macOS `.app`.
+- **MCP support (expanded to 14 tools in 4.0.0)**: `zft_mcp` speaks stdio and Streamable HTTP (`POST /mcp`) with `zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`, `zft_upload_tree`, `zft_download_tree`, `zft_read_text`, `zft_write_text` and `zft_search`; `--local-root` sandbox, `--readonly`, and Bearer/`X-MCP-Token` auth; verified end-to-end with a real Z-AgentHub instance.
+- **Installer carries the agent knowledge base**: packages include `agent-kb/` (`Z-AGENTHUB.md`, `AGENTS.md`, `TOOLS.md`, `mcp-config.z-agenthub.json` and playbooks) so agents can immediately follow rules and drive uploads, downloads, search, text maintenance and release checks through MCP.
+- **Installers with bundled dependencies**: Windows x64 self-extracting `Setup.exe` (Start Menu/Desktop shortcuts, Agent KB shortcut, uninstall entry, embedded icon); Linux x86_64 `tar.gz` (`install.sh` checks GTK2 and installs a desktop entry + icon); macOS source build helper (creates an `.app` bundle with `.icns` icon).
+- **Security boundary lives on the server**: absolute paths, `..`, ADS colons, Windows reserved device names and symlinks/reparse points are rejected; write operations are refused in read-only mode. The web console uses HMAC challenge login, HttpOnly + SameSite=Strict session cookies and a custom CSRF header; MCP local file access is confined to `--local-root`.
+- **Reusable core library and turnkey open-source tool**: clearly layered Pascal units under `source/` can be embedded in your own Pascal programs, and the whole repo works out of the box as an operations tool; the web frontend and static assets are embedded into the server binary with no Python, Node or external web server required.
 
-### Typical uses
+### Typical use cases
 
-- Encrypted file publishing and rollback for servers without a graphical deployment tool.
-- Maintaining directories across machines on a LAN or trusted network instead of configuring plaintext FTP.
-- Letting some teammates use the desktop client while others use a browser against the same server sandbox and read-only setting.
-- Letting Claude Desktop, Cursor, Z-AgentHub and other MCP clients safely inspect or deploy server files through `zft_mcp`.
-- Studying a LingoFuse sample that registers file operations as LingoFuse APIs and serves web and MCP management entries.
-- Serving as the transport layer of a self-hosted sync, backup or deployment tool.
+- Encrypted file deployment and rollback for servers that lack a graphical deploy tool.
+- Maintaining directories on several machines over a LAN or trusted network instead of plaintext FTP.
+- Teams mixing Windows / Linux desktop clients and an occasional browser, all sharing server permissions and a file sandbox.
+- Letting Claude Desktop, Cursor, Z-AgentHub and other MCP clients safely read/write server files, search trees or deploy artifacts via `zft_mcp`.
+- Learning how to register file operations as LingoFuse APIs and expose both web and MCP management in one process.
 
-## How it works and its security model
+## How it works and security model
 
 ```mermaid
 flowchart LR
-  Studio["zft_studio (LCL GUI)"] --> Client["TFTClient high-level client"]
-  Cli["zft_cli (command line)"] --> Client
+  Studio["zft_studio (LCL desktop)"] --> Client["TFTClient high-level client"]
+  Cli["zft_cli (CLI)"] --> Client
   Mcp["zft_mcp (MCP stdio/HTTP)"] --> Client
   Browser["Browser (built-in web console)"] --> Web["TFTWebServer<br/>HTTP API + embedded frontend"]
   Client --> Proto["Z.FileTunnel.Protocol<br/>TDFE request/response frames"]
   Proto --> LF["Z.FileTunnel.LingoFuse<br/>17 LingoFuse APIs"]
   LF --> Mesh["LingoFuse TCP mesh (default 9897)"]
-  Web --> Service["TFileTunnelService<br/>auth, sandbox, chunks, hashes"]
+  Web --> Service["TFileTunnelService<br/>auth, path sandbox, chunks, hashing"]
   Mesh --> Server["TFTLFServer"]
   Server --> Service
-  Service --> Disk["Server sandbox root"]
+  Service --> Disk["Server sandbox root directory"]
 ```
 
-- **Transport**: LingoFuse sets up the TCP link, registers the application and dispatches API callbacks. `Z.FileTunnel.LingoFuse` registers 17 operations as same-named LingoFuse APIs: `ping`, `challenge`, `auth`, `logout`, `list`, `stat`, `mkdir`, `remove`, `rename`, `hash`, `upload_begin`, `upload_chunk`, `upload_commit`, `upload_abort`, `download_begin`, `download_chunk`, `download_end`.
-- **Application protocol**: requests and responses travel as TDFE frames with scalar fields first and one optional binary payload stream. Upload/download chunk payloads are sealed as `IV(16) || ciphertext || HMAC-SHA256(32)`.
-- **Authentication and sessions**: `challenge` returns a 32-byte random nonce; the client derives `AuthKey = PBKDF2-HMAC-SHA256(password, 'zFileTunnel-LF/auth/v1|' + LowerCase(AppName), 20000, 32)` and answers with `HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(nonce))`. A successful answer yields a session token from which chunk encryption and MAC keys are derived.
-- **Web console**: `Z.FileTunnel.Web` uses FPC `fphttpserver` on a background thread (default `0.0.0.0:9898`) and shares the same `TFileTunnelService` instance and server password. Sessions use a random cookie; mutating requests require `X-ZFT-Web: 1`. The frontend lives under `web/` and is embedded into `Z.FileTunnel.WebAssets.pas` by `scripts/embed_web.py`. `/downloads/client/<file>` serves client packages from `--client-dir`.
-- **MCP bridge**: `Z.FileTunnel.MCP` implements JSON-RPC 2.0 / MCP `2025-06-18` (accepting `2025-03-26` and `2024-11-05`) on top of `TFTClient`; `zft_mcp` supports stdio and HTTP (default `127.0.0.1:19899/mcp`). Tool-level errors return `isError:true`, unknown tools return `-32602`, notifications return HTTP 202 with an empty body, and HTTP mode validates `Authorization: Bearer` or `X-MCP-Token`; `GET /health` reports readiness.
-- **Integrity and resume**: each chunk carries AAD binding uploadId or downloadId, index, offset, plaintext length and the remote relative path for uploads; substitution, reordering or truncation is rejected by the HMAC. Uploads write `<target>.zft.part`, stream-compute SHA-256 at commit and atomically rename only after matching the client's digest. Downloads resume from a local `.zft.part` and rename only after the local SHA-256 matches the server's.
-- **Path sandbox**: the server accepts only paths relative to the sandbox root, rejecting absolute paths, `..`, colons/ADS, trailing Windows dots/spaces and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`), as well as symlinks and reparse points; removing the root is forbidden.
+- **Transport**: LingoFuse handles TCP connection, app registration and API callback dispatch; `Z.FileTunnel.LingoFuse` registers 17 APIs: `ping`, `challenge`, `auth`, `logout`, `list`, `stat`, `mkdir`, `remove`, `rename`, `hash`, `upload_begin`, `upload_chunk`, `upload_commit`, `upload_abort`, `download_begin`, `download_chunk`, `download_end`.
+- **Application protocol**: requests and responses use TDFE frames with scalar fields first and optional binary payloads last; chunk payloads are sealed as `IV(16) || ciphertext || HMAC-SHA256(32)`.
+- **Authentication & sessions**: `challenge` returns a 32-byte random nonce; the client derives `AuthKey = PBKDF2-HMAC-SHA256(password, 'zFileTunnel-LF/auth/v1|' + LowerCase(AppName), 20000, 32)` and answers with `HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(nonce))`; on success the server issues a session token and derives chunk encryption/MAC keys.
+- **Web console**: `Z.FileTunnel.Web` uses FPC `fphttpserver` on a background thread (default `0.0.0.0:9898`) and shares the same `TFileTunnelService` instance and password; sessions are random cookies, write operations require the `X-ZFT-Web: 1` header; frontend sources live in `web/` and are embedded into `Z.FileTunnel.WebAssets.pas` by `scripts/embed_web.py`. `/downloads/client/<name>` serves desktop client packages from `--client-dir`.
+- **MCP bridge**: `Z.FileTunnel.MCP` implements JSON-RPC 2.0 / MCP `2025-06-18` (also accepts `2025-03-26`, `2024-11-05`) on top of `TFTClient`; `zft_mcp` offers stdio and HTTP (default `127.0.0.1:19899/mcp`). Tool errors return `isError:true`, unknown tools return `-32602`, `notifications/initialized` returns HTTP 202 with an empty body; HTTP checks `Authorization: Bearer` or `X-MCP-Token`; `GET /health` returns readiness and the live tool count.
+- **Integrity & resume**: every chunk is AAD-bound (upload binds uploadId, index, offset, plaintext length and remote relative path; download binds downloadId etc.), so substitution, reordering or truncation is rejected by HMAC. Uploads write `<target>.zft.part`, stream SHA-256 and compare with the client's claim before atomic rename; downloads resume from a local `.zft.part` and only publish when local SHA-256 matches the server.
+- **Path sandbox**: the server accepts only paths relative to the sandbox root and rejects absolute paths, `..`, colons/ADS, trailing dots/spaces on Windows, reserved names (`CON/PRN/AUX/NUL/COM1-9/LPT1-9`) and symlinks/reparse points; deleting the root is forbidden.
 
-See [docs/architecture.md](docs/architecture.md), [docs/protocol.md](docs/protocol.md) and [docs/security.md](docs/security.md).
+See [docs/PRODUCT.md](docs/PRODUCT.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/architecture.md](docs/architecture.md), [docs/protocol.md](docs/protocol.md) and [docs/security.md](docs/security.md) for details.
 
 ## Repository layout and quick start
 
-- `source/` — 8 core units: `Z.FileTunnel.Crypto`, `Z.FileTunnel.Protocol`, `Z.FileTunnel.Service`, `Z.FileTunnel.LingoFuse`, `Z.FileTunnel.Client`, `Z.FileTunnel.Web`, `Z.FileTunnel.WebAssets` (generated embedded frontend) and `Z.FileTunnel.MCP`.
+- `source/` — 8 core units: `Z.FileTunnel.Crypto`, `Z.FileTunnel.Protocol`, `Z.FileTunnel.Service`, `Z.FileTunnel.LingoFuse`, `Z.FileTunnel.Client`, `Z.FileTunnel.Web`, `Z.FileTunnel.WebAssets` (generated embedded frontend), `Z.FileTunnel.MCP`.
 - `web/` — self-contained web console frontend: `index.html`, `app.css`, `app.js`, `logo.svg` (no external CDN).
-- `demos/zft_server/` — server program: root, listen address, password, read-only, chunk size and built-in web console options.
-- `demos/zft_cli/` — client program: `ping`, `ls`, `stat`, `mkdir`, `mv`, `rm`, `hash`, `upload`, `download`.
-- `demos/zft_selftest/` — 63 automated checks: crypto vectors, protocol frames, service layer, path sandbox, resume and LingoFuse loopback.
-- `demos/zft_studio/` — LCL studio using standard LCL controls + `.lfm` form (`zftstudio.main.lfm`, `zftstudio.main.pas`, `zftstudio.theme.pas`), modern light/dark themes, no legacy ListBox controls.
-- `demos/zft_mcp/` — MCP bridge with stdio and HTTP transports and 9 file-management tools.
-- `installers/` — Windows/Linux/macOS installer scripts, `deps-manifest.json`, `mcp-config.example.json` and artifacts under `installers/dist/`.
-- `demos/pmmake.pms` and five `.lpi` files — Pascal Make project script and Lazarus project files. Each demo's `Z.Define.inc` is a vendored include copy matching `dep/zNetV2/source/Z.Define.inc`.
-- `dep/` — vendored LingoFuse, zNetV2 and zIPC sources and runtime binaries, so a fresh clone builds without any external Z tree.
-- `docs/` — architecture, protocol, security, UI design, verification notes and real screenshots.
-- `scripts/embed_web.py` — builds `Z.FileTunnel.WebAssets.pas` from `web/` (rerun after frontend edits).
-- `scripts/web_smoke.py` — 35-case web console API smoke test using only the Python standard library.
-- `scripts/mcp_smoke.py` — 38-check MCP end-to-end test (HTTP + stdio + read-only + UTF-8 paths) using only the Python standard library.
-- `scripts/build_windows_installer.ps1` — builds the Windows portable zip and IExpress self-extracting installer.
-- `scripts/verify-selfcontained.ps1` — self-contained and absolute-path audit.
-- `build.ps1` / `build.cmd` — one-command Windows build scripts.
+- `demos/zft_server/` — server CLI: root directory, listen address, password, read-only, chunk size and built-in web console flags.
+- `demos/zft_cli/` — operations CLI: `ping`, `ls`, `stat`, `mkdir`, `mv`, `rm`, `hash`, `upload`, `download`.
+- `demos/zft_selftest/` — 63 automatic checks: crypto vectors, protocol frames, service layer, path sandbox, resume and LingoFuse loopback.
+- `demos/zft_studio/` — cross-platform LCL desktop client: `zftstudio.main.lfm/.pas`, `zftstudio.login.lfm/.pas`, `zftstudio.theme.pas`, `zft_studio.lpi/.lpr/.rc/.res`; standard LCL controls in `.lfm` forms.
+- `demos/zft_mcp/` — MCP bridge: stdio and HTTP transports with 14 file management tools.
+- `assets/` — application icons (`zft.ico`, `zft.icns`, `zft_icon_256.png`, `zft_icon.svg`) and theme glyphs (`assets/icons/`).
+- `agent-kb/` — Z-AgentHub agent knowledge pack: rules, 14-tool reference, MCP config fragment, deploy and maintenance playbooks.
+- `installers/` — Windows/Linux/macOS installers, `deps-manifest.json`, `mcp-config.example.json` and output directory `installers/dist/`.
+- `demos/pmmake.pms` and five `.lpi` projects. Each demo keeps a vendored `Z.Define.inc` matching `dep/zNetV2/source/Z.Define.inc`.
+- `dep/` — vendored LingoFuse, zNetV2 and zIPC sources and runtime binaries so a clone builds directly.
+- `docs/` — product definition, design notes, architecture, protocol, security, UI design, verification records and real screenshots.
+- `scripts/embed_web.py` — packs `web/` into `Z.FileTunnel.WebAssets.pas` (run after frontend edits, then rebuild the server).
+- `scripts/web_smoke.py` — stdlib-only web console API smoke test.
+- `scripts/mcp_smoke.py` — stdlib-only MCP end-to-end test (HTTP + stdio + read-only + Chinese paths + recursive tree/text/search).
+- `scripts/test_agenthub_e2e.py` — real Z-AgentHub integration test for all 14 MCP tools.
+- `scripts/make_icons.py` — deterministic Pillow generator for `.ico`, PNGs and theme glyphs.
+- `scripts/build_windows_installer.ps1` — builds the Windows portable zip and IExpress self-extracting setup (includes `assets/`, `agent-kb/` and dependency manifests).
+- `scripts/verify-selfcontained.ps1` — self-contained and absolute-path verification script.
+- `build.ps1` / `build.cmd` — one-shot Windows build scripts.
 
-### Generate projects and build
+### Generating projects and building
 
 ```powershell
 pmmake demos\pmmake.pms --dry-run
@@ -80,39 +83,39 @@ pmmake demos\pmmake.pms
 pmmake demos\pmmake.pms --build --mode=Release --rebuild
 ```
 
-On Linux, compile the console/MCP projects and the LCL GTK2 studio directly with FPC; the Lazarus projects also open in Lazarus on macOS (macOS is currently source-level L3, not compiled on a real Mac; `installers/macos/build_and_install.sh` provides a local build/install helper). After editing `web/`, regenerate embedded assets:
+The Windows desktop icon is embedded via `demos/zft_studio/zft_studio.rc` and the vendored `zft_studio.res`; after changing `assets/zft.ico`, regenerate the `.res` with FPC's bundled `windres`. On Linux, compile the console/MCP projects and the LCL GTK2 studio with FPC/Lazarus. The Lazarus projects can be opened on macOS (L3 source-level support, not verified on real hardware; `installers/macos/build_and_install.sh` builds a Cocoa desktop app, packages a `.app` bundle and installs). After editing `web/`:
 
 ```powershell
 python scripts\embed_web.py
 ```
 
-Build outputs land in `Binary/`: `zft_server.exe`, `zft_cli.exe`, `zft_selftest.exe`, `zft_studio.exe`, `zft_mcp.exe` (same names without suffix on Linux). Build the Windows installer with:
+Binaries are written to `Binary/`: `zft_server.exe`, `zft_cli.exe`, `zft_selftest.exe`, `zft_studio.exe`, `zft_mcp.exe` (extension-less on Linux). Build the Windows installer with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_windows_installer.ps1
 ```
 
-Artifacts appear in `installers/dist/`: `zFileTunnel-LF_v3.0.0_windows-x64-setup.exe`, `...portable.zip` and `SHA256SUMS-windows-v3.0.0.txt`.
+Artifacts appear in `installers/dist/`: `zFileTunnel-LF_v4.0.0_windows-x64-setup.exe`, `...portable.zip` and `SHA256SUMS-windows-v4.0.0.txt`.
 
-### Install and dependencies
+### Installation and dependencies
 
-- **Windows x64**: run `zFileTunnel-LF_v3.0.0_windows-x64-setup.exe`. It installs to `%LOCALAPPDATA%\Programs\zFileTunnel-LF`, creates Start Menu and Desktop shortcuts plus a per-user uninstall entry (Settings → Apps or Start Menu). The package contains all five executables, web assets, docs, licenses and `deps-manifest.json`; **no Python / Node.js / .NET / Java / VC++ runtime is required** — the Pascal runtime and LCL are statically linked and only Windows system DLLs are used. Supported switches: `/Q` for a silent install; the uninstall script accepts `-Quiet` and `-InstallDir`.
-- **Linux x86_64**: extract `zFileTunnel-LF_v3.0.0_linux-x86_64.tar.gz` and run `./install.sh` (override `ZFT_INSTALL_DIR` / `ZFT_BIN_DIR` if desired). `install.sh` checks GTK2 runtime libraries (Debian/Ubuntu: `sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`), installs `~/.local/bin` symlinks and a desktop entry; `zft_server / zft_cli / zft_mcp / zft_selftest` need only glibc. Uninstall with `~/.local/opt/zFileTunnel-LF/uninstall.sh`.
-- **macOS**: currently L3 source-level support, not built on a real Mac. With Xcode CLT and Lazarus/FPC installed, run `installers/macos/build_and_install.sh` from the source package to build the Cocoa studio locally and install to `~/.local/opt/zFileTunnel-LF`; verify with `zft_selftest`.
+- **Windows x64**: run `zFileTunnel-LF_v4.0.0_windows-x64-setup.exe`. It installs to `%LOCALAPPDATA%\Programs\zFileTunnel-LF`, creates Start Menu/Desktop shortcuts with the custom icon, an Agent KB shortcut and a per-user uninstall entry (Settings → Apps or Start Menu). The package contains all 5 executables, web assets, docs, licenses, `assets/` icons, `agent-kb/` knowledge pack and `deps-manifest.json`; **no Python / Node.js / .NET / Java / VC++ runtime is required** — the Pascal runtime and LCL are statically linked and only Windows system DLLs are used. Switches: `/Q` silent install; the uninstaller accepts `-Quiet` and `-InstallDir`.
+- **Linux x86_64**: extract `zFileTunnel-LF_v4.0.0_linux-x86_64.tar.gz` and run `./install.sh` (`ZFT_INSTALL_DIR`, `ZFT_BIN_DIR` override paths). `install.sh` checks GTK2 runtime libraries (Debian/Ubuntu: `sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`), installs `~/.local/bin` symlinks, a desktop entry using `assets/zft_icon_256.png`, plus `assets/` and `agent-kb/`; `zft_server / zft_cli / zft_mcp / zft_selftest` need glibc only. Uninstall with `~/.local/opt/zFileTunnel-LF/uninstall.sh`.
+- **macOS**: L3 source-level support, not built on real hardware here. With Xcode CLT and Lazarus/FPC, run `installers/macos/build_and_install.sh` from the source tree to build the Cocoa desktop binary, create `zFileTunnel Studio.app` with `zft.icns`, and install to `~/.local/opt/zFileTunnel-LF` (including `assets/` and `agent-kb/`); run `zft_selftest` to verify.
 
-### Start the server (with web console)
+### Starting the server (with web console)
 
 ```powershell
 zft_server.exe --root .\deploy\www --listen 0.0.0.0:9897 --password-file .\server.pass --web 0.0.0.0:9898 --client-dir .\clients
 ```
 
-The password may also come from `ZFT_PASSWORD`; without `--password` the server prompts interactively. It prints `root / listen / advert / app / label / readonly / chunk / web / clients` and prints `calls / auths / bytes_up / bytes_down` on exit. Press Enter to stop.
+The password may also come from `ZFT_PASSWORD`; without `--password` the server prompts interactively. It prints `root / listen / advert / app / label / readonly / chunk / web / clients` on startup and `calls / auths / bytes_up / bytes_down` on exit. Press Enter to stop.
 
-- `--web=0.0.0.0:9898` sets the web console listen address (default `0.0.0.0:9898`; a bare port binds all interfaces); `--no-web` disables the web console and keeps only the encrypted LingoFuse port.
-- `--client-dir=<dir>` lists downloadable client packages in the web console and serves them at `/downloads/client/<file>`; place the Windows installer and Linux tarball from `installers/dist/` there for browser downloads.
-- The web console and clients share the same password, sandbox root and read-only switch; browser, `zft_studio`, `zft_cli` and `zft_mcp` can be online at the same time.
+- `--web=0.0.0.0:9898` sets the web console listen address (default `0.0.0.0:9898`; a bare port binds all interfaces); `--no-web` disables the console and keeps only the LingoFuse encrypted port.
+- `--client-dir=<dir>` points to desktop client packages; the web console's "Download desktop client" dialog lists files there and serves them via `/downloads/client/<name>`.
+- The web console and native clients share the same password, sandbox root and read-only switch; browser, `zft_studio`, `zft_cli` and `zft_mcp` can all be online at once.
 
-### Use the CLI client
+### Using the CLI client
 
 ```powershell
 zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pass ls docs
@@ -121,112 +124,143 @@ zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pas
 zft_cli.exe --endpoint 127.0.0.1:9897 ping
 ```
 
-`ping` uses the low-level LingoFuse layer without application authentication and is useful for checking whether the server is online.
+`ping` uses the low-level LingoFuse layer and needs no application authentication; use it to check whether the server is alive.
 
 ### Desktop GUI
 
-Run `zft_studio.exe` (Linux: `zft_studio`). Enter endpoint/app/user/password and connect, or click “Start Local Demo” to launch a loopback demo server on `127.0.0.1:19897` and connect automatically. Double-click local files to upload, remote files to download, and folders to enter. The left workspace navigation switches between Files, Transfer Queue & Log, MCP & Automation and Help. `--smoke` runs an automated upload/download, directory management and SHA-256 check then exits; `--theme=dark` switches theme; `--shot=<png>` captures the real client area.
+Run `zft_studio.exe` (`zft_studio` on Linux). A standalone login dialog appears first: enter server address/username/password and connect, or click "Start local demo" to launch an in-process loopback demo server (127.0.0.1:19897) and connect automatically. In the main window: double-click folders to enter, double-click local files to upload, double-click remote files to download; drop OS files into the window to upload them to the current remote directory; supports `Ctrl+C` / `Ctrl+V` copy/paste, `F5` refresh, and context menus (upload/download/new folder/rename/delete/verify SHA-256). The bottom transfer queue collapses, and the log panel shows on wide windows. `--smoke` runs the full 42-check demo and exits; `--theme=dark` switches theme; `--shot=<png>`, `--shot-login=<png>`, `--shot-mcp=<png>`, `--shot-queue=<png>`, `--shot-narrow=<png>` save real client-area screenshots.
 
-### Use the MCP server
+### Using the MCP server
 
-stdio mode (typical for Claude Desktop / Cursor; prefer `--password-file` or the `ZFT_PASSWORD` environment variable):
+stdio mode (for Claude Desktop / Cursor etc.; pass the password via `--password-file` or `ZFT_PASSWORD`):
 
 ```powershell
 zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=stdio
 ```
 
-HTTP mode (defaults to `127.0.0.1:19899/mcp`; override with `--http` / `--http-path`; set `--token` when exposed beyond localhost):
+HTTP mode (defaults to `127.0.0.1:19899/mcp`, override with `--http` and `--http-path`; always set `--token` in production):
 
 ```powershell
 zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=http --http=127.0.0.1:19899 --http-path=/mcp --token=change-me-mcp-token
 ```
 
-- Configuration examples are in `installers/mcp-config.example.json`; stdio uses `command` + `args`, HTTP uses `url` + an `Authorization: Bearer <token>` header.
-- Tools: `zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`.
-- Security: local paths are confined to `--local-root` (escaping `../` is rejected); `--readonly` or a read-only server blocks writes; HTTP requests without the correct token receive 401.
+- Client configuration examples live in `installers/mcp-config.example.json`; the Z-AgentHub rules and config fragment are installed under `agent-kb/` (`mcp-config.z-agenthub.json`, `Z-AGENTHUB.md`, `AGENTS.md`, `TOOLS.md`).
+- Tools (14): `zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`, `zft_upload_tree`, `zft_download_tree`, `zft_read_text`, `zft_write_text`, `zft_search`.
+- Safety: local paths stay inside `--local-root` (escapes rejected); `--readonly` or a read-only server blocks writes (read-only still allows reading text and search); missing/wrong HTTP tokens return 401.
 - Health: `GET http://127.0.0.1:19899/health` returns `ok/server/version/transport/path/authRequired/tools/calls`.
 
-### Use the web console
+### Using the web console
 
-Open `http://<server>:9898/` and sign in with the server password to:
+Open `http://<server>:9898/` in a browser and log in with the server password to:
 
-- browse folders, enter folders, go up and refresh;
-- drag-and-drop or pick files to upload (chunked uploads with Chinese and space-containing names);
-- download, rename, delete files and folders, inspect size/mtime and compute SHA-256;
-- view and download client packages from `--client-dir` under “Download desktop client”;
-- switch light/dark themes matching the desktop studio.
+- browse directories, click into folders, go up and refresh;
+- drag-and-drop or pick files to upload (chunked upload, Chinese and spaced file names supported);
+- download, rename and delete files/folders, inspect size/mtime and trigger SHA-256 verification;
+- view and download desktop client packages from `--client-dir` in "Download desktop client";
+- switch between light and dark themes, visually consistent with the desktop client.
 
 ## Verification and boundaries
 
-- **Self-test**: `zft_selftest` reports `RESULT pass=63 fail=0` on both Windows x64 and Linux x86_64 with FPC 3.2.2, covering SHA-256, HMAC (RFC 4231), PBKDF2, AES-256 (FIPS-197 C.3 vectors), empty/tamper/AAD rejection, TDFE round-trips, authentication, path sandbox, chunked upload/download, resume, read-only mode, logout and LingoFuse loopback.
-- **Web smoke test**: `scripts/web_smoke.py` reports `RESULT pass=35 fail=0` on Windows x64 and Linux x86_64, covering console/static assets, security headers, challenge login, cookie attributes, unauthenticated rejection, CSRF header checks, mkdir, 3-chunk upload, UTF-8/space filenames, hashing, rename, chunked download, delete, traversal rejection, client package download and logout.
-- **MCP end-to-end test**: `scripts/mcp_smoke.py` reports `MCP_SMOKE_OK pass=38 fail=0` on Windows x64 and Linux x86_64, covering `/health`, 401 auth, `initialize` version negotiation, 202 notifications, schemas and calls for all 9 tools, 180 KB UTF-8/space filename upload/hash/download round-trip, `local-root` escape rejection, recursive/non-recursive remove, unknown tool `-32602`, read-only blocking, stdio line interaction and UTF-8 paths.
-- **Desktop GUI test**: `zft_studio --smoke` reports `SMOKE_OK pass=10 fail=0` on Windows x64 (light/dark) and Linux x86_64 + GTK2 + Xvfb (light/dark), covering connect/auth, local/remote listing, upload/download with SHA-256, remote mkdir/rename/hash/remove, MCP page, queue page, theme switch and real screenshots (4 desktop screenshots in `docs/screenshots/`).
-- **Installer test**: Windows `Setup.exe /Q` silent install, shortcuts, uninstall registry entry, installed `zft_selftest` (63/0), installed `zft_studio --smoke` (10/0) and clean uninstall were verified on Windows x64; the Linux package install, dependency check and uninstall were verified on Linux x86_64.
-- **Cross-process CLI test**: `zft_server` + `zft_cli` completed `mkdir`, `upload`, `hash`, `ls`, `download`, `mv` and `rm --recursive` with Chinese and space-containing names on both Windows x64 and Linux x86_64, with matching SHA-256 digests.
-- **Platform coverage**: Windows x64 and Linux x86_64 are fully verified platforms (server, CLI, MCP, selftest, LCL GUI, web console and install scripts). **macOS is currently source-level L3**: POSIX paths, `DARWIN` fonts and Unix screenshot paths are implemented and the Lazarus project opens on macOS, with `installers/macos/build_and_install.sh` provided, but no Mac host or cross-compiler was available here — it is not compiled or run. Delphi is not verified on real tools. AES has only standard single-block vectors and local loopback checks, not external OpenSSL/.NET interop. `ipc:` endpoints, multi-client concurrency, multi-GB files and reconnect-after-disconnect are unverified boundaries.
-- **What it is not**: this is not a full FTP wire-protocol implementation, does not open passive data ports and has no per-user ACL; it confines one server process to one sandbox root with a single-password model. The web console and MCP HTTP are plain HTTP by default — use them only on a trusted LAN or behind an HTTPS reverse proxy, set MCP `--token` and firewall the service ports when exposed.
+- **Selftest**: `zft_selftest` covers SHA-256, HMAC (RFC 4231), PBKDF2, AES-256 (FIPS-197 C.3), empty-plaintext/tamper/AAD rejection, TDFE rounds, auth, path sandbox, chunked upload/download, resume, read-only, logout and LingoFuse loopback; `RESULT pass=63 fail=0` on both Windows and Linux.
+- **Web smoke**: `scripts/web_smoke.py` covers static assets, security headers, challenge login, cookie attributes, unauthenticated rejection, CSRF header check, mkdir/upload chunks/Chinese spaced names/hash/rename/chunked download/delete/out-of-bounds rejection/client package download/logout; `RESULT pass=35 fail=0` on both platforms.
+- **MCP smoke**: `scripts/mcp_smoke.py` covers `/health`, 401 auth, `initialize` version negotiation, 202 notifications, schemas and calls for all 14 tools, Chinese spaced 180 KB round-trip, UTF-8 text read/write and truncation, recursive upload/download tree, Chinese search, `local-root` escape rejection, recursive/non-recursive delete, unknown tool `-32602`, read-only interception and stdio line interaction; `MCP_SMOKE_OK pass=50 fail=0`.
+- **Real Z-AgentHub E2E**: `scripts/test_agenthub_e2e.py` starts a real Z-AgentHub with `zft_server`/`zft_mcp`, verifies `/api/tools` exposes 14 `mcp__zfiletunnel__zft_*` tools and calls ping/write_text/read_text/upload_tree/search/download_tree/hash through the Hub; `ZFT_AGENTHUB_E2E_OK pass=14 fail=0`.
+- **Desktop GUI smoke**: `zft_studio --smoke --auto` reports `SMOKE_OK pass=42 fail=0` on Windows x64 (light/dark) and Linux x86_64 + GTK2 + Xvfb (light/dark), covering login validation, connect/auth, local/remote listing, upload/download with SHA-256, drag-drop upload, copy/paste, remote mkdir/rename/delete, queue collapse, MCP/help pages, theme switching, 936×640 narrow layout and multi-state real screenshots.
+- **Installer**: Windows `Setup.exe /Q` silent install, Start Menu/Desktop/Agent KB shortcuts, uninstall registry entry, installed `zft_selftest`, `zft_studio --smoke`, embedded icon and uninstall cleanup were tested on Windows x64; the Linux package was tested on Linux x86_64 for install, GTK2 check, desktop icon, Agent KB and uninstall.
+- **Cross-process CLI**: verified on Windows x64 and Linux x86_64 with Chinese folders and Chinese spaced names for `mkdir`, `upload`, `hash`, `ls`, `download`, `mv`, `rm --recursive`, with matching SHA-256.
+- **Platform coverage**: Windows x64 and Linux x86_64 are fully verified (server, CLI, MCP, selftest, LCL GUI, web console and installer scripts). **macOS is source-level support (L3)**: POSIX paths, `DARWIN` fonts and Unix screenshot branch exist, the LCL project opens in macOS Lazarus, and `installers/macos/build_and_install.sh` produces a `.app`/`.icns`, but there is no macOS hardware or cross-compiler in this repository, so it is neither built nor run here; Delphi is unverified. AES has standard single-block vectors and loopback only, no external OpenSSL/.NET interop test. `ipc:` local endpoints, multi-client concurrency, multi-GB files and reconnect are unverified boundaries.
+- **What it is not**: this is not a full FTP protocol implementation, opens no passive data ports and has no per-user ACL tiers; it exposes a single server process confined to one sandbox root with a single-password model. The web console and MCP HTTP are plaintext HTTP by default — use them only on trusted networks or behind an HTTPS reverse proxy; when exposed, set an MCP `--token` and restrict ports with a firewall.
 
-## Project dependencies and code size
+## Dependencies and code size
 
-- **Dependencies**: the core depends on vendored `dep/lingofuse`, `dep/zNetV2` (including `source/sec`) and `dep/zIPC`; LingoFuse needs zNetV2's `Z.Core`, `Z.DFE` and networking units; the web console and MCP HTTP need only FPC's bundled `fphttpserver` and `fcl-json`, with a zero-dependency frontend. Running compiled binaries requires no Python or Node. `dep/zNetV2/binary/` keeps upstream zIPC runtime and allocator binaries (needed only when using IPC).
-- **Code size**: `source/` has 8 core units (web server, embedded frontend assets and MCP bridge included); `web/` has 4 files; `demos/` has 5 samples (server, CLI, selftest, LCL studio, MCP) plus `demos/pmmake.pms`; `installers/` holds Windows/Linux/macOS installer scripts and the dependency manifest; `docs/` covers architecture, protocol, security, UI, verification, self-build, dependency patch notes and 10 real screenshots.
-- **AI regeneration cost estimate**: roughly 600k tokens of context for the core, web frontend, MCP and samples (rough estimate; actual usage varies). Vendored dependencies are excluded.
+- **Dependencies**: the core library uses vendored `dep/lingofuse`, `dep/zNetV2` (including `source/sec`) and `dep/zIPC`; LingoFuse depends on zNetV2's `Z.Core`, `Z.DFE` and network units; the web console and MCP HTTP only need FPC's bundled `fphttpserver` and `fcl-json`, and the frontend has zero external dependencies. Running compiled binaries needs no Python/Node. `dep/zNetV2/binary/` keeps upstream zIPC runtime and third-party allocator binaries (only needed for IPC).
+- **Code size**: 8 core units in `source/` (including web server, embedded frontend assets and MCP bridge); 4 files in `web/`; 5 demos in `demos/` plus `demos/pmmake.pms`; icons/glyphs in `assets/`; the agent knowledge pack in `agent-kb/`; installers and dependency manifests in `installers/`; docs cover product, design, architecture, protocol, security, UI, verification, self-build and dependency patch notes with real screenshots.
+- **AI regeneration cost estimate**: roughly 600k tokens of context for the core library, web frontend, MCP and demos (a rough estimate that varies with model and context trimming); vendored dependencies excluded.
 
 ## Screenshots and demos
 
-### LCL desktop `zft_studio`
+### LCL desktop client `zft_studio` (Windows)
 
-`zft_studio` is the graphical studio (rebuilt for 3.0.0): brand bar and connection/auth area on top, workspace navigation on the left, local/server file panes in the middle, recent transfers/queue, slim progress bar and log/status bar below. Every control is a standard LCL control from a `.lfm` form; light and dark themes are consistent, with no legacy ListBox controls.
+`zft_studio` is the graphical client (rebuilt in 4.0.0 after mainstream FTP clients): a standalone login dialog; then a top brand bar and toolbar, dual-pane local/server file tables, collapsible transfer queue + log, and a status bar. Every control comes from standard LCL `.lfm` forms; light/dark/follow-system themes are consistent and the window resizes freely.
 
-Windows light theme after an automatic upload/download verification:
+Windows light main window (1280×800, after an automated upload/download verification):
 
-![zft_studio Windows light theme](docs/screenshots/zft_studio_light.png)
+![zft_studio Windows light main window](docs/screenshots/zft_studio_light.png)
 
-Same view in Windows dark theme:
+Windows dark main window:
 
-![zft_studio Windows dark theme](docs/screenshots/zft_studio_dark.png)
+![zft_studio Windows dark main window](docs/screenshots/zft_studio_dark.png)
 
-Linux (GTK2 + Xvfb) light theme:
+Standalone login dialog (light / dark):
 
-![zft_studio Linux light theme](docs/screenshots/zft_studio_linux_light.png)
+![zft_studio login light](docs/screenshots/zft_studio_login_light.png)
 
-Linux dark theme:
+![zft_studio login dark](docs/screenshots/zft_studio_login_dark.png)
 
-![zft_studio Linux dark theme](docs/screenshots/zft_studio_linux_dark.png)
+MCP & automation page (14 agent tools, light / dark):
+
+![zft_studio MCP light](docs/screenshots/zft_studio_mcp_light.png)
+
+![zft_studio MCP dark](docs/screenshots/zft_studio_mcp_dark.png)
+
+936×640 narrow window layout (light / dark):
+
+![zft_studio narrow light](docs/screenshots/zft_studio_narrow_light.png)
+
+![zft_studio narrow dark](docs/screenshots/zft_studio_narrow_dark.png)
+
+### LCL desktop client `zft_studio` (Linux GTK2)
+
+Linux light / dark main window:
+
+![zft_studio Linux light](docs/screenshots/zft_studio_linux_light.png)
+
+![zft_studio Linux dark](docs/screenshots/zft_studio_linux_dark.png)
+
+Linux login dialog (light / dark):
+
+![zft_studio Linux login light](docs/screenshots/zft_studio_linux_login_light.png)
+
+![zft_studio Linux login dark](docs/screenshots/zft_studio_linux_login_dark.png)
+
+Linux MCP page (light / dark):
+
+![zft_studio Linux MCP light](docs/screenshots/zft_studio_linux_mcp_light.png)
+
+![zft_studio Linux MCP dark](docs/screenshots/zft_studio_linux_mcp_dark.png)
+
+Linux 936×640 narrow window (light / dark):
+
+![zft_studio Linux narrow light](docs/screenshots/zft_studio_linux_narrow_light.png)
+
+![zft_studio Linux narrow dark](docs/screenshots/zft_studio_linux_narrow_dark.png)
 
 ### Built-in web console
 
-Visit it directly after starting the server; no external web server is required. The login page has brand information on the left and the password form on the right; the console includes directory stats, a file table, upload queue, progress overlay and a desktop client download entry.
+Once the server is running, open it in a browser; no external web server is needed. The login page has a brand panel and a password form; the console provides directory stats, a file table, an upload queue, a transfer progress overlay and desktop client downloads.
 
-Light login page:
+Light / dark login page:
 
-![Web console light login](docs/screenshots/web_login_light.png)
+![web console light login](docs/screenshots/web_login_light.png)
 
-Dark login page:
+![web console dark login](docs/screenshots/web_login_dark.png)
 
-![Web console dark login](docs/screenshots/web_login_dark.png)
+Light / dark console main view (file list and desktop client downloads):
 
-Light console (file list and desktop client entry):
+![web console light main view](docs/screenshots/web_console_light.png)
 
-![Web console light main view](docs/screenshots/web_console_light.png)
+![web console dark main view](docs/screenshots/web_console_dark.png)
 
-Dark console:
+"Download desktop client" dialog and a console after a successful Chinese-named upload:
 
-![Web console dark main view](docs/screenshots/web_console_dark.png)
+![web download client dialog](docs/screenshots/web_clients_light.png)
 
-“Download desktop client” dialog (lists packages from `--client-dir`):
-
-![Web download client dialog](docs/screenshots/web_clients_light.png)
-
-Console after a successful Chinese filename upload (toast and transfer overlay):
-
-![Web upload success](docs/screenshots/web_upload_light.png)
+![web upload success](docs/screenshots/web_upload_light.png)
 
 ## License
 
-Original parts are licensed under the MIT License; see [LICENSE](LICENSE). Third-party attribution and licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/](LICENSES/).
+Original parts are MIT License, see [LICENSE](LICENSE); third-party attributions and licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/](LICENSES/).
 
 ## About the author
 
-Author: 老张 (PassByYou888). This project turns LingoFuse's encrypted transport into a practical everyday replacement for FTP so file deployment and maintenance are both safer and simpler. Version 3.0.0 rebuilds the desktop studio to current LCL standards, adds MCP support and ships installers with bundled dependencies, so Windows, Linux and browsers can all manage server files and AI tools can take over safely. Issues and PRs are welcome; compile and verify it yourself before adoption, and in production evaluate password management, exposed ports and backup policy first. Maintained since 2026; status follows repository commits and Issues.
+Author: 老张 (PassByYou888). This project turns LingoFuse's encrypted transport into a practical everyday replacement for FTP so file deployment and maintenance are safer and simpler. Version 4.0.0 rebuilds the desktop studio around modern UI standards and mainstream FTP client habits, expands MCP to 14 agent tools, and ships installers with custom icons and the Z-AgentHub knowledge pack, so Windows, Linux and browsers can all manage server files and AI tools can take over safely. Issues and PRs are welcome; compile and verify it yourself before adoption, and in production evaluate password management, exposed ports and backup policy first. Maintained since 2026; status follows repository commits and Issues.

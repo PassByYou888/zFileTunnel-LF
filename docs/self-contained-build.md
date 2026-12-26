@@ -56,5 +56,5 @@ Linux 下可用 `fpc -Mobjfpc -Scghi -O2` 直接编译控制台四个 demo（`zf
 ## 安装程序与依赖包
 
 - Windows：`scripts/build_windows_installer.ps1` 将 `Binary/` 的 5 个 exe、`web/`、`docs/`、`LICENSES/`、根文档、`installers/deps-manifest.json`、`mcp-config.example.json` 与 `uninstall.ps1` 打成 `payload.zip`，再交给系统自带 `iexpress.exe` 与 `install.ps1` 生成自解压 `Setup.exe`。安装脚本把文件展开到 `%LOCALAPPDATA%\Programs\zFileTunnel-LF`，创建开始菜单/桌面快捷方式与用户级卸载注册表项；`deps-manifest.json` 记录 Windows/Linux 零外部运行时、Linux GTK2 系统库与 macOS L3 构建依赖。
-- Linux：把 `out/` 中的 5 个可执行文件与 `installers/linux/install.sh`、`uninstall.sh`、文档、Web 资源与依赖清单打成 `zFileTunnel-LF_v3.0.0_linux-x86_64.tar.gz`；`install.sh` 校验并安装到 `~/.local/opt/zFileTunnel-LF`、创建 `~/.local/bin` 符号链接和桌面入口，同时检测 GTK2 库并给出各发行版安装命令。
+- Linux：把 `out/` 中的 5 个可执行文件与 `installers/linux/install.sh`、`uninstall.sh`、文档、Web 资源与依赖清单打成 `zFileTunnel-LF_v4.0.0_linux-x86_64.tar.gz`；`install.sh` 校验并安装到 `~/.local/opt/zFileTunnel-LF`、创建 `~/.local/bin` 符号链接和桌面入口，同时检测 GTK2 库并给出各发行版安装命令。
 - macOS：不提供 Mach-O 安装包（本环境无 macOS 真机/交叉编译），`installers/macos/build_and_install.sh` 在具备 Lazarus/FPC 的 Mac 上本地构建并安装，明确标注 L3 源码级支持。

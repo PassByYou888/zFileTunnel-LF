@@ -1,6 +1,6 @@
 # 平台兼容性
 
-本文件只记录实际验证过的平台与明确未验证的边界，不把未测平台写成可用。当前版本 3.0.0。
+本文件只记录实际验证过的平台与明确未验证的边界，不把未测平台写成可用。当前版本 4.0.0。
 
 ## 兼容级别定义
 
@@ -10,8 +10,8 @@
 
 ## 已验证（L1）
 
-- **Windows x64 + Lazarus/FPC 3.2.2（Delphi 模式）**：五个 demo（`zft_cli`、`zft_server`、`zft_selftest`、`zft_studio`、`zft_mcp`）通过 `pmmake --build --mode=Release` 全量编译；`zft_selftest.exe` 运行 `RESULT pass=63 fail=0`；`zft_server.exe` + `zft_cli.exe` 跨进程真实网络回环完成中文目录/中文带空格文件名上传、下载、哈希校验、重命名与递归删除；`scripts\web_smoke.py` 实测 `RESULT pass=35 fail=0`；`scripts\mcp_smoke.py` 实测 `MCP_SMOKE_OK pass=38 fail=0`（HTTP + stdio + 只读 + 中文路径）；`zft_studio.exe --smoke` 在浅色和深色主题下均 `SMOKE_OK pass=10 fail=0`，产出 1400×900 真实客户区截图；Windows `Setup.exe /Q` 静默安装、快捷方式/卸载注册表项、已安装 `zft_selftest` 与 `zft_studio --smoke` 及卸载清理均实测通过。
-- **Linux x86_64 + FPC 3.2.2（Delphi 模式）+ GTK2/Xvfb**：服务端、命令行、MCP、自测、LCL 图形界面与 Web 控制台全部编译运行。`zft_selftest` 为 `RESULT pass=63 fail=0`；`zft_studio` 在 `Xvfb :99` + `-dLCL -dLCLgtk2` 下浅色/深色各 `SMOKE_OK pass=10 fail=0`，产出 1400×900 截图；`scripts/web_smoke.py` 实测 `RESULT pass=35 fail=0`；`scripts/mcp_smoke.py` 实测 `MCP_SMOKE_OK pass=38 fail=0`；`zft_server` + `zft_cli` 完成中文路径 `mkdir/upload/hash/ls/download/mv/rm` 全流程且下载文件 `cmp` 一致；Linux 安装包 `install.sh` 的安装、GTK2 依赖检测、桌面入口与 `uninstall.sh` 卸载均实测通过。
+- **Windows x64 + Lazarus/FPC 3.2.2（Delphi 模式）**：五个 demo（`zft_cli`、`zft_server`、`zft_selftest`、`zft_studio`、`zft_mcp`）通过 `pmmake --build --mode=Release` 与 `lazbuild` 编译；`zft_selftest.exe` 运行 `RESULT pass=63 fail=0`；`zft_server.exe` + `zft_cli.exe` 跨进程真实网络回环完成中文目录/中文带空格文件名上传、下载、哈希校验、重命名与递归删除；`scripts\web_smoke.py` 实测 `RESULT pass=35 fail=0`；`scripts\mcp_smoke.py` 实测 `MCP_SMOKE_OK pass=50 fail=0`（14 工具 + HTTP + stdio + 只读 + 中文路径 + 递归树/文本/搜索）；`scripts\test_agenthub_e2e.py` 对接真实 Z-AgentHub 实测 `ZFT_AGENTHUB_E2E_OK pass=14 fail=0`；`zft_studio.exe --smoke --auto` 在浅色和深色主题下均 `SMOKE_OK pass=42 fail=0`，产出 1280×800 主窗、登录对话框、MCP 页、队列与 936×640 窄窗真实客户区截图；Windows `Setup.exe /Q` 静默安装、带自定义图标的快捷方式、Agent KB 知识文件、卸载注册表项、已安装 `zft_selftest` 与 `zft_studio --smoke` 及卸载清理均实测通过。
+- **Linux x86_64 + FPC 3.2.2（Delphi 模式）+ GTK2/Xvfb**：服务端、命令行、MCP、自测、LCL 图形界面与 Web 控制台全部编译运行。`zft_selftest` 为 `RESULT pass=63 fail=0`；`zft_studio` 在 `Xvfb :99` + `-dLCL -dLCLgtk2` 下浅色/深色各 `SMOKE_OK pass=42 fail=0`，产出 1280×800 主窗、登录、MCP 页与 936×640 窄窗截图；`scripts/web_smoke.py` 实测 `RESULT pass=35 fail=0`；`scripts/mcp_smoke.py` 实测 `MCP_SMOKE_OK pass=50 fail=0`；`zft_server` + `zft_cli` 完成中文路径 `mkdir/upload/hash/ls/download/mv/rm` 全流程且下载文件 `cmp` 一致；Linux 安装包 `install.sh` 的安装、GTK2 依赖检测、带 PNG 图标的桌面入口、`assets/` 与 `agent-kb/` 安装以及 `uninstall.sh` 卸载均实测通过。
 
 ## Linux 构建要点
 
@@ -19,11 +19,12 @@
 - `Z.FileTunnel.Protocol.pas` 在非 Windows 平台的 `uses` 中加入 `cwstring`，并在 `initialization` 中执行 `SetMultiByteConversionCodePage(CP_UTF8)` 与 `DefaultSystemCodePage := CP_UTF8`；否则原生 AnsiString 与 UTF-8 互转会丢失中文。Windows 分支保持为空，不改变系统 ANSI 代码页行为。
 - `zft_mcp` 在 Windows 下通过 `SetTextCodePage(Input, CP_UTF8)` 让 stdio 管道按 UTF-8 读取输入行，JSON 解析边界显式标记 UTF-8，不修改全局 `DefaultSystemCodePage`，避免破坏 LingoFuse/TDFE 的原生字符串编码。
 - Web 控制台与 MCP HTTP 依赖 FPC 3.2.2 随附的 `fphttpserver` 与 `fcl-json`，不依赖额外系统库；LCL GTK2 图形界面需要系统已安装 GTK2 与 X11（无显示器时可用 Xvfb），安装脚本会检测这些库并给出各发行版安装命令。
-- 图形界面截图在 Windows 使用 GDI `BitBlt` 抓取客户区；Unix 分支使用 `TPortableNetworkGraphic` 复制 Canvas 保存 PNG，已在 Linux + Xvfb 上实测；`GridLocal`/`GridRemote` 设置 `ScrollBars = ssNone`，避免 GTK2 浅/深色主题下出现突兀的灰色滚动条。
+- 图形界面截图使用 `CaptureFormClient`：Windows 用 `PaintTo` 后按客户区裁剪，Linux 直接 `PaintTo` 到 PNG，只抓程序窗口自身；`GridLocal`/`GridRemote` 设置 `ScrollBars = ssNone`，避免 GTK2 浅/深色主题下出现突兀的灰色滚动条。
+- Windows 图标通过 `demos/zft_studio/zft_studio.rc` 与 `zft_studio.res` 在链接时嵌入（`{$IFDEF MSWINDOWS}{$R 'zft_studio.res'}{$ENDIF}`）；Linux 使用 `assets/zft_icon_256.png` 作为桌面入口图标；macOS 安装脚本使用 `assets/zft.icns`。
 
 ## 未验证平台
 
-- **macOS（当前 L3，源码级适配）**：`zft_studio` 已为 `DARWIN` 准备系统字体回退（PingFang SC / Helvetica Neue / Menlo / Monaco）与 Unix 截图分支；路径沙箱、符号链接检查与控制台程序走 POSIX 分支；Lazarus 工程可在 macOS 的 Lazarus 中打开并编译 Cocoa/Qt 任一 LCL 后端，`installers/macos/build_and_install.sh` 提供本机构建与用户级安装脚本。但本仓库当前没有 macOS 真机或 macOS 交叉编译工具链，**未编译、未运行**，因此不宣称 macOS 已通过验证，也不提供 Mach-O 安装包。首次在 macOS 上构建时请重点复核：LCL 后端（Cocoa 或 Qt）下的字体、`TPortableNetworkGraphic` 截图尺寸、以及 `--smoke` 结果。
+- **macOS（当前 L3，源码级适配）**：`zft_studio` 已为 `DARWIN` 准备系统字体回退（PingFang SC / Helvetica Neue / Menlo / Monaco）与 Unix 截图分支；路径沙箱、符号链接检查与控制台程序走 POSIX 分支；Lazarus 工程可在 macOS 的 Lazarus 中打开并编译 Cocoa/Qt 任一 LCL 后端，`installers/macos/build_and_install.sh` 提供本机构建、带 `zft.icns` 的 `zFileTunnel Studio.app` 打包与用户级安装脚本（含 `assets/` 与 `agent-kb/`）。但本仓库当前没有 macOS 真机或 macOS 交叉编译工具链，**未编译、未运行**，因此不宣称 macOS 已通过验证，也不提供 Mach-O 安装包。首次在 macOS 上构建时请重点复核：LCL 后端（Cocoa 或 Qt）下的字体、`TPortableNetworkGraphic` 截图尺寸、`.app` 图标显示以及 `--smoke` 结果。
 - **Delphi**：源码按 `{$DEFINE FPC_DELPHI_MODE}` 与 `Z.Define.inc` 的 Z 系兼容风格编写，但本轮未用 Delphi 编译器实测；LCL 图形界面本身属于 Lazarus 工程。
 - **其他架构**：ARM64 Linux、arm64 macOS 均未验证；Web 控制台、MCP 与核心库理论上不依赖架构，但未实机确认。
 

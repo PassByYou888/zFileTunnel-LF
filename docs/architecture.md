@@ -11,17 +11,17 @@ zFileTunnel-LF 把「文件操作语义」与「传输接入」分开：核心�
 - `Z.FileTunnel.Client` — 高层客户端 `TFTClient`：封装挑战-响应认证、会话、带自动分块与断点续传的上传/下载、SHA-256 校验与进度回调（`TFTProgressSink` 抽象类）。
 - `Z.FileTunnel.Web` — 内置 Web 适配：`TFTWebServer` 基于 FPC `fphttpserver`，在后台线程 `TFTWebAcceptThread` 中运行监听（构造时创建线程，`Start` 等待线程启动并探测异常，`Stop` 置 `Active := False` 后等线程退出，`AcceptIdleTimeout = 200`）；提供登录页、静态资源、JSON 控制台 API、分块上传/下载、会话 Cookie 与客户端包下载，直接调用同一个 `TFileTunnelService`。
 - `Z.FileTunnel.WebAssets` — 由 `scripts/embed_web.py` 从 `web/` 生成的内嵌前端资源单元（HTML/CSS/JS/Logo），编入 `zft_server` 二进制，运行时零外置文件依赖。
-- `Z.FileTunnel.MCP` — MCP 桥接层：`TFTMCPCore` 实现 JSON-RPC 2.0 / MCP `2025-06-18`（兼容 `2025-03-26`、`2024-11-05`）的 `initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`、`resources/list`、`prompts/list`，把 9 个文件管理工具映射到 `TFTClient`；`TFTMCPHttpServer` 基于 FPC `fphttpserver` 在后台线程监听 `POST /mcp` 与 `GET /health`，支持 `Authorization: Bearer` / `X-MCP-Token` 鉴权；`--local-root` 限制本地读写路径，`--readonly` 禁止写操作。
+- `Z.FileTunnel.MCP` — MCP 桥接层：`TFTMCPCore` 实现 JSON-RPC 2.0 / MCP `2025-06-18`（兼容 `2025-03-26`、`2024-11-05`）的 `initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`、`resources/list`、`prompts/list`，把 14 个文件管理工具映射到 `TFTClient`；`TFTMCPHttpServer` 基于 FPC `fphttpserver` 在后台线程监听 `POST /mcp` 与 `GET /health`，支持 `Authorization: Bearer` / `X-MCP-Token` 鉴权；`--local-root` 限制本地读写路径，`--readonly` 禁止写操作。
 
 ## 进程与角色
 
 - **服务端 `zft_server`**：创建 `TFileTunnelService` 与 `TFTLFServer`（`Start(listen, advert, '')`），并默认启动 `TFTWebServer`。`listen` 默认 `0.0.0.0:9897`；Web 默认 `0.0.0.0:9898`，可用 `--web=<地址:端口>` 或 `--web=<端口>` 覆盖，`--no-web` 关闭；`--client-dir=<目录>` 指定 Web「下载桌面客户端」展示的包目录。服务端支持同一进程内 LingoFuse 回环（GUI 本地演示、自测利用这一点），Web 服务与 LingoFuse 回调并发访问同一服务实例，由服务内部 `TCritical` 串行化。
-- **命令行 `zft_cli`**：用 `TFTLFClient.Connect(endpoint, password, timeout)` 加入网格，`TFTClient.Connect` 完成认证；`ping` 走低层 `TFTLFClient.Ping` 不经过应用认证。版本号 3.0.0。
+- **命令行 `zft_cli`**：用 `TFTLFClient.Connect(endpoint, password, timeout)` 加入网格，`TFTClient.Connect` 完成认证；`ping` 走低层 `TFTLFClient.Ping` 不经过应用认证。版本号 4.0.0。
 - **MCP 桥接 `zft_mcp`**：启动时用 `TFTClient` 连接服务端并 `Ping`，stdio 模式逐行读取 UTF-8 JSON-RPC 请求并将响应写到 stdout（每行一个 JSON，不输出日志到 stdout），HTTP 模式由 `TFTMCPHttpServer` 监听；工具调用在 `TFTMCPCore` 内用临界区串行访问同一客户端。
 - **图形界面 `zft_studio`**：同一进程里可创建 `TFTLFServer` 并连接回环；也可只创建 `TFTClient` 连接外部服务端。界面由 `.lfm` 设计文件 `zftstudio.main.lfm` + `zftstudio.main.pas` + 配色 `zftstudio.theme.pas` 组成，全部使用标准 LCL 控件（`TSpeedButton`、`TEdit`、`TStringGrid`、`TPanel` 自绘进度条等），旧 `zftstudio.controls.pas` 已删除；Unix 分支 `uses` 首位加入 `cthreads`。
 - **自测 `zft_selftest`**：不依赖 GUI 与 Web 服务，直接测核心单元与同进程 LingoFuse loopback。
 - **浏览器**：访问 `http://<server>:9898/`，登录后通过 `/api/*` 完成与桌面端等价的操作。
-- **MCP 客户端**：通过 stdio 或 `POST http://127.0.0.1:19899/mcp` 调用 9 个工具，完成与桌面端/CLI 等价的受控文件操作。
+- **MCP 客户端**：通过 stdio 或 `POST http://127.0.0.1:19899/mcp` 调用 14 个工具，完成与桌面端/CLI 等价的受控文件操作。
 
 ## 数据流
 
