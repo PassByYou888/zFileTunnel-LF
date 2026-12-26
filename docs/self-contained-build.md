@@ -10,7 +10,7 @@
 
 ## Pascal Make（pmmake）
 
-`demos/pmmake.pms` 使用 `discover '.'` 深度 1 发现 4 个 `.lpr` 并生成/矫正 `.lpi`：
+`demos/pmmake.pms` 使用 `discover '.'` 深度 1 发现 5 个 `.lpr`（`zft_cli`、`zft_server`、`zft_selftest`、`zft_studio`、`zft_mcp`）并生成/矫正 `.lpi`：
 
 ```powershell
 pmmake demos\pmmake.pms --dry-run
@@ -24,7 +24,7 @@ pmmake demos\pmmake.pms --build --mode=Release --rebuild
 
 `pmmake` 生成的 `.lpi` 只有 `OtherUnitFiles`（`-Fu` 单元搜索路径），没有单独的 include 搜索路径（`-Fi`）。核心单元 `Z.FileTunnel.Crypto.pas` 等通过 `{$I Z.Define.inc}` 引入编译开关，因此在 `lazbuild` 下编译时会报 `Cannot open include file "Z.Define.inc"`。
 
-按 zShell 的成熟做法，在 `demos/zft_server/`、`demos/zft_cli/`、`demos/zft_selftest/`、`demos/zft_studio/` 各放一份 `Z.Define.inc` 副本（与 `dep/zNetV2/source/Z.Define.inc` 逐字节一致，MD5 `DA6A5FD9DC60344B1DED002E1691243`）。这样不修改第三方单元、不依赖绝对路径，`pmmake --build` 与 `lazbuild` 都能直接编译四个工程。若上游 `Z.Define.inc` 更新，需同步刷新 `dep/zNetV2/source/Z.Define.inc` 与四个 demo 副本。
+按 zShell 的成熟做法，在 `demos/zft_server/`、`demos/zft_cli/`、`demos/zft_selftest/`、`demos/zft_studio/`、`demos/zft_mcp/` 各放一份 `Z.Define.inc` 副本（与 `dep/zNetV2/source/Z.Define.inc` 逐字节一致，MD5 `DA6A5FD9DC60344B1DED002E1691243`）。这样不修改第三方单元、不依赖绝对路径，`pmmake --build` 与 `lazbuild` 都能直接编译五个工程。若上游 `Z.Define.inc` 更新，需同步刷新 `dep/zNetV2/source/Z.Define.inc` 与五个 demo 副本。
 
 ## 直接使用 fpc 编译控制台程序
 
@@ -51,4 +51,10 @@ python scripts\embed_web.py
 
 `build.ps1` 依次编译四个 demo 到 `-OutDir`（默认 `%TEMP%\zft_build`），并把 `z_ipc_64.dll` 复制到输出目录；`build.cmd` 是对应的双击包装。仓库根的 `scripts/verify-selfcontained.ps1` 检查依赖文件、`.pms`/`.lpi` 路径、include 解析与绝对路径扫描。
 
-Linux 下可用 `fpc -Mobjfpc -Scghi -O2` 直接编译控制台四个 demo 与 LCL GTK2 版 `zft_studio`；需分别指定 `-Fi./demos/<project>`、`-Fu./source`、`-Fu./dep/lingofuse`、`-Fu./dep/zNetV2/source`、`-Fu./dep/zNetV2/source/sec`、`-Fu./dep/zIPC/source` 以及 Lazarus 的 `lcl/units/x86_64-linux/gtk2`、`lcl/units/x86_64-linux`、`components/lazutils/lib/x86_64-linux`、`components/lazutils`，并加上 `-dLCL -dLCLgtk2`；每个工程使用独立 `-FU` 输出目录。
+Linux 下可用 `fpc -Mobjfpc -Scghi -O2` 直接编译控制台四个 demo（`zft_cli`、`zft_server`、`zft_selftest`、`zft_mcp`）与 LCL GTK2 版 `zft_studio`；需分别指定 `-Fi./demos/<project>`、`-Fu./source`、`-Fu./dep/lingofuse`、`-Fu./dep/zNetV2/source`、`-Fu./dep/zNetV2/source/sec`、`-Fu./dep/zIPC/source` 以及 Lazarus 的 `lcl/units/x86_64-linux/gtk2`、`lcl/units/x86_64-linux`、`components/lazutils/lib/x86_64-linux`、`components/lazutils`，并加上 `-dLCL -dLCLgtk2`；每个工程使用独立 `-FU` 输出目录。
+
+## 安装程序与依赖包
+
+- Windows：`scripts/build_windows_installer.ps1` 将 `Binary/` 的 5 个 exe、`web/`、`docs/`、`LICENSES/`、根文档、`installers/deps-manifest.json`、`mcp-config.example.json` 与 `uninstall.ps1` 打成 `payload.zip`，再交给系统自带 `iexpress.exe` 与 `install.ps1` 生成自解压 `Setup.exe`。安装脚本把文件展开到 `%LOCALAPPDATA%\Programs\zFileTunnel-LF`，创建开始菜单/桌面快捷方式与用户级卸载注册表项；`deps-manifest.json` 记录 Windows/Linux 零外部运行时、Linux GTK2 系统库与 macOS L3 构建依赖。
+- Linux：把 `out/` 中的 5 个可执行文件与 `installers/linux/install.sh`、`uninstall.sh`、文档、Web 资源与依赖清单打成 `zFileTunnel-LF_v3.0.0_linux-x86_64.tar.gz`；`install.sh` 校验并安装到 `~/.local/opt/zFileTunnel-LF`、创建 `~/.local/bin` 符号链接和桌面入口，同时检测 GTK2 库并给出各发行版安装命令。
+- macOS：不提供 Mach-O 安装包（本环境无 macOS 真机/交叉编译），`installers/macos/build_and_install.sh` 在具备 Lazarus/FPC 的 Mac 上本地构建并安装，明确标注 L3 源码级支持。

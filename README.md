@@ -2,23 +2,27 @@
 
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**zFileTunnel-LF 是一个基于 LingoFuse 网格的加密文件隧道，用「服务端 + 客户端 + 内置 Web 控制台」替代明文 FTP，用于服务器文件部署、日常维护与受控取回（Pascal / Lazarus / Free Pascal，MIT 许可证，当前版本 2.0.0）。**
+**zFileTunnel-LF 是一个基于 LingoFuse 网格的加密文件隧道，用「服务端 + 桌面端 + 命令行 + 内置 Web 控制台 + MCP 桥接」替代明文 FTP，用于服务器文件部署、日常维护与 AI 工具接管（Pascal / Lazarus / Free Pascal，MIT 许可证，当前版本 3.0.0）。**
 
 ## 这个仓库有什么用
 
 - **加密替代明文 FTP**：所有分块都以 AES-256-CBC + HMAC-SHA256 密封传输，口令不落网，经 PBKDF2-HMAC-SHA256 派生后做挑战-响应认证。
 - **服务端 + 客户端 + Web 控制台成套**：`zft_server` 在目标服务器上限定一个根目录作为沙箱，启动后同时提供 LingoFuse 加密端口与内置 Web 控制台；`zft_cli` 提供脚本化维护命令；`zft_studio` 提供现代 LCL 桌面工作室；浏览器打开 Web 控制台即可完成登录、浏览、上传、下载、重命名、删除、目录管理与客户端下载。
+- **MCP 支持（3.0.0 新增）**：`zft_mcp` 把同一套文件隧道能力封装为标准 MCP Server，同时支持 stdio 与 Streamable HTTP（`POST /mcp`），内置 `zft_ping`、`zft_list`、`zft_stat`、`zft_hash`、`zft_mkdir`、`zft_rename`、`zft_remove`、`zft_upload`、`zft_download` 9 个工具，并提供本地 `local-root` 沙箱、`--readonly` 与 HTTP Bearer/Token 鉴权。
+- **现代界面（3.0.0 重构）**：`zft_studio` 全套改用标准 LCL 控件（`.lfm` + `.pas`，`TSpeedButton`、`TEdit`、`TStringGrid`、自绘细进度条），去掉旧 ListBox 风格；浅色/深色两套主题严格统一，正文 12pt 以上，提供「文件传输 / 传输队列与日志 / MCP 与自动化 / 使用说明」四个工作区。
+- **带依赖的安装程序**：`installers/` 提供 Windows x64 自解压 `Setup.exe`（内置全部二进制、Web 资源、文档、许可证与依赖清单 `deps-manifest.json`，安装后创建开始菜单/桌面快捷方式与卸载项）、Linux x86_64 `tar.gz`（`install.sh` 自动检测 GTK2 依赖并安装桌面入口）以及 macOS 源码构建脚本。
 - **面向部署与维护**：目录浏览、创建、重命名、递归删除、SHA-256 校验、断点续传上传与下载、只读模式一应俱全。
-- **安全边界在服务端**：拒绝绝对路径、`..`、ADS 冒号、Windows 保留设备名与符号链接/重解析点，写操作在只读模式下直接拒绝；Web 端使用 HMAC 挑战登录、HttpOnly + SameSite=Strict 会话 Cookie 与自定义请求头 CSRF 防护。
+- **安全边界在服务端**：拒绝绝对路径、`..`、ADS 冒号、Windows 保留设备名与符号链接/重解析点，写操作在只读模式下直接拒绝；Web 端使用 HMAC 挑战登录、HttpOnly + SameSite=Strict 会话 Cookie 与自定义请求头 CSRF 防护；MCP 的本地文件读写被限制在 `--local-root` 沙箱内。
 - **可复用核心库**：`source/` 下分层清楚的 Pascal 单元，既可嵌入自己的 Pascal 程序，也可只使用 `Z.FileTunnel.LingoFuse` 接入 LingoFuse 网格。
-- **开箱即用的开源工具**：服务器只部署一个 `zft_server`，桌面端与命令行按需下载；Web 前端与静态资源内嵌进服务端二进制，不依赖 Python、Node 或外置 Web 服务器。
+- **开箱即用的开源工具**：服务器只部署一个 `zft_server`，桌面端与命令行按需安装；Web 前端与静态资源内嵌进服务端二进制，不依赖 Python、Node 或外置 Web 服务器。
 
 ### 适用场景
 
 - 给没有图形化部署工具的服务器做加密文件发布与回滚。
 - 在同一局域网或可信网络中维护多台机器的目录，替代配置繁琐、明文传输的 FTP。
 - 团队里有人用桌面客户端、有人临时用浏览器时，通过同一套服务端权限与文件沙箱协作。
-- 作为 LingoFuse 网络能力的示例工程：学习如何把一组文件操作注册成 LingoFuse API，并在同一进程内提供 Web 管理入口。
+- 让 Claude Desktop、Cursor、Z-AgentHub 等 MCP 客户端通过 `zft_mcp` 安全地读写服务器文件或部署产物。
+- 作为 LingoFuse 网络能力的示例工程：学习如何把一组文件操作注册成 LingoFuse API，并在同一进程内提供 Web 与 MCP 管理入口。
 - 作为自建文件同步、备份与部署工具的核心传输层。
 
 ## 工作原理与安全模型
@@ -27,6 +31,7 @@
 flowchart LR
   Studio["zft_studio（LCL 桌面端）"] --> Client["TFTClient 高层客户端"]
   Cli["zft_cli（命令行）"] --> Client
+  Mcp["zft_mcp（MCP stdio/HTTP）"] --> Client
   Browser["浏览器（内置 Web 控制台）"] --> Web["TFTWebServer<br/>HTTP API + 内嵌前端"]
   Client --> Proto["Z.FileTunnel.Protocol<br/>TDFE 请求/响应帧"]
   Proto --> LF["Z.FileTunnel.LingoFuse<br/>17 个 LingoFuse API"]
@@ -41,6 +46,7 @@ flowchart LR
 - **应用层协议**：请求与响应都走 TDFE 帧，标量字段在前、可选的二进制载荷在后；上传/下载分块载荷经 `SealPayload` 密封为 `IV(16) || ciphertext || HMAC-SHA256(32)`。
 - **认证与会话**：`challenge` 返回 32 字节随机 nonce；客户端用 `PBKDF2-HMAC-SHA256(password, 'zFileTunnel-LF/auth/v1|' + LowerCase(AppName), 20000, 32)` 派生 `AuthKey`，再以 `HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(nonce))` 应答；成功后服务端发放会话令牌，并派生分块加密与 MAC 密钥。
 - **Web 控制台**：`Z.FileTunnel.Web` 基于 FPC `fphttpserver`，在后台线程监听（默认 `0.0.0.0:9898`），复用同一个 `TFileTunnelService` 实例与服务端口令；会话为随机 Cookie，写操作要求 `X-ZFT-Web: 1` 头；前端源码在 `web/`，经 `scripts/embed_web.py` 生成 `Z.FileTunnel.WebAssets.pas` 后编入二进制。Web 端还提供 `/downloads/client/<文件名>` 下载 `--client-dir` 指定的桌面客户端包。
+- **MCP 桥接**：`Z.FileTunnel.MCP` 在 `TFTClient` 之上实现 JSON-RPC 2.0 / MCP `2025-06-18`（兼容 `2025-03-26`、`2024-11-05`），`zft_mcp` 同时提供 stdio 与 HTTP（默认 `127.0.0.1:19899/mcp`）两种传输；工具级错误以 `isError:true` 返回，未知工具返回 `-32602`，`notifications/initialized` 返回 HTTP 202 空体；HTTP 模式校验 `Authorization: Bearer` 或 `X-MCP-Token`，`GET /health` 返回就绪状态。
 - **完整性与续传**：每个分块都有 AAD 绑定（上传绑定 uploadId、序号、偏移、明文长度与远端相对路径；下载绑定 downloadId 等），任何替换、重排或截断都会被 HMAC 拒绝。上传先写 `<目标>.zft.part`，提交时流式计算 SHA-256 并与客户端声明比对后再原子重命名；下载按本地 `.zft.part` 续传，完成后本地 SHA-256 与服务端一致才落成目标文件。
 - **路径沙箱**：服务端只接受相对于沙箱根目录的路径，拒绝绝对路径、`..`、冒号与 ADS、Windows 尾部点/空格、`CON/PRN/AUX/NUL/COM1-9/LPT1-9` 等保留设备名；拒绝符号链接与重解析点；不允许删除根目录。
 
@@ -48,17 +54,21 @@ flowchart LR
 
 ## 仓库结构与快速开始
 
-- `source/` — 7 个核心单元：`Z.FileTunnel.Crypto`、`Z.FileTunnel.Protocol`、`Z.FileTunnel.Service`、`Z.FileTunnel.LingoFuse`、`Z.FileTunnel.Client`、`Z.FileTunnel.Web`、`Z.FileTunnel.WebAssets`（内嵌前端资源，由脚本生成）。
+- `source/` — 8 个核心单元：`Z.FileTunnel.Crypto`、`Z.FileTunnel.Protocol`、`Z.FileTunnel.Service`、`Z.FileTunnel.LingoFuse`、`Z.FileTunnel.Client`、`Z.FileTunnel.Web`、`Z.FileTunnel.WebAssets`（内嵌前端资源，由脚本生成）、`Z.FileTunnel.MCP`。
 - `web/` — Web 控制台自包含前端：`index.html`、`app.css`、`app.js`、`logo.svg`（无外部 CDN 依赖）。
 - `demos/zft_server/` — 服务端命令行程序：根目录、监听地址、口令、只读、分块大小与内置 Web 控制台参数。
 - `demos/zft_cli/` — 操作命令行程序：`ping`、`ls`、`stat`、`mkdir`、`mv`、`rm`、`hash`、`upload`、`download`。
 - `demos/zft_selftest/` — 63 项自动自测：密码学向量、协议帧、服务层、路径沙箱、续传与 LingoFuse 回环。
-- `demos/zft_studio/` — LCL 图形界面工作室：自绘圆角卡片与文件列表、本地/远端双列表、进度条、日志、浅色/深色主题（`.lfm` + `.pas` + `zftstudio.controls.pas` + `zftstudio.theme.pas`）。
-- `demos/pmmake.pms` 与四个 `.lpi` — Pascal Make 工程描述与 Lazarus 工程文件。每个 demo 目录下的 `Z.Define.inc` 是编译 include 的随仓副本，与 `dep/zNetV2/source/Z.Define.inc` 一致。
+- `demos/zft_studio/` — LCL 图形界面工作室：标准 LCL 控件 + `.lfm` 窗体设计（`zftstudio.main.lfm` / `zftstudio.main.pas` / `zftstudio.theme.pas`），现代浅色/深色主题，无 ListBox 旧控件。
+- `demos/zft_mcp/` — MCP 桥接程序：stdio 与 HTTP 两种传输、9 个文件管理工具。
+- `installers/` — Windows/Linux/macOS 安装脚本、`deps-manifest.json` 依赖清单、`mcp-config.example.json` 示例与构建产物目录 `installers/dist/`。
+- `demos/pmmake.pms` 与五个 `.lpi` — Pascal Make 工程描述与 Lazarus 工程文件。每个 demo 目录下的 `Z.Define.inc` 是编译 include 的随仓副本，与 `dep/zNetV2/source/Z.Define.inc` 一致。
 - `dep/` — 随仓的 LingoFuse、zNetV2、zIPC 源码与运行库副本，克隆即可编译。
 - `docs/` — 架构、协议、安全、界面设计、验证记录与实机截图。
 - `scripts/embed_web.py` — 把 `web/` 前端打包生成 `Z.FileTunnel.WebAssets.pas`（改前端后重新生成并重编服务端）。
 - `scripts/web_smoke.py` — 纯 Python 标准库 Web 控制台 35 项接口冒烟测试。
+- `scripts/mcp_smoke.py` — 纯 Python 标准库 MCP 38 项端到端测试（HTTP + stdio + 只读 + 中文路径）。
+- `scripts/build_windows_installer.ps1` — 生成 Windows 便携包与 IExpress 自解压安装程序。
 - `scripts/verify-selfcontained.ps1` — 自包含与绝对路径核验脚本。
 - `build.ps1` / `build.cmd` — Windows 一键构建脚本。
 
@@ -70,13 +80,25 @@ pmmake demos\pmmake.pms
 pmmake demos\pmmake.pms --build --mode=Release --rebuild
 ```
 
-也可以在 Linux 用 FPC 直接编译控制台工程与 LCL GTK2 版本；Lazarus 工程同样可在 macOS 的 Lazarus 中打开（macOS 当前为源码级适配，未在实机编译验证）。修改 `web/` 前端后先执行：
+也可以在 Linux 用 FPC 直接编译控制台/MCP 工程与 LCL GTK2 版本；Lazarus 工程同样可在 macOS 的 Lazarus 中打开（macOS 当前为源码级适配 L3，未在实机编译验证，`installers/macos/build_and_install.sh` 提供本机构建与安装脚本）。修改 `web/` 前端后先执行：
 
 ```powershell
 python scripts\embed_web.py
 ```
 
-生成的可执行文件位于 `Binary/`：`zft_server.exe`、`zft_cli.exe`、`zft_selftest.exe`、`zft_studio.exe`（Linux 下同名无后缀）。
+生成的可执行文件位于 `Binary/`：`zft_server.exe`、`zft_cli.exe`、`zft_selftest.exe`、`zft_studio.exe`、`zft_mcp.exe`（Linux 下同名无后缀）。Windows 安装程序：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_windows_installer.ps1
+```
+
+产物位于 `installers/dist/`：`zFileTunnel-LF_v3.0.0_windows-x64-setup.exe`、`...portable.zip` 与 `SHA256SUMS-windows-v3.0.0.txt`。
+
+### 安装与依赖
+
+- **Windows x64**：双击 `zFileTunnel-LF_v3.0.0_windows-x64-setup.exe`。安装到 `%LOCALAPPDATA%\Programs\zFileTunnel-LF`，创建开始菜单与桌面快捷方式、写入用户级卸载项，可在「设置 → 应用」或开始菜单卸载。安装包内含全部 5 个可执行文件、Web 资源、文档、许可证与 `deps-manifest.json`；**无需 Python / Node.js / .NET / Java / VC++ 运行库**，Pascal 运行时与 LCL 已静态链接，仅依赖 Windows 自带系统 DLL。参数：`/Q` 静默安装；卸载脚本支持 `-Quiet` 与 `-InstallDir`。
+- **Linux x86_64**：解压 `zFileTunnel-LF_v3.0.0_linux-x86_64.tar.gz`，执行 `./install.sh`（可用 `ZFT_INSTALL_DIR`、`ZFT_BIN_DIR` 自定义目录）。`install.sh` 会检查 GTK2 运行库（Debian/Ubuntu：`sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`），安装 `~/.local/bin` 符号链接与桌面入口；`zft_server / zft_cli / zft_mcp / zft_selftest` 只依赖 glibc。卸载执行 `~/.local/opt/zFileTunnel-LF/uninstall.sh`。
+- **macOS**：当前为 L3 源码级适配，未在真机编译；具备 Xcode CLT 与 Lazarus/FPC 后可在源码包运行 `installers/macos/build_and_install.sh` 本地构建 Cocoa 桌面端并安装到 `~/.local/opt/zFileTunnel-LF`，运行 `zft_selftest` 复核。
 
 ### 启动服务端（含 Web 控制台）
 
@@ -87,8 +109,8 @@ zft_server.exe --root .\deploy\www --listen 0.0.0.0:9897 --password-file .\serve
 口令也可以来自环境变量 `ZFT_PASSWORD`；不传 `--password` 时启动前会交互询问。程序打印 `root / listen / advert / app / label / readonly / chunk / web / clients`，退出时打印 `calls / auths / bytes_up / bytes_down`。按回车停止服务。
 
 - `--web=0.0.0.0:9898` 指定 Web 控制台监听地址（默认 `0.0.0.0:9898`，只填端口时绑定所有网卡）；`--no-web` 可关闭 Web 控制台，仅保留 LingoFuse 加密端口。
-- `--client-dir=<目录>` 指定桌面客户端安装包目录，Web 控制台「下载桌面客户端」会列出该目录里的文件并通过 `/downloads/client/<文件名>` 提供下载；未设置时该区域提示未提供客户端包。
-- Web 控制台与客户端共用同一口令、同一沙箱根目录与同一只读开关；浏览器与 `zft_studio`/`zft_cli` 可以同时在线。
+- `--client-dir=<目录>` 指定桌面客户端安装包目录，Web 控制台「下载桌面客户端」会列出该目录里的文件并通过 `/downloads/client/<文件名>` 提供下载；未设置时该区域提示未提供客户端包。可将 `installers/dist/` 中的 Windows 安装程序与 Linux 压缩包放进该目录供浏览器下载。
+- Web 控制台与客户端共用同一口令、同一沙箱根目录与同一只读开关；浏览器与 `zft_studio`/`zft_cli`/`zft_mcp` 可以同时在线。
 
 ### 使用命令行客户端
 
@@ -103,7 +125,26 @@ zft_cli.exe --endpoint 127.0.0.1:9897 ping
 
 ### 图形界面
 
-直接运行 `Binary\zft_studio.exe`（Linux 下为 `zft_studio`）。界面支持填写服务地址/应用/用户/口令并连接，点击「启动本地演示」可在本机起一个回环演示服务（127.0.0.1:19897）并自动连接；双击本地文件上传，双击远端文件下载，双击目录进入。`--smoke` 可自动完成一次上传/下载与 SHA-256 校验并退出；`--theme=dark` 切换深色主题；`--shot=<png>` 输出真实客户区截图。
+直接运行 `zft_studio.exe`（Linux 下为 `zft_studio`）。界面支持填写服务地址/应用/用户/口令并连接，点击「启动本地演示」可在本机起一个回环演示服务（127.0.0.1:19897）并自动连接；双击本地文件上传，双击远端文件下载，双击目录进入。左侧工作区导航可切换到「传输队列与日志」「MCP 与自动化」「使用说明」。`--smoke` 可自动完成一次上传/下载、目录管理与 SHA-256 校验并退出；`--theme=dark` 切换深色主题；`--shot=<png>` 输出真实客户区截图。
+
+### 使用 MCP Server
+
+stdio 模式（Claude Desktop / Cursor 等本地 MCP 客户端常用；口令建议来自 `--password-file` 或环境变量 `ZFT_PASSWORD`）：
+
+```powershell
+zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=stdio
+```
+
+HTTP 模式（默认监听 `127.0.0.1:19899/mcp`，可用 `--http`、`--http-path` 覆盖；生产环境请设置 `--token`）：
+
+```powershell
+zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=http --http=127.0.0.1:19899 --http-path=/mcp --token=change-me-mcp-token
+```
+
+- 客户端配置示例见 `installers/mcp-config.example.json`；Stdio 配置项为 `command` + `args`，HTTP 配置项为 `url` + `Authorization: Bearer <token>` 请求头。
+- 可用工具：`zft_ping`、`zft_list`、`zft_stat`、`zft_hash`、`zft_mkdir`、`zft_rename`、`zft_remove`、`zft_upload`、`zft_download`。
+- 安全约束：所有本地路径限定在 `--local-root` 内（拒绝 `../` 逃逸）；`--readonly` 或服务端只读时禁止写操作；HTTP 未带正确令牌返回 401。
+- 健康检查：`GET http://127.0.0.1:19899/health` 返回 `ok/server/version/transport/path/authRequired/tools/calls`。
 
 ### 使用 Web 控制台
 
@@ -119,22 +160,24 @@ zft_cli.exe --endpoint 127.0.0.1:9897 ping
 
 - **自动自测**：`zft_selftest` 在 Windows x64 与 Linux x86_64 + FPC 3.2.2 实测均为 `RESULT pass=63 fail=0`，覆盖 SHA-256、HMAC（RFC 4231）、PBKDF2、AES-256（FIPS-197 C.3 向量）、空明文/篡改/AAD 拒绝、TDFE 往返、认证、路径沙箱、分块上传下载、断点续传、只读、登出与 LingoFuse 回环。
 - **Web 控制台实测**：`scripts/web_smoke.py` 在 Windows x64 与 Linux x86_64 均为 `RESULT pass=35 fail=0`，覆盖控制台与静态资源、安全响应头、挑战登录、Cookie 属性、未登录拒绝、CSRF 头校验、目录创建/上传 3 块/中文空格文件名/哈希/重命名/分块下载/删除/越界路径拒绝/客户端包下载/登出等。
-- **桌面图形界面实测**：`zft_studio --smoke` 在 Windows x64（浅/深色）与 Linux x86_64 + GTK2 + Xvfb（浅/深色）均 `SMOKE_OK pass=6 fail=0`；截图见 `docs/screenshots/` 的 4 张桌面截图。Linux 下修复了 `cthreads` 启动、UTF-8 代码页与 LFM 底部文字裁剪问题。
-- **跨进程 CLI 实测**：Windows x64 下 `zft_server` + `zft_cli` 使用中文目录、中文带空格文件名完成 `mkdir`、`upload`、`hash`、`ls`、`download`、`mv`、`rm --recursive`，上传和下载文件 SHA-256 一致；Linux 下同样完成中文路径全流程且 `cmp` 一致。
-- **平台覆盖**：Windows x64 与 Linux x86_64 为完整验证平台（服务端、CLI、自测、LCL 图形界面与 Web 控制台均已实测）。**macOS 当前为源码级适配**：POSIX 路径、`DARWIN` 字体与 Unix 截图分支已写好，LCL 工程可直接在 macOS Lazarus 中打开，但本仓库没有 macOS 真机/交叉编译环境，未编译、未运行；Delphi 未实机验证。AES 只做了标准单块向量与本地回环，未与 OpenSSL/.NET 做外部互操作测试。`ipc:` 本地端点、多客户端并发、超大文件（GB 级）与断网重连属于未验证边界。
-- **不是什么东西**：本项目不是完整的 FTP 协议兼容实现，不主动监听被动端口做数据连接，也不做用户权限分级；它把单个服务端进程可访问的文件范围限定在一个沙箱根目录内，认证为单口令模型。Web 控制台默认走明文 HTTP，请仅在可信内网使用或置于 HTTPS 反向代理之后。
+- **MCP 实测**：`scripts/mcp_smoke.py` 在 Windows x64 与 Linux x86_64 均为 `MCP_SMOKE_OK pass=38 fail=0`，覆盖 `/health`、401 鉴权、`initialize` 协议版本协商、202 通知、9 个工具 schema 与调用、中文空格文件名 180 KB 上传/哈希/下载往返、`local-root` 逃逸拒绝、递归/非递归删除、未知工具 `-32602`、只读拦截、stdio 逐行交互与 UTF-8 路径。
+- **桌面图形界面实测**：`zft_studio --smoke` 在 Windows x64（浅/深色）与 Linux x86_64 + GTK2 + Xvfb（浅/深色）均 `SMOKE_OK pass=10 fail=0`，覆盖连接认证、本地/远端列表、上传/下载与 SHA-256 校验、远端新建/重命名/哈希/删除、MCP 页面、队列页面、主题切换与真实截图；截图见 `docs/screenshots/` 的 4 张桌面截图。
+- **安装程序实测**：Windows `Setup.exe /Q` 静默安装、快捷方式/卸载注册表项、已安装 `zft_selftest`（63/0）与 `zft_studio --smoke`（10/0）及卸载清理均在 Windows x64 实测通过；Linux 安装包在 Linux x86_64 完成安装、依赖检测与卸载实测。
+- **跨进程 CLI 实测**：Windows x64 与 Linux x86_64 下 `zft_server` + `zft_cli` 使用中文目录、中文带空格文件名完成 `mkdir`、`upload`、`hash`、`ls`、`download`、`mv`、`rm --recursive`，上传和下载文件 SHA-256 一致。
+- **平台覆盖**：Windows x64 与 Linux x86_64 为完整验证平台（服务端、CLI、MCP、自测、LCL 图形界面、Web 控制台与安装脚本均已实测）。**macOS 当前为源码级适配（L3）**：POSIX 路径、`DARWIN` 字体与 Unix 截图分支已写好，LCL 工程可直接在 macOS Lazarus 中打开，并提供 `installers/macos/build_and_install.sh`，但本仓库没有 macOS 真机/交叉编译环境，未编译、未运行；Delphi 未实机验证。AES 只做了标准单块向量与本地回环，未与 OpenSSL/.NET 做外部互操作测试。`ipc:` 本地端点、多客户端并发、超大文件（GB 级）与断网重连属于未验证边界。
+- **不是什么东西**：本项目不是完整的 FTP 协议兼容实现，不主动监听被动端口做数据连接，也不做用户权限分级；它把单个服务端进程可访问的文件范围限定在一个沙箱根目录内，认证为单口令模型。Web 控制台与 MCP HTTP 默认走明文 HTTP，请仅在可信内网使用或置于 HTTPS 反向代理之后；对外暴露时务必设置 MCP `--token` 并通过防火墙限制服务端口。
 
 ## 项目依赖与代码统计
 
-- **依赖关系**：核心库依赖随仓的 `dep/lingofuse`、`dep/zNetV2`（含 `source/sec`）与 `dep/zIPC`；LingoFuse 依赖 zNetV2 的 `Z.Core`、`Z.DFE` 与网络单元；Web 控制台只依赖 FPC 自带 `fphttpserver`，前端零外部依赖。`dep/zNetV2/binary/` 保留上游随附的 zIPC 运行库与第三方内存分配器二进制，运行 `zft_*` 只需其中的 `z_ipc_64.dll`（若使用 IPC）。
-- **代码规模**：`source/` 7 个核心单元（含 Web 服务与内嵌前端资源约 10,200 行，其中 `Z.FileTunnel.WebAssets.pas` 由 `web/` 生成）；`web/` 前端 4 个文件约 98 KB；`demos/` 4 个示例（服务端、命令行、自测、LCL 界面）与 `demos/pmmake.pms`；`docs/` 含架构、协议、安全、界面、验证、自构建与依赖补丁说明及 10 张实机截图。
-- **AI 重生成成本估算**：核心库、Web 前端与示例按上下文约 45 万 token 估算（假设值，实际随模型与上下文裁剪方式浮动），随仓依赖不计入。
+- **依赖关系**：核心库依赖随仓的 `dep/lingofuse`、`dep/zNetV2`（含 `source/sec`）与 `dep/zIPC`；LingoFuse 依赖 zNetV2 的 `Z.Core`、`Z.DFE` 与网络单元；Web 控制台与 MCP HTTP 只依赖 FPC 自带 `fphttpserver` 与 `fcl-json`，前端零外部依赖。运行已编译程序不需要 Python/Node。`dep/zNetV2/binary/` 保留上游随附的 zIPC 运行库与第三方内存分配器二进制（仅使用 IPC 时需要）。
+- **代码规模**：`source/` 8 个核心单元（含 Web 服务、内嵌前端资源与 MCP 桥接）；`web/` 前端 4 个文件；`demos/` 5 个示例（服务端、命令行、自测、LCL 界面、MCP）与 `demos/pmmake.pms`；`installers/` 含 Windows/Linux/macOS 安装脚本与依赖清单；`docs/` 含架构、协议、安全、界面、验证、自构建与依赖补丁说明及 10 张实机截图。
+- **AI 重生成成本估算**：核心库、Web 前端、MCP 与示例按上下文约 60 万 token 估算（假设值，实际随模型与上下文裁剪方式浮动），随仓依赖不计入。
 
 ## 运行截图与演示
 
 ### LCL 桌面端 `zft_studio`
 
-`zft_studio` 是本仓库的图形界面工作室：上方是品牌栏与连接认证卡片，中间左侧是本地文件、右侧是服务器文件，下方是传输进度与日志，底部状态条汇总当前远端目录项数与版本。界面使用自绘圆角卡片、扁平按钮与文件列表，正文 12pt 以上，浅色/深色两套主题严格一致。
+`zft_studio` 是本仓库的图形界面工作室（3.0.0 全量重构）：顶部品牌栏与连接认证区，左侧工作区导航，中间本地文件与服务器文件双栏，下方最近传输/队列、细进度条与日志状态条；全部使用标准 LCL 控件与 `.lfm` 设计文件，浅色/深色两套主题严格一致，无 ListBox 旧控件。
 
 Windows 浅色主题下自动完成一次上传与下载校验后的界面：
 
@@ -186,4 +229,4 @@ Linux 深色主题截图：
 
 ## 关于作者
 
-作者：老张（PassByYou888）。做这个项目是想把 LingoFuse 的加密传输能力落到一个真正能替代 FTP 的日常工具上，让部署与维护文件既安全又省心；2.0.0 起把桌面端做漂亮、把 Web 控制台直接内置进服务端，让 Windows、Linux 与浏览器都能随手管理服务器文件。欢迎 Issue 与 PR；采用前请自行编译验证，尤其是生产环境请先评估口令管理、端口暴露面与备份策略。2026 年起维护，状态以仓库提交与 Issue 为准。
+作者：老张（PassByYou888）。做这个项目是想把 LingoFuse 的加密传输能力落到一个真正能替代 FTP 的日常工具上，让部署与维护文件既安全又省心；3.0.0 起桌面端按最新 LCL 规范重构、增加 MCP 支持与带依赖的安装程序，让 Windows、Linux 与浏览器都能随手管理服务器文件，也能被 AI 工具安全接管。欢迎 Issue 与 PR；采用前请自行编译验证，尤其是生产环境请先评估口令管理、端口暴露面与备份策略。2026 年起维护，状态以仓库提交与 Issue 为准。
