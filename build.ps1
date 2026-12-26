@@ -4,7 +4,7 @@
   Builds every zFileTunnel-LF demo with Free Pascal 3.2.2 / Lazarus.
 
 .DESCRIPTION
-  Console programs (zft_server, zft_cli, zft_selftest) are compiled directly
+  Console programs (zft_server, zft_cli, zft_selftest, zft_mcp) are compiled directly
   with fpc, each into its own unit output directory to avoid FPC internal error
   200510011. The LCL GUI (zft_studio) is built through lazbuild using the
   pmmake-generated .lpi. All search paths are derived from the repository root.
@@ -36,7 +36,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ConsoleDemos = @('zft_server', 'zft_cli', 'zft_selftest')
+$ConsoleDemos = @('zft_server', 'zft_cli', 'zft_selftest', 'zft_mcp')
 $GuiDemos = @('zft_studio')
 
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
@@ -65,6 +65,7 @@ $requiredRel = @(
     'source\Z.FileTunnel.Service.pas',
     'source\Z.FileTunnel.LingoFuse.pas',
     'source\Z.FileTunnel.Client.pas',
+    'source\Z.FileTunnel.MCP.pas',
     'dep\lingofuse\Z.LingoFuse_Export.pas',
     'dep\zNetV2\source\Z.Core.pas',
     'dep\zNetV2\source\Z.Define.inc',

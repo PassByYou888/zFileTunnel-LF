@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "product": "zFileTunnel-LF",
+  "version": "3.0.0",
+  "license": "MIT",
+  "runtimeDependencies": {
+    "windows-x64": {
+      "bundled": [
+        "bin/zft_studio.exe",
+        "bin/zft_server.exe",
+        "bin/zft_cli.exe",
+        "bin/zft_mcp.exe",
+        "bin/zft_selftest.exe",
+        "web/index.html",
+        "web/app.css",
+        "web/app.js",
+        "web/logo.svg"
+      ],
+      "systemRequirements": [
+        "Windows 10 x64 or newer",
+        "Microsoft Edge / Chrome / Firefox (only when using the built-in web console)"
+      ],
+      "externalRuntimes": [],
+      "notes": "The Pascal runtime, LCL Win32 widgetset, crypto/protocol code, MCP HTTP server and embedded web assets are linked statically into the executables. No Python, Node.js, .NET, Java or Visual C++ runtime is required. System DLLs (kernel32, user32, gdi32, comctl32, ws2_32, etc.) ship with Windows."
+    },
+    "linux-x86_64": {
+      "bundled": [
+        "bin/zft_studio",
+        "bin/zft_server",
+        "bin/zft_cli",
+        "bin/zft_mcp",
+        "bin/zft_selftest",
+        "web/index.html",
+        "web/app.css",
+        "web/app.js",
+        "web/logo.svg"
+      ],
+      "systemRequirements": [
+        "Linux x86_64 (glibc, GTK2 for zft_studio)",
+        "libgtk-x11-2.0.so.0, libgdk-x11-2.0.so.0, libglib-2.0.so.0, libgdk_pixbuf-2.0.so.0, libpango-1.0.so.0, libX11.so.6",
+        "A modern browser (only when using the built-in web console)"
+      ],
+      "externalRuntimes": [],
+      "installHints": {
+        "debian-ubuntu": "sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6",
+        "fedora-rhel": "sudo dnf install gtk2 gdk-pixbuf2 pango libX11",
+        "arch": "sudo pacman -S gtk2 pango libx11"
+      },
+      "notes": "zft_server, zft_cli, zft_mcp and zft_selftest are console programs and only need glibc; zft_studio additionally needs the GTK2 runtime listed above. No Python/Node runtime is required."
+    },
+    "macos-source": {
+      "bundled": [
+        "source/",
+        "demos/",
+        "dep/",
+        "web/",
+        "installers/macos/build_and_install.sh"
+      ],
+      "systemRequirements": [
+        "macOS 12+ with Xcode Command Line Tools",
+        "Lazarus 4.2+ / FPC 3.2.2+ (for building the LCL desktop studio)"
+      ],
+      "externalRuntimes": [
+        "Free Pascal 3.2.2+",
+        "Lazarus 4.2+ (Cocoa widgetset)"
+      ],
+      "notes": "macOS remains a source-level adaptation (L3): Cocoa/POSIX paths and fonts are implemented, but this release environment has no macOS host or cross-compiler, so no Mach-O installer is shipped. Build locally with installers/macos/build_and_install.sh."
+    }
+  }
+}
