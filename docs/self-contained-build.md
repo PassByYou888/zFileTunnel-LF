@@ -37,6 +37,18 @@ fpc -Mdelphi -O2 `
 
 每个程序必须使用独立的 `-FU` 输出目录；多个程序共用同一 `-FU` 时，FPC 3.2.2 可能在 `Z.Core.BigList.inc` 处触发 `Internal error 200510011`。仓库的 `build.ps1` 为每个 demo 分配独立的 `units_<demo>` 目录以规避该问题。
 
+## Web 控制台前端内嵌
+
+Web 控制台源码位于 `web/`（`index.html`、`app.css`、`app.js`、`logo.svg`），不依赖外部 CDN。修改前端后执行：
+
+```powershell
+python scripts\embed_web.py
+```
+
+脚本把四个文件转成 Pascal 字符串常量写入 `source\Z.FileTunnel.WebAssets.pas`，再重新编译 `zft_server` 即可生效。仓库随附生成后的 `WebAssets.pas`，只编译服务端不需要安装 Python。`scripts/web_smoke.py` 只依赖 Python 标准库，用于对已启动的 `zft_server` 做 35 项接口冒烟测试。
+
 ## 一键脚本
 
 `build.ps1` 依次编译四个 demo 到 `-OutDir`（默认 `%TEMP%\zft_build`），并把 `z_ipc_64.dll` 复制到输出目录；`build.cmd` 是对应的双击包装。仓库根的 `scripts/verify-selfcontained.ps1` 检查依赖文件、`.pms`/`.lpi` 路径、include 解析与绝对路径扫描。
+
+Linux 下可用 `fpc -Mobjfpc -Scghi -O2` 直接编译控制台四个 demo 与 LCL GTK2 版 `zft_studio`；需分别指定 `-Fi./demos/<project>`、`-Fu./source`、`-Fu./dep/lingofuse`、`-Fu./dep/zNetV2/source`、`-Fu./dep/zNetV2/source/sec`、`-Fu./dep/zIPC/source` 以及 Lazarus 的 `lcl/units/x86_64-linux/gtk2`、`lcl/units/x86_64-linux`、`components/lazutils/lib/x86_64-linux`、`components/lazutils`，并加上 `-dLCL -dLCLgtk2`；每个工程使用独立 `-FU` 输出目录。

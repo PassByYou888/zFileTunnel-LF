@@ -1,6 +1,8 @@
-# 协议说明（zFileTunnel-LF wire protocol v1）
+# 协议说明（zFileTunnel-LF wire protocol v1 与 Web v1）
 
-本文只描述应用层协议与载荷密封规则。底层的 TCP 连接、应用注册、调用分发由 LingoFuse 完成，见 [lingofuse 依赖说明](#依赖与版本) 与 `dep/lingofuse`。
+本文描述 LingoFuse 应用层协议、载荷密封规则，以及 2.0.0 新增的内置 Web 控制台 HTTP 接口。
+
+LingoFuse 通道的底层 TCP 连接、应用注册与调用分发由 `dep/lingofuse` 完成；Web 通道由 FPC `fphttpserver` 承载。
 
 ## 1. 传输封装
 
@@ -83,7 +85,7 @@ zft1|download|<downloadId>|<index>|<offset>|<plainSize>
 
 ## 7. 主要操作语义
 
-- `ping`：不经应用认证，返回 `Ok` 与 `Text = 'PONG zFileTunnel-LF/1.0'`。CLI 的 `ping` 走低层 LingoFuse 调用。
+- `ping`：不经应用认证，服务信息文本为 `zFileTunnel-LF/1.0`，CLI 输出 `PONG ...`。CLI 的 `ping` 走低层 LingoFuse 调用。
 - `list`：列出 `Path` 指向目录的子项；`Path` 为空表示沙箱根目录；返回条目按名称排序，最多 `C_FT_MAX_ENTRIES = 200000` 项。
 - `stat`：查询路径是否存在及类型、大小、修改时间；`mkdir`：创建单级目录。
 - `remove`：删除文件或空目录；`Flags` 含 `C_FT_FLAG_RECURSIVE` 时递归删除目录，禁止删除根目录。
@@ -102,6 +104,50 @@ zft1|download|<downloadId>|<index>|<offset>|<plainSize>
 - 默认分块大小 `C_FT_CHUNK_SIZE_DEFAULT = 1 MiB`，最大 `C_FT_CHUNK_SIZE_MAX = 4 MiB`；`zft_server --chunk` 与 `--chunk` 解析支持 K/M/KiB/MiB 后缀，超上限会被拒绝。
 - 上传临时文件后缀 `C_FT_SUFFIX_PART = '.zft.part'`；客户端下载时也写本地同后缀临时文件。
 - `C_FT_CALL_TIMEOUT_DEFAULT = 30000` 毫秒，`C_FT_HANDSHAKE_TIMEOUT = 60000` 毫秒，`C_FT_LF_CONNECT_TIMEOUT = 15000` 毫秒。
+
+## 9. 内置 Web 控制台（HTTP API v1）
+
+Web 控制台默认监听 `0.0.0.0:9898`，与 LingoFuse 服务共用同一 `TFileTunnelService` 与口令。所有 API 返回 `application/json; charset=utf-8`，成功包含 `"ok": true`，失败包含 `"ok": false, "code": "<服务错误码>", "error": "<可读信息>"`；错误码与第 4 节一致，并映射到 HTTP 状态码（`bad_request`→400，`auth_failed`/`unauthenticated`→401，`forbidden`/`readonly`→403，`not_found`→404，`already_exists`→409，`too_large`→413，`hash_mismatch`→422，其余按实现映射）。
+
+### 9.1 静态资源与安全头
+
+- `GET /`（或 `/index.html`、`/favicon.ico`）返回登录页/控制台入口 `index.html`；`GET /assets/app.css`、`/assets/app.js`、`/assets/logo.svg` 返回内嵌静态资源。静态资源与接口响应带安全头：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'self'; frame-ancestors 'none'`。
+- `GET /downloads/client/<文件名>` 公开提供 `--client-dir` 目录下的普通客户端包下载，不要求登录（便于未登录用户先下载客户端）；仅接受该目录内的安全文件名，拒绝路径分隔符、`..`、子目录、符号链接与目录，文件不存在返回 404。需要登录才能查看的列表接口是 `GET /api/clients`。
+
+### 9.2 认证与会话
+
+1. `GET /api/meta`（公开）：返回 `label`、`app`（默认 `zFileTunnel`）、`version`（`2.0.0`）、`protocol`（`1`）、`readonly`、`chunkSize`。
+2. `GET /api/auth/challenge`（公开）：创建并返回 `nonce`、`app`、`iterations`（20000）、`salt`（`zFileTunnel-LF/auth/v1|`）、`label`、`readonly`、`version`。
+3. 浏览器计算与桌面端相同的凭据：
+
+```text
+salt    = 'zFileTunnel-LF/auth/v1|' + LowerCase(app)
+AuthKey = PBKDF2-HMAC-SHA256(passwordUTF8, saltUTF8, iterations, 32)
+proof   = lowercase hex(HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(nonce)))
+```
+
+4. `POST /api/auth/login`（公开，要求 `X-ZFT-Web: 1`）：JSON 体 `{ "user": "...", "nonce": "...", "proof": "..." }`；成功后 `Set-Cookie: zft_web_session=<随机会话ID>; Path=/; Max-Age=28800; HttpOnly; SameSite=Strict`，响应包含 `user`、`label`、`app`、`version`、`readonly`、`chunkSize`、`expiresIn=28800`。
+5. `GET /api/auth/session`：查询当前会话，返回同登录响应的用户/服务器信息与剩余 `expiresIn`；Cookie 缺失或失效返回 401 并清除 Cookie。
+6. `POST /api/auth/logout`（要求会话与 `X-ZFT-Web: 1`）：销毁服务端会话并让 Cookie 立即过期。
+
+除 `GET /api/meta`、`GET /api/auth/challenge`、`POST /api/auth/login` 外，所有 `/api/*` 请求都必须携带有效 Cookie 与自定义请求头 `X-ZFT-Web: 1`；缺少该头返回 403 `forbidden`，用于防止跨站请求伪造。会话默认 8 小时有效。
+
+### 9.3 控制台业务接口
+
+- `GET /api/state`：返回服务标签、版本、只读/分块配置及统计 `calls`、`auths`、`bytesUp`、`bytesDown` 等。
+- `GET /api/list?path=<相对路径>`：列出目录项，返回 `path` 与 `entries: [{name,isDir,size,mtime}]`；空路径表示沙箱根目录。
+- `POST /api/mkdir`：JSON `{ "path": "newdir" }`。
+- `POST /api/remove`：JSON `{ "path": "...", "recursive": false }`；`recursive=true` 时携带 `C_FT_FLAG_RECURSIVE`。
+- `POST /api/rename`：JSON `{ "path": "old", "path2": "new" }`。
+- `POST /api/stat`：JSON `{ "path": "..." }`。
+- `POST /api/hash`：JSON `{ "path": "..." }`，返回 `{ "path", "sha256", "size" }`。
+- `POST /api/upload/begin`：JSON `{ "path": "目标相对路径", "size": <字节数>, "sha256": "<64位hex>", "overwrite": false, "resume": true }`，返回 `uploadId`、`offset`、`chunkSize`。
+- `POST /api/upload/chunk?uploadId=<id>&path=<目标相对路径>&index=<n>&offset=<bytes>`：请求体是**原始分块字节**；服务端用会话绑定的 `EncKey/MacKey` 与 `FTUploadAAD` 调用 `SealPayload` 后写入 `upload_chunk`，等价于桌面端密封后的上传分块，但浏览器无需自行做 AES/HMAC 封包。返回确认后的 `offset`、`size`、`index`。
+- `POST /api/upload/commit`：JSON `{ "uploadId": "..." }`，提交并校验整文件 SHA-256；`POST /api/upload/abort` 同样以 JSON 传 `uploadId` 中止并清理临时文件。
+- `POST /api/download/begin`：JSON `{ "path": "..." }`，返回 `downloadId`、`path`、`size`、`chunkSize`、`sha256`（Web 端每次从偏移 0 开始下载，不支持断点续传参数）。
+- `GET /api/download/chunk?downloadId=<id>&index=<n>`：返回解密后的明文分块字节，并带 `X-ZFT-Offset`、`X-ZFT-Size` 响应头；`POST /api/download/end` 以 JSON `{ "downloadId": "..." }` 结束下载会话。
+- `GET /api/clients`：与其它业务接口一样要求会话与 `X-ZFT-Web: 1` 头，列出 `--client-dir` 中的客户端包（名称、大小、修改时间），供前端「下载桌面客户端」弹窗展示；实际文件经 `/downloads/client/<文件名>` 下载。
+- 上传/下载分块的 AAD 绑定会话、序号、偏移、明文长度与远端路径，由 Web 适配层在调用 `TFileTunnelService` 时生成；Web 接口本身不做跨会话共享，所有业务操作都走与 LingoFuse 通道相同的认证、路径沙箱与只读检查。
 
 ## 依赖与版本
 
