@@ -174,7 +174,7 @@ def main() -> int:
 
         status, health = http_get(f"http://127.0.0.1:{http_port}/health")
         check("GET /health", status == 200 and isinstance(health, dict) and health.get("ok") is True
-              and health.get("authRequired") is True and health.get("tools") == 9, f"{status} {health}")
+              and health.get("authRequired") is True and health.get("tools") == 14, f"{status} {health}")
 
         status, body = http_post(url, {"jsonrpc": "2.0", "id": 1, "method": "ping"})
         check("HTTP auth rejects missing token", status == 401, f"{status} {body}")
@@ -195,8 +195,10 @@ def main() -> int:
         status, tl = http_post(url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, token)
         names = [t["name"] for t in (tl or {}).get("result", {}).get("tools", [])]
         expected = ["zft_ping", "zft_list", "zft_stat", "zft_hash", "zft_mkdir",
-                    "zft_rename", "zft_remove", "zft_upload", "zft_download"]
-        check("tools/list exposes 9 tools", status == 200 and names == expected, str(names))
+                    "zft_rename", "zft_remove", "zft_upload", "zft_download",
+                    "zft_upload_tree", "zft_download_tree", "zft_read_text",
+                    "zft_write_text", "zft_search"]
+        check("tools/list exposes 14 tools", status == 200 and names == expected, str(names))
         check("tools/list has schemas", all("inputSchema" in t and t["inputSchema"].get("type") == "object"
               for t in (tl or {}).get("result", {}).get("tools", [])), "")
 
@@ -245,6 +247,50 @@ def main() -> int:
                                               {"localPath": "../escape.txt", "remotePath": "docs/escape.txt"})
         check("upload local-root escape rejected", st == 200 and is_err and parsed is None
               and "local-root" in str(body), f"{body}")
+
+        # ---- v4 extended tools: text, tree transfer, recursive search ----
+        note_text = "第一行：来自 MCP 的中文内容\nsecond line\n"
+        st, body, parsed, is_err = call_tool(url, token, "zft_write_text",
+                                              {"path": "docs/notes 中文.txt", "content": note_text})
+        check("zft_write_text (UTF-8)", st == 200 and not is_err and parsed
+              and parsed.get("bytes") == len(note_text.encode("utf-8")), f"{body}")
+        st, body, parsed, is_err = call_tool(url, token, "zft_read_text", {"path": "docs/notes 中文.txt"})
+        check("zft_read_text (UTF-8 roundtrip)", st == 200 and not is_err and parsed
+              and parsed.get("ok") is True and parsed.get("text") == note_text
+              and parsed.get("truncated") is False, f"{body}")
+        st, body, parsed, is_err = call_tool(url, token, "zft_read_text",
+                                              {"path": "docs/notes 中文.txt", "maxBytes": 6})
+        check("zft_read_text maxBytes truncates", st == 200 and not is_err and parsed
+              and parsed.get("truncated") is True and parsed.get("bytesRead") == 6, f"{body}")
+
+        tree_src = local / "tree_src"
+        (tree_src / "sub").mkdir(parents=True, exist_ok=True)
+        (tree_src / "a.txt").write_text("alpha-tree\n", encoding="utf-8")
+        (tree_src / "sub" / "b 中文.txt").write_text("beta-tree-中文\n", encoding="utf-8")
+        st, body, parsed, is_err = call_tool(url, token, "zft_upload_tree",
+                                              {"localPath": "tree_src", "remotePath": "tree_dst"})
+        tree_src_bytes = (tree_src / "a.txt").stat().st_size + (tree_src / "sub" / "b 中文.txt").stat().st_size
+        check("zft_upload_tree", st == 200 and not is_err and parsed
+              and parsed.get("files") == 2 and parsed.get("bytes") == tree_src_bytes, f"{body}")
+        check("upload_tree server files", (root / "tree_dst" / "a.txt").exists()
+              and (root / "tree_dst" / "sub" / "b 中文.txt").exists(), "")
+        st, body, parsed, is_err = call_tool(url, token, "zft_download_tree",
+                                              {"remotePath": "tree_dst", "localPath": "tree_out"})
+        ok_tree = (st == 200 and not is_err and parsed and parsed.get("files") == 2
+                   and (local / "tree_out" / "a.txt").read_text(encoding="utf-8") == "alpha-tree\n"
+                   and (local / "tree_out" / "sub" / "b 中文.txt").read_text(encoding="utf-8") == "beta-tree-中文\n")
+        check("zft_download_tree", ok_tree, f"{body}")
+        st, body, parsed, is_err = call_tool(url, token, "zft_search",
+                                              {"path": "", "pattern": "notes", "maxResults": 10})
+        paths = [e.get("path") for e in (parsed or {}).get("entries", [])] if parsed else []
+        check("zft_search finds written text", st == 200 and not is_err and "docs/notes 中文.txt" in paths, f"{body}")
+        st, body, parsed, is_err = call_tool(url, token, "zft_search",
+                                              {"path": "tree_dst", "pattern": "b 中文"})
+        paths = [e.get("path") for e in (parsed or {}).get("entries", [])] if parsed else []
+        check("zft_search recursive subdir", st == 200 and not is_err and "tree_dst/sub/b 中文.txt" in paths, f"{body}")
+        st, body, parsed, is_err = call_tool(url, token, "zft_search", {"path": "", "maxResults": 2})
+        check("zft_search maxResults", st == 200 and not is_err and parsed
+              and len(parsed.get("entries", [])) == 2 and parsed.get("truncated") is True, f"{body}")
 
         st, body, parsed, is_err = call_tool(url, token, "zft_mkdir", {"path": "mcp_dir"})
         check("zft_mkdir", st == 200 and not is_err and parsed and parsed.get("created") is True, f"{body}")
@@ -299,6 +345,15 @@ def main() -> int:
         st, body, parsed, is_err = call_tool(ro_url, None, "zft_download",
                                               {"remotePath": "docs/readme.txt", "localPath": "ro.txt"})
         check("readonly blocks zft_download", st == 200 and is_err and "read-only" in str(body), f"{body}")
+        st, body, parsed, is_err = call_tool(ro_url, None, "zft_read_text", {"path": "docs/readme.txt"})
+        check("readonly allows zft_read_text", st == 200 and not is_err and parsed
+              and "zFileTunnel MCP smoke readme" in parsed.get("text", ""), f"{body}")
+        st, body, parsed, is_err = call_tool(ro_url, None, "zft_write_text",
+                                              {"path": "docs/nope.txt", "content": "x"})
+        check("readonly blocks zft_write_text", st == 200 and is_err and "read-only" in str(body), f"{body}")
+        st, body, parsed, is_err = call_tool(ro_url, None, "zft_upload_tree",
+                                              {"localPath": "tree_src", "remotePath": "ro_tree"})
+        check("readonly blocks zft_upload_tree", st == 200 and is_err and "read-only" in str(body), f"{body}")
 
         # ---- stdio transport ----
         stdio_log_path = work / "mcp_stdio.log"
@@ -339,7 +394,7 @@ def main() -> int:
         send({"jsonrpc": "2.0", "id": "s2", "method": "tools/list"})
         r = recv()
         check("stdio notifications produce no reply; tools/list", isinstance(r, dict) and r.get("id") == "s2"
-              and len(r.get("result", {}).get("tools", [])) == 9, str(r))
+              and len(r.get("result", {}).get("tools", [])) == 14, str(r))
         send({"jsonrpc": "2.0", "id": "s3", "method": "tools/call",
               "params": {"name": "zft_list", "arguments": {"path": "docs"}}})
         r = recv()

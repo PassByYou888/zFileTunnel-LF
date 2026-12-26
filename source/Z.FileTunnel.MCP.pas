@@ -37,7 +37,8 @@ SOFTWARE.
 //              GET /health
 //
 // Tools: zft_ping, zft_list, zft_stat, zft_hash, zft_mkdir, zft_rename,
-//        zft_remove, zft_upload, zft_download.
+//        zft_remove, zft_upload, zft_download, zft_upload_tree,
+//        zft_download_tree, zft_read_text, zft_write_text, zft_search.
 
 {$mode delphi}{$H+}
 {$codepage utf8}
@@ -50,7 +51,7 @@ uses
 
 const
   C_ZFT_MCP_PROTOCOL_DEFAULT = '2025-06-18';
-  C_ZFT_MCP_VERSION = '3.0.0';
+  C_ZFT_MCP_VERSION = '4.0.0';
   C_ZFT_MCP_SERVER_DEFAULT = 'zfiletunnel-mcp';
   C_ZFT_MCP_HTTP_PATH = '/mcp';
   C_ZFT_MCP_HTTP_DEFAULT = '127.0.0.1:19899';
@@ -69,6 +70,7 @@ type
       ARequired: TJSONArray): TJSONObject;
     function StrProp(const AName, ADesc: string): TJSONObject;
     function BoolProp(const AName, ADesc: string; ADefault: Boolean): TJSONObject;
+    function MakeIntProp(const AName, ADesc: string; ADefault: Integer): TJSONObject;
     function ResolveLocalPath(const AInput: string; out AFull, AErr: string): Boolean;
     function CanWrite(out AErr: string): Boolean;
     function ToolPing(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
@@ -80,6 +82,17 @@ type
     function ToolRemove(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
     function ToolUpload(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
     function ToolDownload(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function ToolUploadTree(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function ToolDownloadTree(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function ToolReadText(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function ToolWriteText(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function ToolSearch(const AArgs: TJSONObject; out AText: UTF8String; out AIsError: Boolean): Boolean;
+    function UploadTreeRec(const ALocalDir, ARemoteDir: string;
+      AOverwrite, AResume: Boolean; out ACount, ABytes: Int64;
+      out AErr: string): Boolean;
+    function DownloadTreeRec(const ARemoteDir, ALocalDir: string;
+      AOverwrite, AResume: Boolean; out ACount, ABytes: Int64;
+      out AErr: string): Boolean;
   public
     constructor Create(AClient: TFTClient; const AServerName, ALocalRoot: string;
       AReadOnly: Boolean);
@@ -218,6 +231,46 @@ begin
     Result := D.AsBoolean;
 end;
 
+function JsonGetInt(Obj: TJSONObject; const Key: string; Def: Integer): Integer;
+var
+  D: TJSONData;
+begin
+  Result := Def;
+  if Obj = nil then Exit;
+  D := Obj.Find(Key);
+  if (D <> nil) and ((D.JSONType = jtNumber) or (D.JSONType = jtString)) then
+  begin
+    try
+      Result := D.AsInteger;
+    except
+      Result := Def;
+    end;
+  end;
+end;
+
+function AsciiLower(const S: string): string;
+var
+  I: Integer;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if Result[I] in ['A'..'Z'] then
+      Result[I] := Chr(Ord(Result[I]) + 32);
+end;
+
+function NormalizeRemote(const P: string): string;
+var
+  Tmp: string;
+begin
+  Tmp := Trim(P);
+  Tmp := StringReplace(Tmp, '\', '/', [rfReplaceAll]);
+  while (Length(Tmp) > 0) and (Tmp[1] = '/') do Delete(Tmp, 1, 1);
+  while (Length(Tmp) > 1) and (Tmp[Length(Tmp)] = '/') do
+    Delete(Tmp, Length(Tmp), 1);
+  if Tmp = '.' then Tmp := '';
+  Result := Tmp;
+end;
+
 function RpcError(const AIdJson: UTF8String; ACode: Integer; const AMsg: UTF8String): UTF8String;
 begin
   Result := '{"jsonrpc":"2.0","id":' + AIdJson + ',"error":{"code":' +
@@ -342,6 +395,14 @@ begin
   Result.Add('default', ADefault);
 end;
 
+function TFTMCPCore.MakeIntProp(const AName, ADesc: string; ADefault: Integer): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('type', 'integer');
+  Result.Add('description', ADesc);
+  Result.Add('default', ADefault);
+end;
+
 function TFTMCPCore.MakeTool(const AName, ADesc: string; AProps: TJSONObject;
   ARequired: TJSONArray): TJSONObject;
 var
@@ -439,6 +500,47 @@ begin
   Result.Add(MakeTool('zft_download',
     'Download a remote file from the server to the local machine through the encrypted tunnel.',
     P, ReqList(['remotePath'])));
+
+  P := NewProps;
+  P.Add('localPath', StrProp('localPath', 'Local source directory; relative paths resolve inside the MCP localRoot sandbox.'));
+  P.Add('remotePath', StrProp('remotePath', 'Remote destination directory relative to the server root.'));
+  P.Add('overwrite', BoolProp('overwrite', 'Replace existing remote files when true.', True));
+  P.Add('resume', BoolProp('resume', 'Resume interrupted uploads when true.', True));
+  Result.Add(MakeTool('zft_upload_tree',
+    'Recursively upload a local directory to the remote server, creating directories as needed.',
+    P, ReqList(['localPath', 'remotePath'])));
+
+  P := NewProps;
+  P.Add('remotePath', StrProp('remotePath', 'Remote source directory relative to the server root.'));
+  P.Add('localPath', StrProp('localPath', 'Local destination directory; relative paths resolve inside localRoot. Defaults to the remote directory name in localRoot.'));
+  P.Add('overwrite', BoolProp('overwrite', 'Replace existing local files when true.', True));
+  P.Add('resume', BoolProp('resume', 'Resume interrupted downloads when true.', True));
+  Result.Add(MakeTool('zft_download_tree',
+    'Recursively download a remote directory tree to the local machine.',
+    P, ReqList(['remotePath'])));
+
+  P := NewProps;
+  P.Add('path', StrProp('path', 'Remote text file path.'));
+  P.Add('maxBytes', MakeIntProp('maxBytes', 'Maximum number of bytes to read (default 65536, max 1048576).', 65536));
+  Result.Add(MakeTool('zft_read_text',
+    'Read a UTF-8 text file from the remote server, truncated to maxBytes when larger.',
+    P, ReqList(['path'])));
+
+  P := NewProps;
+  P.Add('path', StrProp('path', 'Remote destination text file path.'));
+  P.Add('content', StrProp('content', 'UTF-8 text content to write.'));
+  P.Add('overwrite', BoolProp('overwrite', 'Replace an existing remote file when true.', True));
+  Result.Add(MakeTool('zft_write_text',
+    'Write UTF-8 text to a remote file through the encrypted tunnel.',
+    P, ReqList(['path', 'content'])));
+
+  P := NewProps;
+  P.Add('path', StrProp('path', 'Remote directory to search recursively; empty means the server root.'));
+  P.Add('pattern', StrProp('pattern', 'Case-insensitive name substring to match; empty matches every entry.'));
+  P.Add('maxResults', MakeIntProp('maxResults', 'Maximum number of matches to return (default 200, max 1000).', 200));
+  Result.Add(MakeTool('zft_search',
+    'Recursively search remote file and directory names under a remote path.',
+    P, ReqList(['path'])));
 end;
 
 function TFTMCPCore.CanWrite(out AErr: string): Boolean;
@@ -831,6 +933,454 @@ begin
   end;
 end;
 
+function TFTMCPCore.UploadTreeRec(const ALocalDir, ARemoteDir: string;
+  AOverwrite, AResume: Boolean; out ACount, ABytes: Int64;
+  out AErr: string): Boolean;
+var
+  SR: TSearchRec;
+  Code: Integer;
+  ChildLocal, ChildRemote, Err, TmpErr: string;
+  IsDir: Boolean;
+  Size, MTime: Int64;
+begin
+  Result := False;
+  AErr := '';
+  if not ForceDirectories(ARemoteDir) then
+  begin
+    AErr := 'cannot create local directory: ' + ARemoteDir;
+    Exit;
+  end;
+  if not ForceDirectories(IncludeTrailingPathDelimiter(ARemoteDir)) then
+  begin
+    AErr := 'cannot ensure local directory: ' + ARemoteDir;
+    Exit;
+  end;
+  Code := SysUtils.FindFirst(IncludeTrailingPathDelimiter(ARemoteDir) + '*', faAnyFile, SR);
+  if Code <> 0 then
+  begin
+    AErr := 'cannot enumerate local directory: ' + ARemoteDir;
+    Exit;
+  end;
+  try
+    repeat
+      if (SR.Name = '.') or (SR.Name = '..') then Continue;
+      ChildLocal := IncludeTrailingPathDelimiter(ARemoteDir) + SR.Name;
+      if ALocalDir = '' then ChildRemote := SR.Name
+      else ChildRemote := ALocalDir + '/' + SR.Name;
+      if (SR.Attr and faDirectory) <> 0 then
+      begin
+        TmpErr := '';
+        if (not FClient.Stat(ChildRemote, IsDir, Size, MTime, TmpErr)) or (not IsDir) then
+        begin
+          Err := '';
+          if not FClient.Mkdir(ChildRemote, Err) then
+          begin
+            AErr := 'mkdir ' + ChildRemote + ' failed: ' + Err;
+            Exit;
+          end;
+        end;
+        if not UploadTreeRec(ChildRemote, ChildLocal, AOverwrite, AResume,
+          ACount, ABytes, TmpErr) then
+        begin
+          AErr := TmpErr;
+          Exit;
+        end;
+      end
+      else
+      begin
+        Err := '';
+        if not FClient.UploadFile(ChildLocal, ChildRemote, AOverwrite, AResume, nil, Err) then
+        begin
+          AErr := 'upload ' + ChildRemote + ' failed: ' + Err;
+          Exit;
+        end;
+        Inc(ACount);
+        Inc(ABytes, SR.Size);
+      end;
+    until SysUtils.FindNext(SR) <> 0;
+  finally
+    SysUtils.FindClose(SR);
+  end;
+  Result := True;
+end;
+
+function TFTMCPCore.DownloadTreeRec(const ARemoteDir, ALocalDir: string;
+  AOverwrite, AResume: Boolean; out ACount, ABytes: Int64;
+  out AErr: string): Boolean;
+var
+  Entries: TFTEntries;
+  I: Integer;
+  ChildRemote, ChildLocal, Err: string;
+begin
+  Result := False;
+  AErr := '';
+  if not ForceDirectories(ALocalDir) then
+  begin
+    AErr := 'cannot create local directory: ' + ALocalDir;
+    Exit;
+  end;
+  if not FClient.List(ARemoteDir, Entries, Err) then
+  begin
+    AErr := 'list ' + ARemoteDir + ' failed: ' + Err;
+    Exit;
+  end;
+  for I := 0 to High(Entries) do
+  begin
+    if (Entries[I].Name = '.') or (Entries[I].Name = '..') then Continue;
+    if ARemoteDir = '' then ChildRemote := Entries[I].Name
+    else ChildRemote := ARemoteDir + '/' + Entries[I].Name;
+    ChildLocal := IncludeTrailingPathDelimiter(ALocalDir) + Entries[I].Name;
+    if Entries[I].IsDir then
+    begin
+      if not DownloadTreeRec(ChildRemote, ChildLocal, AOverwrite, AResume,
+        ACount, ABytes, Err) then
+      begin
+        AErr := Err;
+        Exit;
+      end;
+    end
+    else
+    begin
+      Err := '';
+      if not FClient.DownloadFile(ChildRemote, ChildLocal, AOverwrite, AResume, nil, Err) then
+      begin
+        AErr := 'download ' + ChildRemote + ' failed: ' + Err;
+        Exit;
+      end;
+      Inc(ACount);
+      Inc(ABytes, Entries[I].Size);
+    end;
+  end;
+  Result := True;
+end;
+
+function TFTMCPCore.ToolUploadTree(const AArgs: TJSONObject; out AText: UTF8String;
+  out AIsError: Boolean): Boolean;
+var
+  LocalIn, LocalFull, RemotePath, Err: string;
+  Overwrite, Resume: Boolean;
+  Files, Bytes: Int64;
+  Obj: TJSONObject;
+begin
+  Result := True;
+  AIsError := False;
+  AText := '';
+  if not CanWrite(Err) then
+  begin
+    AText := 'Error: ' + Err; AIsError := True; Exit;
+  end;
+  LocalIn := Trim(JsonGetStr(AArgs, 'localPath', ''));
+  RemotePath := NormalizeRemote(JsonGetStr(AArgs, 'remotePath', ''));
+  if RemotePath = '' then
+  begin
+    AText := 'Error: remotePath is required'; AIsError := True; Exit;
+  end;
+  if not ResolveLocalPath(LocalIn, LocalFull, Err) then
+  begin
+    AText := 'Error: ' + Err; AIsError := True; Exit;
+  end;
+  if not DirectoryExists(LocalFull) then
+  begin
+    AText := 'Error: localPath is not a directory: ' + LocalIn; AIsError := True; Exit;
+  end;
+  Overwrite := JsonGetBool(AArgs, 'overwrite', True);
+  Resume := JsonGetBool(AArgs, 'resume', True);
+  Files := 0;
+  Bytes := 0;
+  if not UploadTreeRec(RemotePath, LocalFull, Overwrite, Resume, Files, Bytes, Err) then
+  begin
+    AText := 'Error: upload_tree failed: ' + Err; AIsError := True; Exit;
+  end;
+  Obj := TJSONObject.Create;
+  try
+    Obj.Add('ok', True);
+    Obj.Add('localPath', LocalFull);
+    Obj.Add('remotePath', RemotePath);
+    Obj.Add('files', Files);
+    Obj.Add('bytes', Bytes);
+    AText := Obj.AsJSON;
+  finally
+    Obj.Free;
+  end;
+end;
+
+function TFTMCPCore.ToolDownloadTree(const AArgs: TJSONObject; out AText: UTF8String;
+  out AIsError: Boolean): Boolean;
+var
+  RemotePath, LocalIn, LocalFull, Err: string;
+  Overwrite, Resume: Boolean;
+  Files, Bytes: Int64;
+  IsDir: Boolean;
+  Size, MTime: Int64;
+  Obj: TJSONObject;
+begin
+  Result := True;
+  AIsError := False;
+  AText := '';
+  if not CanWrite(Err) then
+  begin
+    AText := 'Error: ' + Err; AIsError := True; Exit;
+  end;
+  RemotePath := NormalizeRemote(JsonGetStr(AArgs, 'remotePath', ''));
+  if RemotePath = '' then
+  begin
+    AText := 'Error: remotePath is required'; AIsError := True; Exit;
+  end;
+  Err := '';
+  if not FClient.Stat(RemotePath, IsDir, Size, MTime, Err) then
+  begin
+    AText := 'Error: stat failed: ' + Err; AIsError := True; Exit;
+  end;
+  if not IsDir then
+  begin
+    AText := 'Error: remotePath is not a directory: ' + RemotePath; AIsError := True; Exit;
+  end;
+  LocalIn := Trim(JsonGetStr(AArgs, 'localPath', ''));
+  if LocalIn = '' then
+    LocalIn := ExtractFileName(StringReplace(RemotePath, '\\', '/', [rfReplaceAll]));
+  if not ResolveLocalPath(LocalIn, LocalFull, Err) then
+  begin
+    AText := 'Error: ' + Err; AIsError := True; Exit;
+  end;
+  Overwrite := JsonGetBool(AArgs, 'overwrite', True);
+  Resume := JsonGetBool(AArgs, 'resume', True);
+  Files := 0;
+  Bytes := 0;
+  if not DownloadTreeRec(RemotePath, LocalFull, Overwrite, Resume, Files, Bytes, Err) then
+  begin
+    AText := 'Error: download_tree failed: ' + Err; AIsError := True; Exit;
+  end;
+  Obj := TJSONObject.Create;
+  try
+    Obj.Add('ok', True);
+    Obj.Add('remotePath', RemotePath);
+    Obj.Add('localPath', LocalFull);
+    Obj.Add('files', Files);
+    Obj.Add('bytes', Bytes);
+    AText := Obj.AsJSON;
+  finally
+    Obj.Free;
+  end;
+end;
+
+function TFTMCPCore.ToolReadText(const AArgs: TJSONObject; out AText: UTF8String;
+  out AIsError: Boolean): Boolean;
+var
+  Path, TempPath, Err: string;
+  MaxBytes, ReadN, TotalSize: Integer;
+  F: TFileStream;
+  Buf: RawByteString;
+  Text: UTF8String;
+  Obj: TJSONObject;
+begin
+  Result := True;
+  AIsError := False;
+  AText := '';
+  if (FClient = nil) or (not FClient.Authenticated) then
+  begin
+    AText := 'Error: client is not connected'; AIsError := True; Exit;
+  end;
+  Path := NormalizeRemote(JsonGetStr(AArgs, 'path', ''));
+  if Path = '' then
+  begin
+    AText := 'Error: path is required'; AIsError := True; Exit;
+  end;
+  MaxBytes := JsonGetInt(AArgs, 'maxBytes', 65536);
+  if MaxBytes < 1 then MaxBytes := 1;
+  if MaxBytes > 1048576 then MaxBytes := 1048576;
+  ForceDirectories(FLocalRoot);
+  TempPath := IncludeTrailingPathDelimiter(FLocalRoot) + '.zft_mcp_read_' +
+    IntToStr(GetTickCount64) + '.tmp';
+  Err := '';
+  if not FClient.DownloadFile(Path, TempPath, True, True, nil, Err) then
+  begin
+    DeleteFile(TempPath);
+    AText := 'Error: download failed: ' + Err; AIsError := True; Exit;
+  end;
+  try
+    TotalSize := 0;
+    ReadN := 0;
+    try
+      F := TFileStream.Create(TempPath, fmOpenRead or fmShareDenyNone);
+      try
+        TotalSize := F.Size;
+        ReadN := MaxBytes;
+        if ReadN > TotalSize then ReadN := TotalSize;
+        SetLength(Buf, ReadN);
+        if ReadN > 0 then F.ReadBuffer(Buf[1], ReadN);
+      finally
+        F.Free;
+      end;
+    except
+      on E: Exception do
+      begin
+        AText := 'Error: cannot read downloaded temp file: ' + E.Message;
+        AIsError := True;
+        Exit;
+      end;
+    end;
+    SetString(Text, PAnsiChar(Buf), ReadN);
+    Obj := TJSONObject.Create;
+    try
+      Obj.Add('ok', True);
+      Obj.Add('path', Path);
+      Obj.Add('size', TotalSize);
+      Obj.Add('bytesRead', ReadN);
+      Obj.Add('truncated', ReadN < TotalSize);
+      Obj.Add('encoding', 'utf-8');
+      Obj.Add('text', string(Text));
+      AText := Obj.AsJSON;
+    finally
+      Obj.Free;
+    end;
+  finally
+    DeleteFile(TempPath);
+  end;
+end;
+
+function TFTMCPCore.ToolWriteText(const AArgs: TJSONObject; out AText: UTF8String;
+  out AIsError: Boolean): Boolean;
+var
+  Path, Err, TempPath: string;
+  Content: string;
+  Overwrite: Boolean;
+  Bytes: RawByteString;
+  F: TFileStream;
+  Obj: TJSONObject;
+begin
+  Result := True;
+  AIsError := False;
+  AText := '';
+  if not CanWrite(Err) then
+  begin
+    AText := 'Error: ' + Err; AIsError := True; Exit;
+  end;
+  Path := NormalizeRemote(JsonGetStr(AArgs, 'path', ''));
+  if Path = '' then
+  begin
+    AText := 'Error: path is required'; AIsError := True; Exit;
+  end;
+  if AArgs = nil then Content := '' else Content := JsonGetStr(AArgs, 'content', '');
+  Overwrite := JsonGetBool(AArgs, 'overwrite', True);
+  ForceDirectories(FLocalRoot);
+  TempPath := IncludeTrailingPathDelimiter(FLocalRoot) + '.zft_mcp_write_' +
+    IntToStr(GetTickCount64) + '.tmp';
+  Bytes := RawByteString(Content);
+  try
+    try
+      F := TFileStream.Create(TempPath, fmCreate);
+      try
+        if Length(Bytes) > 0 then F.WriteBuffer(Bytes[1], Length(Bytes));
+      finally
+        F.Free;
+      end;
+      Err := '';
+      if not FClient.UploadFile(TempPath, Path, Overwrite, False, nil, Err) then
+      begin
+        AText := 'Error: upload failed: ' + Err; AIsError := True; Exit;
+      end;
+    except
+      on E: Exception do
+      begin
+        AText := 'Error: write_text failed: ' + E.Message; AIsError := True; Exit;
+      end;
+    end;
+  finally
+    DeleteFile(TempPath);
+  end;
+  Obj := TJSONObject.Create;
+  try
+    Obj.Add('ok', True);
+    Obj.Add('path', Path);
+    Obj.Add('bytes', Length(Bytes));
+    Obj.Add('overwrite', Overwrite);
+    AText := Obj.AsJSON;
+  finally
+    Obj.Free;
+  end;
+end;
+
+function TFTMCPCore.ToolSearch(const AArgs: TJSONObject; out AText: UTF8String;
+  out AIsError: Boolean): Boolean;
+var
+  RootPath, Pattern, ListErr: string;
+  MaxResults, VisitedDirs: Integer;
+  Obj: TJSONObject;
+  Arr: TJSONArray;
+
+  procedure Walk(const ADir: string; ADepth: Integer);
+  var
+    Entries: TFTEntries;
+    Err, FullPath, NameUtf8: string;
+    I: Integer;
+    Matched: Boolean;
+    E: TJSONObject;
+  begin
+    if (Arr.Count >= MaxResults) or (VisitedDirs >= 2000) or (ADepth > 16) then Exit;
+    if ListErr <> '' then Exit;
+    Inc(VisitedDirs);
+    Err := '';
+    if not FClient.List(ADir, Entries, Err) then
+    begin
+      ListErr := 'list ' + ADir + ' failed: ' + Err;
+      Exit;
+    end;
+    for I := 0 to High(Entries) do
+    begin
+      if Arr.Count >= MaxResults then Exit;
+      if (Entries[I].Name = '.') or (Entries[I].Name = '..') then Continue;
+      if ADir = '' then FullPath := Entries[I].Name
+      else FullPath := ADir + '/' + Entries[I].Name;
+      NameUtf8 := UTF8Encode(Entries[I].Name);
+      if Pattern = '' then Matched := True
+      else Matched := Pos(Pattern, AsciiLower(NameUtf8)) > 0;
+      if Matched then
+      begin
+        E := TJSONObject.Create;
+        E.Add('path', FullPath);
+        E.Add('name', Entries[I].Name);
+        E.Add('isDir', Entries[I].IsDir);
+        E.Add('size', Entries[I].Size);
+        E.Add('mtime', Entries[I].MTimeUnix);
+        Arr.Add(E);
+      end;
+      if Entries[I].IsDir then
+        Walk(FullPath, ADepth + 1);
+    end;
+  end;
+
+begin
+  Result := True;
+  AIsError := False;
+  AText := '';
+  RootPath := NormalizeRemote(JsonGetStr(AArgs, 'path', ''));
+  Pattern := AsciiLower(Trim(JsonGetStr(AArgs, 'pattern', '')));
+  MaxResults := JsonGetInt(AArgs, 'maxResults', 200);
+  if MaxResults < 1 then MaxResults := 1;
+  if MaxResults > 1000 then MaxResults := 1000;
+  Obj := TJSONObject.Create;
+  try
+    Arr := TJSONArray.Create;
+    ListErr := '';
+    VisitedDirs := 0;
+    Obj.Add('ok', True);
+    Obj.Add('path', RootPath);
+    Obj.Add('pattern', Pattern);
+    Obj.Add('entries', Arr);
+    Walk(RootPath, 0);
+    if ListErr <> '' then
+    begin
+      Obj.Add('ok', False);
+      Obj.Add('error', ListErr);
+    end;
+    Obj.Add('truncated', Arr.Count >= MaxResults);
+    Obj.Add('visitedDirs', VisitedDirs);
+    AText := Obj.AsJSON;
+  finally
+    Obj.Free;
+  end;
+end;
+
 function TFTMCPCore.ExecuteTool(const AName: string; AArgs: TJSONObject;
   out AText: UTF8String; out AIsError: Boolean): Boolean;
 begin
@@ -846,6 +1396,11 @@ begin
   else if AName = 'zft_remove' then Result := ToolRemove(AArgs, AText, AIsError)
   else if AName = 'zft_upload' then Result := ToolUpload(AArgs, AText, AIsError)
   else if AName = 'zft_download' then Result := ToolDownload(AArgs, AText, AIsError)
+  else if AName = 'zft_upload_tree' then Result := ToolUploadTree(AArgs, AText, AIsError)
+  else if AName = 'zft_download_tree' then Result := ToolDownloadTree(AArgs, AText, AIsError)
+  else if AName = 'zft_read_text' then Result := ToolReadText(AArgs, AText, AIsError)
+  else if AName = 'zft_write_text' then Result := ToolWriteText(AArgs, AText, AIsError)
+  else if AName = 'zft_search' then Result := ToolSearch(AArgs, AText, AIsError)
   else
   begin
     AText := 'unknown tool: ' + AName;
@@ -1206,6 +1761,8 @@ var
   Resp: UTF8String;
   P: Integer;
   Obj: TJSONObject;
+  Defs: TJSONArray;
+  ToolsCount: Integer;
 begin
   try
     Inc(FRequestCount);
@@ -1227,7 +1784,13 @@ begin
         Obj.Add('transport', 'http');
         Obj.Add('path', FPath);
         Obj.Add('authRequired', FToken <> '');
-        Obj.Add('tools', 9);
+        Defs := FCore.ToolDefinitions;
+        try
+          ToolsCount := Defs.Count;
+        finally
+          Defs.Free;
+        end;
+        Obj.Add('tools', ToolsCount);
         Obj.Add('calls', FCore.ToolCallCount);
         AResponse.Code := 200;
         AResponse.ContentType := 'application/json; charset=utf-8';
