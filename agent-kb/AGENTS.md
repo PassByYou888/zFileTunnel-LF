@@ -23,8 +23,8 @@ zFileTunnel-LF MCP 工具时都必须遵守以下规则。
 ```text
 1) zft_ping
 2) zft_list(path="")
-3) zft_upload_tree(localPath="release", remotePath="releases/v4.0.0")
-4) zft_hash(path="releases/v4.0.0/app.bin")
+3) zft_upload_tree(localPath="release", remotePath="releases/v5.0.0")
+4) zft_hash(path="releases/v5.0.0/app.bin")
 ```
 
 工具参数与返回结构见 `TOOLS.md`。

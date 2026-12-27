@@ -224,7 +224,7 @@ def main() -> int:
         health = wait_http(f"http://127.0.0.1:{mcp_port}/health", timeout=20)
         if not check("zft_mcp HTTP listening", isinstance(health, dict) and health.get("ok") is True, str(health)):
             return 1
-        check("zft_mcp health reports 14 tools", health.get("tools") == 14 and health.get("version") == "4.0.0", str(health))
+        check("zft_mcp health reports 14 tools", health.get("tools") == 14 and health.get("version") == "5.0.0", str(health))
 
         python_exe = sys.executable
         hub = subprocess.Popen([

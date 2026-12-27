@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "product": "zFileTunnel-LF",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "license": "MIT",
   "runtimeDependencies": {
     "windows-x64": {
