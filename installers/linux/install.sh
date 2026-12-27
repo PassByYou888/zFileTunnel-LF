@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="4.0.0"
+VERSION="5.0.0"
 PRODUCT="zFileTunnel-LF"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="${ZFT_INSTALL_DIR:-$HOME/.local/opt/$PRODUCT}"
@@ -39,7 +39,7 @@ done
 
 missing=""
 for lib in libgtk-x11-2.0.so.0 libgdk-x11-2.0.so.0 libglib-2.0.so.0 libgdk_pixbuf-2.0.so.0 libpango-1.0.so.0 libX11.so.6; do
-  if ! ldconfig -p 2>/dev/null | grep -q "$lib"; then
+  if ! ldconfig -p 2>/dev/null | grep -F "$lib" >/dev/null 2>&1; then
     missing="$missing $lib"
   fi
 done
