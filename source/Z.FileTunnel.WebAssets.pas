@@ -498,9 +498,9 @@ const
     #13#10 +
     '        <linearGradient id="g-tunnel" x1="0" y1="0" x2="1" y2="1">' +
     #13#10 +
-    '          <stop offset="0" stop-color="#2dd4bf"/>' +
+    '          <stop offset="0" stop-color="#818CF8"/>' +
     #13#10 +
-    '          <stop offset="1" stop-color="#0f766e"/>' +
+    '          <stop offset="1" stop-color="#4338CA"/>' +
     #13#10 +
     '        </linearGradient>' +
     #13#10 +
@@ -508,9 +508,9 @@ const
     #13#10 +
     '      <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#g-tunnel)"/>' +
     #13#10 +
-    '      <path d="M13 17h14a7 7 0 0 1 0 14h-4l-3.5 5V31H13a6 6 0 0 1 0-12h1" fill="none" stroke="#f0fdfa" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '      <path d="M13 17h14a7 7 0 0 1 0 14h-4l-3.5 5V31H13a6 6 0 0 1 0-12h1" fill="none" stroke="#EEF2FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
     #13#10 +
-    '      <circle cx="33.5" cy="17" r="2.6" fill="#f0fdfa"/>' +
+    '      <circle cx="33.5" cy="17" r="2.6" fill="#EEF2FF"/>' +
     #13#10 +
     '    </symbol>' +
     #13#10 +
@@ -529,47 +529,47 @@ const
     #13#10 +
     '  color-scheme: light;' +
     #13#10 +
-    '  --bg: #f2f6f5;' +
+    '  --bg: #F3F5FB;' +
     #13#10 +
-    '  --bg-2: #e9f2ef;' +
+    '  --bg-2: #E9EEF8;' +
     #13#10 +
-    '  --surface: #ffffff;' +
+    '  --surface: #FFFFFF;' +
     #13#10 +
-    '  --surface-2: #f7faf9;' +
+    '  --surface-2: #F1F4FA;' +
     #13#10 +
-    '  --surface-3: #eef5f3;' +
+    '  --surface-3: #E4EAF5;' +
     #13#10 +
-    '  --border: #dfeae6;' +
+    '  --border: #DCE3EF;' +
     #13#10 +
-    '  --border-strong: #c9dcd6;' +
+    '  --border-strong: #B4C0D0;' +
     #13#10 +
-    '  --text: #0d2620;' +
+    '  --text: #0F172A;' +
     #13#10 +
-    '  --muted: #5d746e;' +
+    '  --muted: #5C6B82;' +
     #13#10 +
-    '  --faint: #8aa09a;' +
+    '  --faint: #7C8DA5;' +
     #13#10 +
-    '  --accent: #0d9488;' +
+    '  --accent: #4338CA;' +
     #13#10 +
-    '  --accent-strong: #0f766e;' +
+    '  --accent-strong: #3730A3;' +
     #13#10 +
-    '  --accent-soft: #e3f6f2;' +
+    '  --accent-soft: #EEF2FF;' +
     #13#10 +
-    '  --accent-glow: rgba(13, 148, 136, .18);' +
+    '  --accent-glow: rgba(67, 56, 202, .18);' +
     #13#10 +
-    '  --danger: #d33a3a;' +
+    '  --danger: #BE123C;' +
     #13#10 +
-    '  --danger-soft: #fdecec;' +
+    '  --danger-soft: #FFE4E9;' +
     #13#10 +
-    '  --success: #0f9d6b;' +
+    '  --success: #15803D;' +
     #13#10 +
-    '  --warn: #b7791f;' +
+    '  --warn: #B45309;' +
     #13#10 +
-    '  --shadow-sm: 0 2px 8px rgba(13, 38, 32, .05);' +
+    '  --shadow-sm: 0 2px 8px rgba(15, 23, 42, .05);' +
     #13#10 +
-    '  --shadow-md: 0 14px 34px rgba(13, 38, 32, .08);' +
+    '  --shadow-md: 0 14px 34px rgba(15, 23, 42, .08);' +
     #13#10 +
-    '  --shadow-lg: 0 28px 70px rgba(13, 38, 32, .16);' +
+    '  --shadow-lg: 0 28px 70px rgba(15, 23, 42, .16);' +
     #13#10 +
     '  --radius: 16px;' +
     #13#10 +
@@ -586,41 +586,41 @@ const
     #13#10 +
     '  color-scheme: dark;' +
     #13#10 +
-    '  --bg: #08110f;' +
+    '  --bg: #0B1120;' +
     #13#10 +
-    '  --bg-2: #0c1815;' +
+    '  --bg-2: #0E172A;' +
     #13#10 +
-    '  --surface: #0f1c19;' +
+    '  --surface: #111A2E;' +
     #13#10 +
-    '  --surface-2: #12221e;' +
+    '  --surface-2: #17233C;' +
     #13#10 +
-    '  --surface-3: #182b26;' +
+    '  --surface-3: #1F2D48;' +
     #13#10 +
-    '  --border: #1e342e;' +
+    '  --border: #2A3A55;' +
     #13#10 +
-    '  --border-strong: #2b4840;' +
+    '  --border-strong: #475569;' +
     #13#10 +
-    '  --text: #e6f4f0;' +
+    '  --text: #E6EEF9;' +
     #13#10 +
-    '  --muted: #91aaa3;' +
+    '  --muted: #94A3B8;' +
     #13#10 +
-    '  --faint: #64817a;' +
+    '  --faint: #64748B;' +
     #13#10 +
-    '  --accent: #2dd4bf;' +
+    '  --accent: #818CF8;' +
     #13#10 +
-    '  --accent-strong: #14b8a6;' +
+    '  --accent-strong: #A5B4FC;' +
     #13#10 +
-    '  --accent-soft: rgba(45, 212, 191, .12);' +
+    '  --accent-soft: rgba(129, 140, 248, .12);' +
     #13#10 +
-    '  --accent-glow: rgba(45, 212, 191, .18);' +
+    '  --accent-glow: rgba(129, 140, 248, .18);' +
     #13#10 +
-    '  --danger: #f87171;' +
+    '  --danger: #FB7185;' +
     #13#10 +
-    '  --danger-soft: rgba(248, 113, 113, .12);' +
+    '  --danger-soft: rgba(251, 113, 133, .12);' +
     #13#10 +
-    '  --success: #34d399;' +
+    '  --success: #34D399;' +
     #13#10 +
-    '  --warn: #fbbf24;' +
+    '  --warn: #FBBF24;' +
     #13#10 +
     '  --shadow-sm: 0 2px 10px rgba(0, 0, 0, .25);' +
     #13#10 +
@@ -1417,7 +1417,7 @@ const
     #13#10 +
     '.user-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 650; }' +
     #13#10 +
-    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #f0fdfa; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
+    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #EEF2FF; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
     #13#10 +
     'html[data-theme="dark"] .avatar { color: #04221d; }' +
     #13#10 +
@@ -4583,9 +4583,9 @@ const
     #13#10 +
     '    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
     #13#10 +
-    '      <stop offset="0" stop-color="#2dd4bf"/>' +
+    '      <stop offset="0" stop-color="#818CF8"/>' +
     #13#10 +
-    '      <stop offset="1" stop-color="#0f766e"/>' +
+    '      <stop offset="1" stop-color="#4338CA"/>' +
     #13#10 +
     '    </linearGradient>' +
     #13#10 +
@@ -4593,9 +4593,9 @@ const
     #13#10 +
     '  <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#g)"/>' +
     #13#10 +
-    '  <path d="M13 17h14a7 7 0 0 1 0 14h-4l-3.5 5V31H13a6 6 0 0 1 0-12h1" fill="none" stroke="#f0fdfa" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '  <path d="M13 17h14a7 7 0 0 1 0 14h-4l-3.5 5V31H13a6 6 0 0 1 0-12h1" fill="none" stroke="#EEF2FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
     #13#10 +
-    '  <circle cx="33.5" cy="17" r="2.6" fill="#f0fdfa"/>' +
+    '  <circle cx="33.5" cy="17" r="2.6" fill="#EEF2FF"/>' +
     #13#10 +
     '</svg>';
 
