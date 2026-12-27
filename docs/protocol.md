@@ -1,6 +1,6 @@
 # 协议说明（zFileTunnel-LF wire protocol v1 与 Web v1）
 
-本文描述 LingoFuse 应用层协议、载荷密封规则、内置 Web 控制台 HTTP 接口，以及 4.0.0 的 MCP（stdio / Streamable HTTP）接口。
+本文描述 LingoFuse 应用层协议、载荷密封规则、内置 Web 控制台 HTTP 接口，以及 5.0.0 的 MCP（stdio / Streamable HTTP）接口。
 
 LingoFuse 通道的底层 TCP 连接、应用注册与调用分发由 `dep/lingofuse` 完成；Web 通道由 FPC `fphttpserver` 承载。
 
@@ -116,7 +116,7 @@ Web 控制台默认监听 `0.0.0.0:9898`，与 LingoFuse 服务共用同一 `TFi
 
 ### 9.2 认证与会话
 
-1. `GET /api/meta`（公开）：返回 `label`、`app`（默认 `zFileTunnel`）、`version`（`4.0.0`）、`protocol`（`1`）、`readonly`、`chunkSize`。
+1. `GET /api/meta`（公开）：返回 `label`、`app`（默认 `zFileTunnel`）、`version`（`5.0.0`）、`protocol`（`1`）、`readonly`、`chunkSize`。
 2. `GET /api/auth/challenge`（公开）：创建并返回 `nonce`、`app`、`iterations`（20000）、`salt`（`zFileTunnel-LF/auth/v1|`）、`label`、`readonly`、`version`。
 3. 浏览器计算与桌面端相同的凭据：
 
@@ -149,9 +149,9 @@ proof   = lowercase hex(HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(no
 - `GET /api/clients`：与其它业务接口一样要求会话与 `X-ZFT-Web: 1` 头，列出 `--client-dir` 中的客户端包（名称、大小、修改时间），供前端「下载桌面客户端」弹窗展示；实际文件经 `/downloads/client/<文件名>` 下载。
 - 上传/下载分块的 AAD 绑定会话、序号、偏移、明文长度与远端路径，由 Web 适配层在调用 `TFileTunnelService` 时生成；Web 接口本身不做跨会话共享，所有业务操作都走与 LingoFuse 通道相同的认证、路径沙箱与只读检查。
 
-## 10. MCP 接口（zft_mcp，4.0.0，14 个工具）
+## 10. MCP 接口（zft_mcp，5.0.0，14 个工具）
 
-`zft_mcp` 在 `TFTClient` 之上实现 JSON-RPC 2.0 的 MCP Server，默认协议版本 `2025-06-18`，`initialize` 时接受客户端请求的 `2025-06-18`、`2025-03-26` 或 `2024-11-05` 并返回协商版本；`serverInfo.name` 默认为 `zfiletunnel-mcp`，版本 `4.0.0`。
+`zft_mcp` 在 `TFTClient` 之上实现 JSON-RPC 2.0 的 MCP Server，默认协议版本 `2025-06-18`，`initialize` 时接受客户端请求的 `2025-06-18`、`2025-03-26` 或 `2024-11-05` 并返回协商版本；`serverInfo.name` 默认为 `zfiletunnel-mcp`，版本 `5.0.0`。
 
 ### 10.1 传输
 

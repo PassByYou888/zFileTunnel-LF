@@ -16,9 +16,9 @@ zFileTunnel-LF 把「文件操作语义」与「传输接入」分开：核心�
 ## 进程与角色
 
 - **服务端 `zft_server`**：创建 `TFileTunnelService` 与 `TFTLFServer`（`Start(listen, advert, '')`），并默认启动 `TFTWebServer`。`listen` 默认 `0.0.0.0:9897`；Web 默认 `0.0.0.0:9898`，可用 `--web=<地址:端口>` 或 `--web=<端口>` 覆盖，`--no-web` 关闭；`--client-dir=<目录>` 指定 Web「下载桌面客户端」展示的包目录。服务端支持同一进程内 LingoFuse 回环（GUI 本地演示、自测利用这一点），Web 服务与 LingoFuse 回调并发访问同一服务实例，由服务内部 `TCritical` 串行化。
-- **命令行 `zft_cli`**：用 `TFTLFClient.Connect(endpoint, password, timeout)` 加入网格，`TFTClient.Connect` 完成认证；`ping` 走低层 `TFTLFClient.Ping` 不经过应用认证。版本号 4.0.0。
+- **命令行 `zft_cli`**：用 `TFTLFClient.Connect(endpoint, password, timeout)` 加入网格，`TFTClient.Connect` 完成认证；`ping` 走低层 `TFTLFClient.Ping` 不经过应用认证。版本号 5.0.0。
 - **MCP 桥接 `zft_mcp`**：启动时用 `TFTClient` 连接服务端并 `Ping`，stdio 模式逐行读取 UTF-8 JSON-RPC 请求并将响应写到 stdout（每行一个 JSON，不输出日志到 stdout），HTTP 模式由 `TFTMCPHttpServer` 监听；工具调用在 `TFTMCPCore` 内用临界区串行访问同一客户端。
-- **图形界面 `zft_studio`**：同一进程里可创建 `TFTLFServer` 并连接回环；也可只创建 `TFTClient` 连接外部服务端。界面由 `.lfm` 设计文件 `zftstudio.main.lfm` + `zftstudio.main.pas` + 配色 `zftstudio.theme.pas` 组成，全部使用标准 LCL 控件（`TSpeedButton`、`TEdit`、`TStringGrid`、`TPanel` 自绘进度条等），旧 `zftstudio.controls.pas` 已删除；Unix 分支 `uses` 首位加入 `cthreads`。
+- **图形界面 `zft_studio`**：同一进程里可创建 `TFTLFServer` 并连接回环；也可只创建 `TFTClient` 连接外部服务端。界面由 `.lfm` 窗体与 `.pas` 成对构成（`zftstudio.main`、`zftstudio.login`），底层为 `zftstudiosurface`（跨平台绘制表面：Windows 走 `zftstudiogdiplus` + `zftstudiorender` 的 GDI+ 双缓冲，其他平台走 LCL Canvas 回退）、`zftstudiouikit`（`TZDialogHeader`、`TZCardPanel`、`TZFlatButton` 等 Flux Workbench 控件）与 `zftstudiowidgets`（`TFTFileList`、`TFTQueueList`、`TFTCardBoard` 自绘列表与卡片板），配色由 `zftstudio.theme.pas` 提供，UI 图标来自 `assets/icons/ui/`（72 张 Suite 图标）；Unix 分支 `uses` 首位加入 `cthreads`。
 - **自测 `zft_selftest`**：不依赖 GUI 与 Web 服务，直接测核心单元与同进程 LingoFuse loopback。
 - **浏览器**：访问 `http://<server>:9898/`，登录后通过 `/api/*` 完成与桌面端等价的操作。
 - **MCP 客户端**：通过 stdio 或 `POST http://127.0.0.1:19899/mcp` 调用 14 个工具，完成与桌面端/CLI 等价的受控文件操作。

@@ -1,4 +1,4 @@
-# 产品定义 · zFileTunnel-LF 4.0.0
+# 产品定义 · zFileTunnel-LF 5.0.0
 
 ## 1. 一句话定位
 
@@ -11,7 +11,7 @@
 - **AI 智能体 / 自动化**：让 agent 上传、下载、搜索、改文本、校验发布；`zft_mcp` 提供 14 个 MCP 工具（stdio + Streamable HTTP），可接入 Z-AgentHub。
 - **跨平台桌面用户**：Windows、Linux（含 macOS 兼容目标）一致体验；LCL 标准控件 + `.lfm` 设计文件，浅/深/跟随系统主题，窗口可自由缩放。
 
-## 3. 核心能力（4.0.0）
+## 3. 核心能力（5.0.0）
 
 - **加密文件隧道**：控制与数据同一加密会话；分块传输、断点续传、SHA-256 校验、覆盖/续传策略。
 - **桌面工作室 `zft_studio`**：独立登录对话框；双栏本地/远端文件表；工具栏与右键菜单；拖放/复制粘贴；
@@ -36,13 +36,13 @@
 ## 5. 成功标准
 
 1. 新用户在 Windows 双击安装包即可在开始菜单看到带自定义图标的 `zFileTunnel Studio`，三步内完成连接。
-2. 任意 1280×800 ↔ 936×640 缩放不出现遮挡、溢出或白色滚动条；浅/深两套主题对比度可读。
+2. 任意 1280×800 ↔ 960×640（Linux 1000×667）缩放不出现遮挡、溢出或白色滚动条；浅/深两套主题对比度可读，界面与 Z 系工具体系 Flux Workbench 一致。
 3. 智能体通过 Z-AgentHub 能发现并调用 14 个 `zft_*` 工具完成上传目录、读文本、搜索与校验闭环。
 4. 发布门禁全绿：自检、Web 冒烟、MCP 冒烟、AgentHub 端到端、桌面端双主题冒烟、仓库审计。
 
 ## 6. 版本与分发
 
-- 版本：`4.0.0`；许可证：MIT。
+- 版本：`5.0.0`；许可证：MIT。
 - 仓库：GitHub / Gitee `PassByYou888/zFileTunnel-LF`；项目页 `https://zpascal.net/project.html?id=zfiletunnel-lf`。
-- 安装包：`installers/dist/zFileTunnel-LF_v4.0.0_windows-x64-setup.exe`、
+- 安装包：`installers/dist/zFileTunnel-LF_v5.0.0_windows-x64-setup.exe`、
   `...portable.zip`、`...linux-x86_64.tar.gz` 及 SHA256 校验文件。
