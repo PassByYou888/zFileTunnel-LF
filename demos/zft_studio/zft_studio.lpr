@@ -35,10 +35,11 @@ SOFTWARE.
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudio.Main;
+{$R *.res}
 
 begin
   RequireDerivedFormResource := True;
-  Application.Scaled := False;
+  Application.Scaled := True;
   Application.Initialize;
   Application.CreateForm(TFormZFTStudio, FormZFTStudio);
   Application.Run;

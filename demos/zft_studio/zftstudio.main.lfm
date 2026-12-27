@@ -10,6 +10,7 @@ object FormZFTStudio: TFormZFTStudio
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -13
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
   Menu = MainMenu
@@ -196,6 +197,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 28
       Caption = 'zFileTunnel'
       Font.Height = -23
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -209,6 +211,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 18
       Caption = 'LF 加密文件隧道 · 4.0'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -230,6 +233,7 @@ object FormZFTStudio: TFormZFTStudio
         Height = 18
         Caption = '●'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Transparent = True
@@ -244,6 +248,7 @@ object FormZFTStudio: TFormZFTStudio
         AutoSize = False
         Caption = '未连接'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentFont = False
@@ -259,6 +264,7 @@ object FormZFTStudio: TFormZFTStudio
         AutoSize = False
         Caption = '点击右上角「连接」选择站点并登录'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Transparent = True
@@ -273,6 +279,7 @@ object FormZFTStudio: TFormZFTStudio
       Anchors = [akTop, akRight]
       Caption = 'MCP'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 121
@@ -286,6 +293,7 @@ object FormZFTStudio: TFormZFTStudio
       Anchors = [akTop, akRight]
       Caption = '帮助'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 121
@@ -299,6 +307,7 @@ object FormZFTStudio: TFormZFTStudio
       Anchors = [akTop, akRight]
       Caption = '主题'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 121
@@ -312,6 +321,7 @@ object FormZFTStudio: TFormZFTStudio
       Anchors = [akTop, akRight]
       Caption = '连接'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -344,6 +354,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '上传'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -357,6 +368,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '下载'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 122
@@ -369,6 +381,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '新建文件夹'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 122
@@ -381,6 +394,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '重命名'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 122
@@ -393,6 +407,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '删除'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 124
@@ -413,6 +428,7 @@ object FormZFTStudio: TFormZFTStudio
       Height = 36
       Caption = '刷新'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 122
@@ -428,6 +444,7 @@ object FormZFTStudio: TFormZFTStudio
       AutoSize = False
       Caption = '拖放文件到窗口即可上传 · 双击文件夹进入 · Ctrl+C / Ctrl+V 复制粘贴 · F5 刷新'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -461,6 +478,7 @@ object FormZFTStudio: TFormZFTStudio
       AutoSize = False
       Caption = '就绪'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -476,6 +494,7 @@ object FormZFTStudio: TFormZFTStudio
       AutoSize = False
       Caption = '未连接'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -522,6 +541,7 @@ object FormZFTStudio: TFormZFTStudio
             Height = 22
             Caption = '传输队列'
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             ParentFont = False
@@ -535,6 +555,7 @@ object FormZFTStudio: TFormZFTStudio
             Height = 18
             Caption = '0 个任务'
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             Transparent = True
@@ -549,6 +570,7 @@ object FormZFTStudio: TFormZFTStudio
             AutoSize = False
             Caption = '等待传输任务'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             Transparent = True
@@ -562,6 +584,7 @@ object FormZFTStudio: TFormZFTStudio
             Anchors = [akTop, akRight]
             Caption = '清理'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             Tag = 121
@@ -575,6 +598,7 @@ object FormZFTStudio: TFormZFTStudio
             Anchors = [akTop, akRight]
             Caption = ''
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             Tag = 121
@@ -633,6 +657,7 @@ object FormZFTStudio: TFormZFTStudio
                 Height = 18
                 Caption = '活动日志'
                 Font.Height = -12
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 Font.Style = [fsBold]
                 ParentFont = False
@@ -656,6 +681,7 @@ object FormZFTStudio: TFormZFTStudio
                 Anchors = [akLeft, akTop, akRight, akBottom]
                 BorderStyle = bsNone
                 Font.Height = -12
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Consolas'
                 ParentFont = False
                 ReadOnly = True
@@ -725,6 +751,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 22
               Caption = '本地文件'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               Font.Style = [fsBold]
               ParentFont = False
@@ -738,6 +765,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 18
               Caption = '0 项'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
@@ -751,6 +779,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = ''
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -764,6 +793,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = ''
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -795,6 +825,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 28
               Anchors = [akLeft, akTop, akRight]
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -808,6 +839,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = '转到'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -832,6 +864,7 @@ object FormZFTStudio: TFormZFTStudio
               AutoSize = False
               Caption = '双击文件夹进入 · 拖动到右侧上传 · 右键管理'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
@@ -899,6 +932,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 22
               Caption = '远程服务器'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               Font.Style = [fsBold]
               ParentFont = False
@@ -912,6 +946,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 18
               Caption = '未连接'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
@@ -925,6 +960,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = ''
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -938,6 +974,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = ''
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -969,6 +1006,7 @@ object FormZFTStudio: TFormZFTStudio
               Height = 28
               Anchors = [akLeft, akTop, akRight]
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -982,6 +1020,7 @@ object FormZFTStudio: TFormZFTStudio
               Anchors = [akTop, akRight]
               Caption = '转到'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Tag = 121
@@ -1006,6 +1045,7 @@ object FormZFTStudio: TFormZFTStudio
               AutoSize = False
               Caption = '双击文件夹进入 · 拖动到左侧下载 · 支持窗口文件拖入上传'
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Transparent = True
@@ -1067,6 +1107,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 34
           Caption = '← 返回文件'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Tag = 121
@@ -1079,6 +1120,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 24
           Caption = 'MCP 与自动化'
           Font.Height = -19
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
@@ -1092,6 +1134,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 18
           Caption = '让智能体通过标准 MCP 工具接管上传、下载、目录管理与校验'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Transparent = True
@@ -1105,6 +1148,7 @@ object FormZFTStudio: TFormZFTStudio
           Anchors = [akTop, akRight]
           Caption = '复制配置'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Tag = 121
@@ -1118,6 +1162,7 @@ object FormZFTStudio: TFormZFTStudio
           Anchors = [akTop, akRight]
           Caption = '刷新状态'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Tag = 121
@@ -1157,6 +1202,7 @@ object FormZFTStudio: TFormZFTStudio
             Height = 20
             Caption = '接入状态'
             Font.Height = -14
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             ParentFont = False
@@ -1170,6 +1216,7 @@ object FormZFTStudio: TFormZFTStudio
             Height = 86
             AutoSize = False
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             Transparent = True
@@ -1183,6 +1230,7 @@ object FormZFTStudio: TFormZFTStudio
             Height = 20
             Caption = '智能体可用工具（14）'
             Font.Height = -14
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             ParentFont = False
@@ -1197,6 +1245,7 @@ object FormZFTStudio: TFormZFTStudio
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Consolas'
             ParentFont = False
             ReadOnly = True
@@ -1230,6 +1279,7 @@ object FormZFTStudio: TFormZFTStudio
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Consolas'
             ParentFont = False
             ReadOnly = True
@@ -1265,6 +1315,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 34
           Caption = '← 返回文件'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Tag = 121
@@ -1277,6 +1328,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 24
           Caption = '操作说明与快捷键'
           Font.Height = -19
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
@@ -1290,6 +1342,7 @@ object FormZFTStudio: TFormZFTStudio
           Height = 18
           Caption = '像熟悉的 FTP 客户端一样：连接、双栏浏览、拖放传输、队列管理、MCP 自动化'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Transparent = True
@@ -1322,6 +1375,7 @@ object FormZFTStudio: TFormZFTStudio
           Anchors = [akLeft, akTop, akRight, akBottom]
           BorderStyle = bsNone
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           ReadOnly = True

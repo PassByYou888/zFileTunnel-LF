@@ -9,6 +9,7 @@ object FormZFLogin: TFormZFLogin
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -13
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
   KeyPreview = True
@@ -42,6 +43,7 @@ object FormZFLogin: TFormZFLogin
       Height = 30
       Caption = '连接到 zFileTunnel 服务器'
       Font.Height = -21
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -54,6 +56,7 @@ object FormZFLogin: TFormZFLogin
       Height = 20
       Caption = '通过 LingoFuse 加密隧道安全传输文件'
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -73,6 +76,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '已保存的站点'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -93,6 +97,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '服务器地址'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -103,6 +108,7 @@ object FormZFLogin: TFormZFLogin
       Width = 408
       Height = 32
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 1
@@ -115,6 +121,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '例如 127.0.0.1:9897 · 地址:端口由 zft_server 提供'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -126,6 +133,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '用户名'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -136,6 +144,7 @@ object FormZFLogin: TFormZFLogin
       Width = 194
       Height = 32
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 2
@@ -147,6 +156,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '口令'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -157,6 +167,7 @@ object FormZFLogin: TFormZFLogin
       Width = 194
       Height = 32
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       PasswordChar = '*'
@@ -169,6 +180,7 @@ object FormZFLogin: TFormZFLogin
       Height = 24
       Caption = '保存此站点（不保存口令，仅保存地址与用户名）'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 4
@@ -180,6 +192,7 @@ object FormZFLogin: TFormZFLogin
       Height = 38
       AutoSize = False
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
@@ -200,6 +213,7 @@ object FormZFLogin: TFormZFLogin
       Height = 36
       Caption = '启动本地演示'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 122
@@ -212,6 +226,7 @@ object FormZFLogin: TFormZFLogin
       Height = 36
       Caption = '取消'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Tag = 121
@@ -224,6 +239,7 @@ object FormZFLogin: TFormZFLogin
       Height = 36
       Caption = '连接'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -237,6 +253,7 @@ object FormZFLogin: TFormZFLogin
       Height = 18
       Caption = '认证会话 · AES-256-CBC + HMAC-SHA256 分块加密 · 路径沙箱'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Transparent = True
