@@ -25,6 +25,7 @@ SOFTWARE.
 *)
 
 // Dedicated connection dialog (host / port / user / password + saved sites).
+// Flux Workbench (Z-Studio 2.15) layout: TZDialogHeader + TZCardPanel + flat pills.
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
@@ -33,7 +34,7 @@ interface
 
 uses
   Classes, SysUtils, IniFiles, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, Buttons, LCLType, ZFTStudio.Theme;
+  ExtCtrls, LCLType, ZFTStudio.Theme, ZFTStudioUiKit;
 
 type
   TLoginAttemptEvent = procedure(Sender: TObject; const AEndpoint, AUser,
@@ -46,26 +47,26 @@ type
   end;
 
   TFormZFLogin = class(TForm)
-    PnlBanner: TPanel;
-    ImgLogo: TImage;
-    LblBannerTitle: TLabel;
-    LblBannerSub: TLabel;
-    PnlBody: TPanel;
+    Header: TZDialogHeader;
+    CardBody: TZCardPanel;
     LblSite: TLabel;
     ComboSites: TComboBox;
     LblHost: TLabel;
+    PnlHost: TZCardPanel;
     EdtHost: TEdit;
     LblHostHint: TLabel;
     LblUser: TLabel;
+    PnlUser: TZCardPanel;
     EdtUser: TEdit;
     LblPassword: TLabel;
+    PnlPassword: TZCardPanel;
     EdtPassword: TEdit;
     ChkSaveSite: TCheckBox;
     LblError: TLabel;
     PnlDivider: TPanel;
-    BtnDemo: TSpeedButton;
-    BtnCancel: TSpeedButton;
-    BtnLogin: TSpeedButton;
+    BtnDemo: TZFlatButton;
+    BtnCancel: TZFlatButton;
+    BtnLogin: TZFlatButton;
     LblSecurity: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -90,6 +91,7 @@ type
   public
     procedure SetLightTheme(ALight: Boolean);
     procedure SetSettingsFile(const AFile: string);
+    procedure TryLogin;
     property Attempt: TLoginAttemptEvent read FAttempt write FAttempt;
     property UseDemo: Boolean read FUseDemo;
     function GetEndpoint: string;
@@ -106,7 +108,6 @@ begin
   FUseDemo := False;
   FBusy := False;
   SetLength(FSites, 0);
-  LoadPngToImage(ImgLogo, 'zft_icon_64.png');
   SetLightTheme(True);
   LoadSites;
 end;
@@ -115,64 +116,49 @@ procedure TFormZFLogin.SetLightTheme(ALight: Boolean);
 var
   I: Integer;
   C: TControl;
+  InputBgC: TColor;
 begin
   SetZFTTheme(ALight);
-  PnlBanner.Color := GZFTPalette.AccentDown;
-  LblBannerTitle.Font.Color := clWhite;
-  LblBannerSub.Font.Color := RGB(214, 246, 240);
   Self.Color := GZFTPalette.Bg;
-  PnlBody.Color := GZFTPalette.Bg;
   PnlDivider.Color := GZFTPalette.Border;
-  for I := 0 to PnlBody.ControlCount - 1 do
+  InputBgC := GZFTPalette.SurfaceAlt;
+
+  PnlHost.FillColor := InputBgC;
+  PnlUser.FillColor := InputBgC;
+  PnlPassword.FillColor := InputBgC;
+  PnlHost.Invalidate;
+  PnlUser.Invalidate;
+  PnlPassword.Invalidate;
+
+  for I := 0 to CardBody.ControlCount - 1 do
   begin
-    C := PnlBody.Controls[I];
+    C := CardBody.Controls[I];
     if C is TLabel then
     begin
-      if C = LblError then
-        C.Font.Color := GZFTPalette.Danger
-      else if (C = LblHostHint) or (C = LblSecurity) then
-        C.Font.Color := GZFTPalette.Muted
-      else
-        C.Font.Color := GZFTPalette.TextSoft;
       TLabel(C).Transparent := True;
+      if TLabel(C).Tag = 105 then
+        TLabel(C).Font.Color := GZFTPalette.Danger
+      else if TLabel(C).Tag = 101 then
+        TLabel(C).Font.Color := GZFTPalette.Muted
+      else
+        TLabel(C).Font.Color := GZFTPalette.TextSoft;
     end
-    else if C is TEdit then
-    begin
-      TEdit(C).Color := GZFTPalette.InputBg;
-      TEdit(C).Font.Color := GZFTPalette.Text;
-    end
-    else if C is TComboBox then
-    begin
-      TComboBox(C).Color := GZFTPalette.InputBg;
-      TComboBox(C).Font.Color := GZFTPalette.Text;
-      TComboBox(C).Font.Size := 10;
-    end
-    else if C is TCheckBox then
-    begin
-      TCheckBox(C).Font.Color := GZFTPalette.TextSoft;
-      TCheckBox(C).Color := GZFTPalette.Bg;
-    end;
   end;
-  BtnLogin.Transparent := False;
-  BtnLogin.Flat := True;
-  BtnLogin.Color := GZFTPalette.Accent;
-  BtnLogin.Font.Color := GZFTPalette.OnAccent;
-  BtnLogin.Font.Style := [fsBold];
-  BtnCancel.Transparent := False;
-  BtnCancel.Flat := True;
-  BtnCancel.Color := GZFTPalette.SurfaceAlt;
-  BtnCancel.Font.Color := GZFTPalette.ButtonText;
-  BtnDemo.Transparent := False;
-  BtnDemo.Flat := True;
-  BtnDemo.Color := GZFTPalette.AccentSoft;
-  BtnDemo.Font.Color := GZFTPalette.Accent;
-  if ALight then
-    LoadPngGlyph(BtnLogin, 'plug', True, 16, True)
+  EdtHost.Color := InputBgC;
+  EdtUser.Color := InputBgC;
+  EdtPassword.Color := InputBgC;
+  EdtHost.Font.Color := GZFTPalette.Text;
+  EdtUser.Font.Color := GZFTPalette.Text;
+  EdtPassword.Font.Color := GZFTPalette.Text;
+  ComboSites.Color := GZFTPalette.SurfaceAlt;
+  ComboSites.Font.Color := GZFTPalette.Text;
+  ChkSaveSite.Color := GZFTPalette.Surface;
+  ChkSaveSite.Font.Color := GZFTPalette.TextSoft;
+  Invalidate;
+  if HandleAllocated then
+    ZInvalidateTree(Self)
   else
-    LoadPngGlyph(BtnLogin, 'plug', False, 16, False);
-  BtnLogin.Layout := blGlyphLeft;
-  BtnLogin.Spacing := 6;
-  BtnLogin.Margin := 10;
+    Invalidate;
 end;
 
 procedure TFormZFLogin.SetSettingsFile(const AFile: string);
@@ -200,8 +186,7 @@ procedure TFormZFLogin.LoadSites;
 var
   Ini: TIniFile;
   N, I, Cnt: Integer;
-  Name2, Host, User, LastHost, LastUser: string;
-  SiteName: string;
+  Host, User, LastHost, LastUser, SiteName: string;
 begin
   ComboSites.Items.Clear;
   ComboSites.Items.Add('新建连接…');
@@ -411,6 +396,11 @@ begin
 end;
 
 procedure TFormZFLogin.BtnLoginClick(Sender: TObject);
+begin
+  AttemptConnect;
+end;
+
+procedure TFormZFLogin.TryLogin;
 begin
   AttemptConnect;
 end;

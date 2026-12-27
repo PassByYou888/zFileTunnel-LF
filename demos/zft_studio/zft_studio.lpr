@@ -28,19 +28,48 @@ SOFTWARE.
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
-{$IFDEF MSWINDOWS}
-{$R 'zft_studio.res'}
-{$ENDIF}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudio.Main;
+  Classes, SysUtils, Interfaces, Forms, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudio.Main;
+// Windows only: $R *.res picks the lazbuild-generated zft_studio.res (icon + DPI manifest).
+// Linux/macOS have no PE resource, so the directive is skipped there.
+{$IFDEF MSWINDOWS}
 {$R *.res}
+{$ENDIF}
+
+procedure DumpStartupError(const AText: string);
+var
+  SL: TStringList;
+  P: string;
+begin
+  try
+    P := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'zft_studio_error.txt';
+    SL := TStringList.Create;
+    try
+      SL.Text := AText;
+      SL.SaveToFile(P);
+    finally
+      SL.Free;
+    end;
+  except
+    // never mask the original failure
+  end;
+end;
 
 begin
   RequireDerivedFormResource := True;
   Application.Scaled := True;
-  Application.Initialize;
-  Application.CreateForm(TFormZFTStudio, FormZFTStudio);
-  Application.Run;
+  try
+    Application.Initialize;
+    Application.CreateForm(TFormZFTStudio, FormZFTStudio);
+    Application.Run;
+  except
+    on E: Exception do
+    begin
+      DumpStartupError(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + LineEnding +
+        E.ClassName + ': ' + E.Message);
+      Halt(1);
+    end;
+  end;
 end.

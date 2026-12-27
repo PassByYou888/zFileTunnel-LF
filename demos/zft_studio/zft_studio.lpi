@@ -106,6 +106,26 @@
                 <Filename Value="zftstudio.theme.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
+            <Unit>
+                <Filename Value="zftstudiosurface.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudiogdiplus.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudiorender.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudiouikit.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zftstudiowidgets.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
         </Units>
     </ProjectOptions>
     <CompilerOptions>
