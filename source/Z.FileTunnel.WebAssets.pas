@@ -227,7 +227,7 @@ const
     #13#10 +
     '        <button type="button" class="side-theme" id="themeAppBtn"><span data-icon="sun"></span><span>切换主题</span></button>' +
     #13#10 +
-    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.0.0</span></div>' +
+    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.1.0</span></div>' +
     #13#10 +
     '      </div>' +
     #13#10 +
@@ -565,11 +565,11 @@ const
     #13#10 +
     '  --warn: #B45309;' +
     #13#10 +
-    '  --shadow-sm: 0 2px 8px rgba(15, 23, 42, .05);' +
+    '  --shadow-sm: 0 2px 8px rgba(13, 38, 32, .05);' +
     #13#10 +
-    '  --shadow-md: 0 14px 34px rgba(15, 23, 42, .08);' +
+    '  --shadow-md: 0 14px 34px rgba(13, 38, 32, .08);' +
     #13#10 +
-    '  --shadow-lg: 0 28px 70px rgba(15, 23, 42, .16);' +
+    '  --shadow-lg: 0 28px 70px rgba(13, 38, 32, .16);' +
     #13#10 +
     '  --radius: 16px;' +
     #13#10 +
@@ -1417,7 +1417,7 @@ const
     #13#10 +
     '.user-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 650; }' +
     #13#10 +
-    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #EEF2FF; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
+    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #f0fdfa; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
     #13#10 +
     'html[data-theme="dark"] .avatar { color: #04221d; }' +
     #13#10 +
