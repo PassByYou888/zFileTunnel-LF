@@ -35,7 +35,7 @@ uses
   {$IFDEF MSWINDOWS}, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_SERVER_GUI_VERSION = '5.2.0';
+  C_ZFT_SERVER_GUI_VERSION = '5.2.1';
 
 type
   TFormZFTServer = class(TForm)

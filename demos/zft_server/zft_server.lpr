@@ -40,7 +40,7 @@ uses
   Z.FileTunnel.Web;
 
 const
-  VERSION = '5.2.0';
+  VERSION = '5.2.1';
 
 var
   OptRoot, OptListen, OptAdvert, OptApp, OptLabel: string;

@@ -1,5 +1,5 @@
 ; zFileTunnel-LF Windows 安装器（Inno Setup 6，与 Z-Studio 套件安装器同构）
-; 用法：ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DVersion=5.2.0 installers\windows\zFileTunnel-LF.iss
+; 用法：ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DVersion=5.2.1 installers\windows\zFileTunnel-LF.iss
 ; 与旧 IExpress SFX 相比：标准向导/进度/取消/静默安装，完整携带 zft_server_gui 图形服务端、z_ipc_64.dll 与 assets\icons\ui。
 
 #ifndef StageDir
@@ -9,7 +9,7 @@
   #define OutputDir "..\dist"
 #endif
 #ifndef Version
-  #define Version "5.2.0"
+  #define Version "5.2.1"
 #endif
 
 #define MyAppName "zFileTunnel-LF"
