@@ -2,7 +2,7 @@
 
 > English version: [README_en.md](README_en.md) | 中文版: [README.md](README.md)
 
-**zFileTunnel-LF is an encrypted file tunnel over the LingoFuse mesh — a server, desktop client, CLI, built-in web console and MCP bridge that replace plaintext FTP for server file deployment, maintenance and AI-tool integration (Pascal / Lazarus / Free Pascal, MIT License, current version 5.2.2).**
+**zFileTunnel-LF is an encrypted file tunnel over the LingoFuse mesh — a server, desktop client, CLI, built-in web console and MCP bridge that replace plaintext FTP for server file deployment, maintenance and AI-tool integration (Pascal / Lazarus / Free Pascal, MIT License, current version 5.2.3).**
 
 ## What this repository is for
 
@@ -10,6 +10,7 @@
 - **Server + clients + web console as one set**: `zft_server` confines the target server to a sandbox root directory and serves both the LingoFuse encrypted port and the built-in web console; `zft_cli` provides scripted maintenance; `zft_studio` is a cross-platform LCL desktop client; a browser can log in to the web console to browse, upload, download, rename, delete, manage folders and download desktop client packages.
 - **Product-grade desktop client (full 5.2.0 Flux Workbench redesign)**: follows the latest Z-Studio 2.15 Flux Workbench and light-first guidelines — a 76 px icon navigation rail (gradient Z brand tile + Files / MCP / Help / Server shortcut / Theme), a 64 px top command bar, dual rounded-16 `TZCardPanel` file cards with 60 px custom-painted lists, collapsible transfer queue + YaHei activity log, indigo-purple gradient primary buttons, `TZToggleSwitch` pill switches, MCP 14-tool card page, help page and 72 Suite UI icons; Windows GDI+ uses `AntiAliasGridFit` text rendering to eliminate colored fringes/blur; always starts in light theme (dark is a session-only toggle) with sanitized log paths; 1360×860 default with 1120×720 responsive narrow layout.
 - **Login fix (5.2.1)**: fixes the 5.2.0 login dialog opening with focus on the server-address field and selecting it, so typing/pasting the server's random password overwrote the address and connections failed. Focus now starts in the password field; pasting the server console's copied connection summary (`服务地址：… 口令：…`) into either the address or password field parses both values; Web-console URLs, passwords in the address field and missing ports get immediate Chinese hints; in-progress connections and wrong-password/unreachable-server errors show clear messages.
+- **Full real-device UI acceptance and consistency fixes (5.2.3)**: replaced the five native Studio message/input/confirm dialogs with Flux Workbench modal forms (`zftstudio.modal.lfm/.pas`), default light theme with matching buttons, inline validation and danger confirm; fixed premature card-height measurement clipping text on the Help and MCP pages; fixed double-fire on single clicks; implemented the listed F1/F5/Ctrl+N/Ctrl+Shift+N/Ctrl+Shift+U/Ctrl+J/Ctrl+Q shortcuts; clicking Server now reuses/focuses an existing graphical-server window instead of spawning hidden duplicates; removed the bright native scrollbar from the dark server log; fixed UTF-8 Chinese filename uploads (UTF-8 path token + `u8hex:` AAD with legacy fallback); added Web console empty-name validation and mobile-sidebar close reset.
 - **Web console dialog fix (5.2.2)**: fixes the Download desktop clients, About and file details dialogs where clicking Close / Got it raised `b.onClick is not a function` and left the modal open. Footer buttons without an explicit callback now close the dialog by default. Adds `scripts/web_ui_click_smoke.py`, a 48-check real-browser click regression, and completes full-system simulated-click testing across the console server, graphical server and desktop client.
 - **Graphical server console (new in 5.1.0, redesigned in 5.2.0)**: `zft_server_gui` shares the same light Flux Workbench UI (1120×820, rounded input shells, pill toggles, uncut status details, YaHei logs with sanitized paths) and lets users pick a shared folder, generate a password, start the encrypted service with one click, view live logs, copy connection details and open the Web console — no CLI knowledge required. `zft_server` also fixes Windows console mojibake and immediate exit: double-clicking with no arguments enters one-click local sharing and opens the Web console; `--help` and errors print clear Chinese text and pause on failure.
 - **MCP support (expanded to 14 tools in 5.1.0, carried forward in 5.2.0)**: `zft_mcp` speaks stdio and Streamable HTTP (`POST /mcp`) with `zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`, `zft_upload_tree`, `zft_download_tree`, `zft_read_text`, `zft_write_text` and `zft_search`; `--local-root` sandbox, `--readonly`, and Bearer/`X-MCP-Token` auth; verified end-to-end with a real Z-AgentHub instance.
@@ -28,7 +29,7 @@
 
 ## How it works and security model
 
-```mermaid
+``mermaid
 flowchart LR
   Studio["zft_studio (LCL desktop)"] --> Client["TFTClient high-level client"]
   Cli["zft_cli (CLI)"] --> Client
@@ -41,13 +42,14 @@ flowchart LR
   Mesh --> Server["TFTLFServer"]
   Server --> Service
   Service --> Disk["Server sandbox root directory"]
-```
+``
 
 - **Transport**: LingoFuse handles TCP connection, app registration and API callback dispatch; `Z.FileTunnel.LingoFuse` registers 17 APIs: `ping`, `challenge`, `auth`, `logout`, `list`, `stat`, `mkdir`, `remove`, `rename`, `hash`, `upload_begin`, `upload_chunk`, `upload_commit`, `upload_abort`, `download_begin`, `download_chunk`, `download_end`.
 - **Application protocol**: requests and responses use TDFE frames with scalar fields first and optional binary payloads last; chunk payloads are sealed as `IV(16) || ciphertext || HMAC-SHA256(32)`.
 - **Authentication & sessions**: `challenge` returns a 32-byte random nonce; the client derives `AuthKey = PBKDF2-HMAC-SHA256(password, 'zFileTunnel-LF/auth/v1|' + LowerCase(AppName), 20000, 32)` and answers with `HMAC-SHA256(AuthKey, 'auth|' + user + '|' + LowerCase(nonce))`; on success the server issues a session token and derives chunk encryption/MAC keys.
 - **Web console**: `Z.FileTunnel.Web` uses FPC `fphttpserver` on a background thread (default `0.0.0.0:9898`) and shares the same `TFileTunnelService` instance and password; sessions are random cookies, write operations require the `X-ZFT-Web: 1` header; frontend sources live in `web/` and are embedded into `Z.FileTunnel.WebAssets.pas` by `scripts/embed_web.py`. `/downloads/client/<name>` serves desktop client packages from `--client-dir`.
-- **MCP bridge**: `Z.FileTunnel.MCP` implements JSON-RPC 2.0 / MCP `2025-06-18` (also accepts `2025-03-26`, `2024-11-05`) on top of `TFTClient`; `zft_mcp` offers stdio and HTTP (default `127.0.0.1:19899/mcp`). Tool errors return `isError:true`, unknown tools return `-32602`, `notifications/initialized` returns HTTP 202 with an empty body; HTTP checks `Authorization: Bearer` or `X-MCP-Token`; `GET /health` returns readiness and the live tool count.
+- **MCP bridge**: `Z.FileTunnel.MCP` implements JSON-RPC 2.0 / MCP `2025-06-18` (also accepts `2025-03-26`, `2024-11-05`) on top of `TFTClient`; `zft_mcp` offers stdio and HTTP (default `127.0.0.1:19899/mcp`). Tool errors return `isError:true`, unknown tools return `-32602`,
+otifications/initialized` returns HTTP 202 with an empty body; HTTP checks `Authorization: Bearer` or `X-MCP-Token`; `GET /health` returns readiness and the live tool count.
 - **Integrity & resume**: every chunk is AAD-bound (upload binds uploadId, index, offset, plaintext length and remote relative path; download binds downloadId etc.), so substitution, reordering or truncation is rejected by HMAC. Uploads write `<target>.zft.part`, stream SHA-256 and compare with the client's claim before atomic rename; downloads resume from a local `.zft.part` and only publish when local SHA-256 matches the server.
 - **Path sandbox**: the server accepts only paths relative to the sandbox root and rejects absolute paths, `..`, colons/ADS, trailing dots/spaces on Windows, reserved names (`CON/PRN/AUX/NUL/COM1-9/LPT1-9`) and symlinks/reparse points; deleting the root is forbidden.
 
@@ -79,37 +81,37 @@ See [docs/PRODUCT.md](docs/PRODUCT.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/
 
 ### Generating projects and building
 
-```powershell
+``powershell
 pmmake demos\pmmake.pms --dry-run
 pmmake demos\pmmake.pms
 pmmake demos\pmmake.pms --build --mode=Release --rebuild
-```
+``
 
 The Windows desktop icon is embedded via `demos/zft_studio/zft_studio.rc` and the vendored `zft_studio.res`; after changing `assets/zft.ico`, regenerate the `.res` with FPC's bundled `windres`. On Linux, compile the console/MCP projects and the LCL GTK2 studio with FPC/Lazarus. The Lazarus projects can be opened on macOS (L3 source-level support, not verified on real hardware; `installers/macos/build_and_install.sh` builds a Cocoa desktop app, packages a `.app` bundle and installs). After editing `web/`:
 
-```powershell
+``powershell
 python scripts\embed_web.py
-```
+``
 
 Binaries are written to `Binary/`: `zft_server.exe`, `zft_cli.exe`, `zft_selftest.exe`, `zft_studio.exe`, `zft_mcp.exe` (extension-less on Linux). Build the Windows installer with:
 
-```powershell
+``powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_windows_installer.ps1
-```
+``
 
-Artifacts appear in `installers/dist/`: `zFileTunnel-LF_v5.2.2_windows-x64-setup.exe`, `...portable.zip` and `SHA256SUMS-windows-v5.2.2.txt`.
+Artifacts appear in `installers/dist/`: `zFileTunnel-LF_v5.2.3_windows-x64-setup.exe`, `...portable.zip` and `SHA256SUMS-windows-v5.2.3.txt`.
 
 ### Installation and dependencies
 
-- **Windows x64**: run `zFileTunnel-LF_v5.2.2_windows-x64-setup.exe`. It installs to `%LOCALAPPDATA%\Programs\zFileTunnel-LF`, creates Start Menu/Desktop shortcuts for both `zFileTunnel Studio` and `zFileTunnel 服务端控制台` with the custom icon, an Agent KB shortcut and a per-user uninstall entry (Settings → Apps or Start Menu). The package contains all 6 executables (`zft_studio.exe`, `zft_server_gui.exe`, `zft_server.exe`, `zft_cli.exe`, `zft_mcp.exe`, `zft_selftest.exe`), web assets, docs, licenses, `assets/` icons, `agent-kb/` knowledge pack and `deps-manifest.json`; **no Python / Node.js / .NET / Java / VC++ runtime is required** — the Pascal runtime and LCL are statically linked and only Windows system DLLs are used. Switches: `/Q` silent install; the uninstaller accepts `-Quiet` and `-InstallDir`.
-- **Linux x86_64**: extract `zFileTunnel-LF_v5.2.2_linux-x86_64.tar.gz` and run `./install.sh` (`ZFT_INSTALL_DIR`, `ZFT_BIN_DIR` override paths). `install.sh` checks GTK2 runtime libraries (Debian/Ubuntu: `sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`), installs `~/.local/bin` symlinks, a desktop entry using `assets/zft_icon_256.png`, plus `assets/` and `agent-kb/`; `zft_server / zft_cli / zft_mcp / zft_selftest` need glibc only. Uninstall with `~/.local/opt/zFileTunnel-LF/uninstall.sh`.
+- **Windows x64**: run `zFileTunnel-LF_v5.2.3_windows-x64-setup.exe`. It installs to `%LOCALAPPDATA%\Programs\zFileTunnel-LF`, creates Start Menu/Desktop shortcuts for both `zFileTunnel Studio` and `zFileTunnel 服务端控制台` with the custom icon, an Agent KB shortcut and a per-user uninstall entry (Settings → Apps or Start Menu). The package contains all 6 executables (`zft_studio.exe`, `zft_server_gui.exe`, `zft_server.exe`, `zft_cli.exe`, `zft_mcp.exe`, `zft_selftest.exe`), web assets, docs, licenses, `assets/` icons, `agent-kb/` knowledge pack and `deps-manifest.json`; **no Python / Node.js / .NET / Java / VC++ runtime is required** — the Pascal runtime and LCL are statically linked and only Windows system DLLs are used. Switches: `/Q` silent install; the uninstaller accepts `-Quiet` and `-InstallDir`.
+- **Linux x86_64**: extract `zFileTunnel-LF_v5.2.3_linux-x86_64.tar.gz` and run `./install.sh` (`ZFT_INSTALL_DIR`, `ZFT_BIN_DIR` override paths). `install.sh` checks GTK2 runtime libraries (Debian/Ubuntu: `sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`), installs `~/.local/bin` symlinks, a desktop entry using `assets/zft_icon_256.png`, plus `assets/` and `agent-kb/`; `zft_server / zft_cli / zft_mcp / zft_selftest` need glibc only. Uninstall with `~/.local/opt/zFileTunnel-LF/uninstall.sh`.
 - **macOS**: L3 source-level support, not built on real hardware here. With Xcode CLT and Lazarus/FPC, run `installers/macos/build_and_install.sh` from the source tree to build the Cocoa desktop binary, create `zFileTunnel Studio.app` with `zft.icns`, and install to `~/.local/opt/zFileTunnel-LF` (including `assets/` and `agent-kb/`); run `zft_selftest` to verify.
 
 ### Starting the server (with web console)
 
-```powershell
+``powershell
 zft_server.exe --root .\deploy\www --listen 0.0.0.0:9897 --password-file .\server.pass --web 0.0.0.0:9898 --client-dir .\clients
-```
+``
 
 The password may also come from `ZFT_PASSWORD`; without `--password` the server prompts interactively. It prints `root / listen / advert / app / label / readonly / chunk / web / clients` on startup and `calls / auths / bytes_up / bytes_down` on exit. Press Enter to stop.
 
@@ -119,12 +121,12 @@ The password may also come from `ZFT_PASSWORD`; without `--password` the server 
 
 ### Using the CLI client
 
-```powershell
+``powershell
 zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pass ls docs
 zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pass upload .\build\site.zip docs/site.zip --resume
 zft_cli.exe --endpoint 127.0.0.1:9897 --user deploy --password-file .\client.pass download docs/readme.txt .\readme.txt --resume
 zft_cli.exe --endpoint 127.0.0.1:9897 ping
-```
+``
 
 `ping` uses the low-level LingoFuse layer and needs no application authentication; use it to check whether the server is alive.
 
@@ -136,15 +138,15 @@ Run `zft_studio.exe` (`zft_studio` on Linux). A standalone Flux Workbench login 
 
 stdio mode (for Claude Desktop / Cursor etc.; pass the password via `--password-file` or `ZFT_PASSWORD`):
 
-```powershell
+``powershell
 zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=stdio
-```
+``
 
 HTTP mode (defaults to `127.0.0.1:19899/mcp`, override with `--http` and `--http-path`; always set `--token` in production):
 
-```powershell
+``powershell
 zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pass --local-root=.\mcp-local --transport=http --http=127.0.0.1:19899 --http-path=/mcp --token=change-me-mcp-token
-```
+``
 
 - Client configuration examples live in `installers/mcp-config.example.json`; the Z-AgentHub rules and config fragment are installed under `agent-kb/` (`mcp-config.z-agenthub.json`, `Z-AGENTHUB.md`, `AGENTS.md`, `TOOLS.md`).
 - Tools (14): `zft_ping`, `zft_list`, `zft_stat`, `zft_hash`, `zft_mkdir`, `zft_rename`, `zft_remove`, `zft_upload`, `zft_download`, `zft_upload_tree`, `zft_download_tree`, `zft_read_text`, `zft_write_text`, `zft_search`.
@@ -288,4 +290,4 @@ Original parts are MIT License, see [LICENSE](LICENSE); third-party attributions
 
 ## About the author
 
-Author: 老张 (PassByYou888). This project turns LingoFuse's encrypted transport into a practical everyday replacement for FTP so file deployment and maintenance are safer and simpler. Version 5.2.0 rebuilds the desktop studio around modern UI standards and mainstream FTP client habits; 5.2.1 fixes login-dialog focus and connection guidance; 5.2.2 fixes Web console dialog buttons; MCP provides 14 agent tools, and installers ship with custom icons and the Z-AgentHub knowledge pack, so Windows, Linux and browsers can all manage server files and AI tools can take over safely. Issues and PRs are welcome; compile and verify it yourself before adoption, and in production evaluate password management, exposed ports and backup policy first. Maintained since 2026; status follows repository commits and Issues.
+Author: 老张 (PassByYou888). This project turns LingoFuse's encrypted transport into a practical everyday replacement for FTP so file deployment and maintenance are safer and simpler. Version 5.2.0 rebuilds the desktop studio around modern UI standards and mainstream FTP client habits; 5.2.1 fixes login-dialog focus and connection guidance; 5.2.2 fixes Web console dialog buttons; 5.2.3 completes real-device UI acceptance and unifies modal dialogs, text cards, shortcuts and server launching; MCP provides 14 agent tools, and installers ship with custom icons and the Z-AgentHub knowledge pack, so Windows, Linux and browsers can all manage server files and AI tools can take over safely. Issues and PRs are welcome; compile and verify it yourself before adoption, and in production evaluate password management, exposed ports and backup policy first. Maintained since 2026; status follows repository commits and Issues.

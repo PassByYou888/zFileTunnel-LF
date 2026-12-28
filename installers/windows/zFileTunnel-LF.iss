@@ -1,5 +1,5 @@
 ; zFileTunnel-LF Windows 安装器（Inno Setup 6，与 Z-Studio 套件安装器同构）
-; 用法：ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DVersion=5.2.2 installers\windows\zFileTunnel-LF.iss
+; 用法：ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DVersion=5.2.3 installers\windows\zFileTunnel-LF.iss
 ; 与旧 IExpress SFX 相比：标准向导/进度/取消/静默安装，完整携带 zft_server_gui 图形服务端、z_ipc_64.dll 与 assets\icons\ui。
 
 #ifndef StageDir
@@ -9,7 +9,7 @@
   #define OutputDir "..\dist"
 #endif
 #ifndef Version
-  #define Version "5.2.2"
+  #define Version "5.2.3"
 #endif
 
 #define MyAppName "zFileTunnel-LF"
@@ -93,7 +93,7 @@ Name: "{autodesktop}\zFileTunnel 服务端控制台"; Filename: "{app}\bin\zft_s
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\zFileTunnel-LF"; Flags: deletekey
 
 [Run]
-Filename: "{app}\bin\{#MyAppExeName}"; WorkingDir: "{app}\bin"; Description: "{cm:LaunchProgram,#MyAppDisplayName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\bin\{#MyAppExeName}"; WorkingDir: "{app}\bin"; Description: "启动 zFileTunnel Studio（加密文件传输客户端）"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\bin\zft_server_gui.exe"; WorkingDir: "{app}\bin"; Description: "打开 zFileTunnel 服务端控制台（推荐）"; Flags: nowait postinstall skipifsilent unchecked
 
 [UninstallDelete]

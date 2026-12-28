@@ -3,7 +3,7 @@
 # Usage: bash installers/linux/build_linux_package.sh [out_dir]
 set -euo pipefail
 
-VERSION="5.2.2"
+VERSION="5.2.3"
 PRODUCT="zFileTunnel-LF"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${1:-$REPO_ROOT/installers/dist}"

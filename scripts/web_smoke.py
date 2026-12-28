@@ -119,7 +119,7 @@ def main():
     # ---- Public API ----
     st, h, meta = c.json("GET", "/api/meta")
     check("GET /api/meta", st == 200 and meta.get("ok") and
-          meta.get("app") == "zFileTunnel" and meta.get("version") == "5.2.2", meta)
+          meta.get("app") == "zFileTunnel" and meta.get("version") == "5.2.3", meta)
 
     st, h, clients = c.json("GET", "/api/clients")
     names = [x.get("name") for x in clients.get("clients", [])]

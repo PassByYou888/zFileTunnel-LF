@@ -48,7 +48,7 @@
 - `zft_server.exe --version` 输出 `5.2.2`；`--help` 输出完整中文参数说明；Windows 控制台 UTF-8 输出正常，无 `????` 乱码，无参双击进入“一键本地分享”，出错自动停留。
 - `zft_server_gui.exe --auto --shot=<png>` 实测（1120×820 全新 LFM 布局，`-B`/`--build-all` 重新嵌入资源）：自动拉起子进程 `zft_server.exe`，状态卡显示“服务运行中”，四行详情（服务地址、Web 控制台、共享文件夹、局域网提示）完整不裁切；`TZToggleSwitch`（只读共享 / 启动后自动打开 Web 控制台）文案与开关完整；日志区为 YaHei 字体、路径已清洗为 `~\zFileTunnelShare` 与 `<安装目录>\clients`，未出现裁切。
 - 图形服务端截图：`docs/screenshots/zft_server_gui.png`（单窗体客户区 1120×820）。
-- 图形服务端真实点击（Windows，AIBASE1）：用桌面自动化按真实坐标/控件点击「启动服务」「复制信息」「停止」「随机生成」「关闭」及短口令警告弹窗「OK」，结果与上节一致；复制到剪贴板的摘要包含服务地址、Web 控制台地址、共享文件夹与口令，停止后按钮状态恢复。
+- 图形服务端真实点击（Windows 主机）：用桌面自动化按真实坐标/控件点击「启动服务」「复制信息」「停止」「随机生成」「关闭」及短口令警告弹窗「OK」，结果与上节一致；复制到剪贴板的摘要包含服务地址、Web 控制台地址、共享文件夹与口令，停止后按钮状态恢复。
 
 ## 5. 桌面图形界面 `zft_studio`（5.2.0 整体重设计，5.2.1 登录修复，5.2.2 延续并刷新截图）
 
@@ -96,3 +96,33 @@
 - **图形界面交互**：`--smoke` 自动流程覆盖了登录、双栏列表、上传/下载、目录管理、队列、日志、MCP 页、主题与窄窗布局，但未逐一模拟人工鼠标双击、拖拽与系统剪贴板粘贴等全部手势。
 - **Linux 图形界面**：`zft_server_gui` 仅提供 Windows 版本；Linux 上 `zft_studio` 在 Xvfb + GTK2 实测，未在真实桌面环境做多 DPI/输入法长测。
 - **非 ASCII 服务口令跨平台**：认证密钥派生直接使用口令原生字节，建议跨平台部署使用 ASCII 强口令（至少 16 位）。
+
+## 9. 5.2.3 真机 UI 验收记录（2026-12-29）
+
+本轮按知识库《UI 程序必须真实使用测试与完美主义验收》主线，对全部界面入口做真实启动、真实键鼠操作、逐窗截图目检与缺陷即修即回归：
+
+- **桌面 Studio（zft_studio，真实键鼠 + Windows UI Automation 点击/输入）**
+  - 登录窗（浅/深色）逐项输入口令、错误口令提示、粘贴连接摘要、连接成功进入主窗。
+  - 默认浅色主窗；深色切换为会话内切换，单次点击不再双触发（修复 `TZFlatButton/TZRailButton` MouseUp 重复 Click）。
+  - 本地/远端双栏：目录进入、返回上级、刷新、上传中文文件名 `中文小文件.txt`（UTF-8 路径令牌 + `u8hex:` AAD，修复 `bad_tag`）与二进制 `图片/界面预览.png`，落盘大小与 SHA-256 与本地一致；下载远端文件到本地并校验。
+  - 新建/重命名/删除：5 处原生 `InputBox/MessageDlg` 全部替换为 `zftstudio.modal.lfm/.pas` 统一 Flux Workbench 模态框；实测空名校验红字、Enter 确认、Esc 取消、「取消/创建」「取消/保存」「取消/删除」按钮、危险按钮配色与中文输入法输入。
+  - 帮助页 / MCP 页：修复 `TFTCardBoard.Relayout` 在 GDI+ 表面创建前调用 `MeasureWrapped` 导致卡片按单行估高的裁剪缺陷；帮助页全部卡片文本完整，MCP 页 14 工具卡片首屏完整显示 3 行且可滚动；「复制配置」「刷新状态」按钮真实点击反馈正常。
+  - 「服务端」导航按钮：点击启动 `zft_server_gui.exe` 并前置；再次点击复用已有窗口，不再生成隐藏重复实例。
+  - 补全帮助页列出的快捷键：F1 帮助、F5 刷新、Ctrl+N 连接、Ctrl+Shift+N 新建文件夹、Ctrl+Shift+U 上传、Ctrl+J 队列、Ctrl+Q 退出（与原有 Delete/F2/Ctrl+C/V/A 并存），实测 F1/Ctrl+J 生效。
+  - 主窗关闭再开默认恢复浅色；最大化/还原布局正常。已知边界：Windows 系统原生右键菜单属于弹出窗口，自动化抓图不包含菜单表面，未纳入截图归档。
+- **图形服务端（zft_server_gui，真实键鼠）**
+  - 默认浅色界面；共享文件夹选择打开中文目录选择框并定位当前共享目录；「随机生成」口令、只读/自动打开 Web 开关、端口输入可用。
+  - 设置共享目录后点击「启动服务」→ 状态变为运行中、输入框锁定、日志输出服务地址/口令/Web 地址；实测 `http://127.0.0.1:19998/` 返回 200、`/api/meta` 返回版本 5.2.3；点击「复制信息」写入剪贴板并可被 Studio/客户端解析；点击「停止」后状态复位并重新可编辑。
+  - 深色主题下修复运行日志控件原生白滚动条贯穿深色卡片的问题（深色隐藏原生滚动条，滚轮/键盘仍可滚动）；恢复浅色后关闭。
+- **控制台服务端（zft_server）**：`--help` 中文帮助完整无乱码、无闪退；带参运行与无参「一键本地分享」逻辑沿用 5.2.2 的 UTF-8 控制台修复，本轮继续用其承载 Web 实测（9897/9898）。
+- **Web 控制台（内置浏览器 `browserId=bib` 真实操作，1366 视口缩放到内置 793×800）**：登录页/错误口令内联提示/登录成功/双栏控制台/传输面板/下载客户端弹窗/新建文件夹弹窗/深浅色切换；本轮修复并回归：新建文件夹空名提交出现内联红字且不关闭弹窗；移动端汉堡菜单打开后关闭按钮/遮罩/Escape 均能复位侧栏并同步 `aria-expanded`；`node --check web/app.js` 通过，`scripts/embed_web.py` 重生成 `Z.FileTunnel.WebAssets.pas`。
+- **安装器/卸载器**：见下一节 5.2.3 安装包构建与安装/卸载实测记录。
+### 5.2.3 构建、自动化与安装器实测补充
+
+- `build.ps1 -Clean`（输出到临时构建目录）：6/6 可执行文件成功（zft_server / zft_cli / zft_selftest / zft_mcp / zft_studio / zft_server_gui），`assets/` 179 个图标资源自动随包复制。
+- `zft_selftest.exe`：`RESULT pass=63 fail=0`。
+- `zft_studio --smoke --auto --theme=light` 与 `--theme=dark`：均 `SMOKE_OK pass=57 fail=0`，并重新生成 `docs/screenshots/` 中 Windows Studio 浅/深色主窗、登录、MCP、窄窗 8 张截图；`zft_server_gui --auto --shot` 重新生成 `zft_server_gui.png`。
+- `scripts/web_smoke.py` 对 5.2.3 服务端实测：`RESULT pass=35 fail=0`。
+- Windows 安装包构建：`zFileTunnel-LF_v5.2.3_windows-x64-setup.exe`（7.6 MB，SHA-256 `7842998fcc5cfb519252ba8503c40095767d3505f444b5ebebbe435b78c6dcc7`）、portable zip 与 `SHA256SUMS-windows-v5.2.3.txt` 生成成功。
+- 安装向导 UI 实测：语言选择（简体中文）→ 目标位置（可自定义目录）→ 附加任务（桌面快捷方式）→ 准备安装摘要 → 安装完成页；发现并修复完成页第一个勾选项显示 `#MyAppDisplayName` 占位符的缺陷，重打包后确认显示「启动 zFileTunnel Studio（加密文件传输客户端）」与「打开 zFileTunnel 服务端控制台（推荐）」。安装副本 `bin/zft_selftest.exe` 实测 `pass=63 fail=0`，`build-info.json` version 为 `5.2.3`。
+- 卸载向导 UI 实测：中文确认框「您确认要完全移除 zFileTunnel-LF 及其所有组件吗？」→「是(Y)」→ 完成提示；若安装后的 Studio 仍在运行，Windows 会保留被占用的文件并提示可手动删除（应用关闭后安装目录可清理）；静默卸载脚本亦正常工作。

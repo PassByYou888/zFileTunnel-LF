@@ -1,9 +1,9 @@
-# 界面设计说明（zft_studio / zft_server_gui / Web 控制台，5.2.2 Flux Workbench）
+# 界面设计说明（zft_studio / zft_server_gui / Web 控制台，5.2.3 Flux Workbench）
 
 ## 1. 设计目标与知识库基线
 
 - 定位：与 Z 系工具体系统一的跨平台加密文件工作室、服务端控制台与 Web 控制台。5.2.0 在 5.1.0
-  「Z-Studio 2.15 Flux Workbench」主壳基础上做整体重设计；5.2.1 修复登录窗焦点、支持粘贴服务端连接摘要并补充中文校验提示；5.2.2 修复 Web 控制台弹窗页脚按钮（「关闭」「知道了」等无回调按钮）报 `b.onClick is not a function` 且弹窗不关闭的问题，并新增真实浏览器点击回归。设计要点：
+  「Z-Studio 2.15 Flux Workbench」主壳基础上做整体重设计；5.2.1 修复登录窗焦点、支持粘贴服务端连接摘要并补充中文校验提示；5.2.2 修复 Web 控制台弹窗页脚按钮（「关闭」「知道了」等无回调按钮）报 `b.onClick is not a function` 且弹窗不关闭的问题，并新增真实浏览器点击回归；5.2.3 完成全部界面的真机 UI 验收：Studio 统一使用 Flux Workbench 自绘模态框（`zftstudio.modal.lfm/.pas`，替代系统 InputBox/MessageDlg）、修复帮助页与 MCP 页卡片高度测量过早导致的文字裁剪、补齐帮助页列出的快捷键、点击「服务端」复用并前置已有图形服务端窗口；图形服务端深色主题隐藏系统白滚动条；Web 控制台补空名校验与移动侧栏关闭复位。设计要点：
   - **统一浅色默认**：`zft_studio`、`zft_server_gui` 与 Web 控制台启动均为浅色（`#F2F5FB` 画布 + 白卡 +
     靛紫 `#4F46E5 → #7C3AED` 强调），深色只在会话内由主题按钮临时切换，不再作为启动或跟随系统的默认外观；
   - **统一品牌与控件**：品牌瓦片、导航激活瓦片、主按钮与弹窗头部统一使用靛紫渐变；`TZCardPanel` 圆角 16、
@@ -42,14 +42,14 @@
 │ [服务端]     │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
 │              │ ┌ CardQueue（传输队列）──────────┐ ┌ CardLog（活动日志，自动换行）────┐ │
 │ [主题]       │ │ 方向 / 大小 / 进度 / 状态         │ │ 时间戳 + 操作记录                 │ │
-│ v5.2.2       │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
+│ v5.2.3       │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
 ├──────────────┴────────────────────────────────────────────────────────────────────────────┤
 │ PnlStatus (28)：连接状态与提示（左）                                  版本与端点信息（右）│
 └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - 顶部：76 px 左侧图标轨（44×44 渐变 Z 品牌瓦片、激活项 46×42 圆角 14 渐变瓦片、24 px 图标、12 px
-  粗体标签、底部主题与 `v5.2.2`）；64 px 顶栏左侧标题/副标题、中部连接信息、右侧断开与刷新按钮；28 px 状态条。
+  粗体标签、底部主题与 `v5.2.3`）；64 px 顶栏左侧标题/副标题、中部连接信息、右侧断开与刷新按钮；28 px 状态条。
 - 文件列表 `TFTFileList`：行高 60、表头 38；38×38 图标瓦片、名称 14.8 px 粗体、元信息 12.4 px；选中行为
   圆角 15 的浅靛底 + 左侧 4 px 靛紫指示条；滚动条加宽 4 px。队列 `TFTQueueList` 行高 48、表头 32、
   进度条 7 px、斑马行圆角；MCP/帮助卡片板 `TFTCardBoard` 圆角 14、图标 30 px 柔和瓦片、标题 14.8 px。
@@ -68,8 +68,8 @@
 
 ## 3. 服务端控制台（`zftserverguimain.lfm`，默认 1120×820）
 
-- 同一套 76 px 图标轨（服务 / 控制台 / 共享夹 / 主题 / 版本 `v5.2.2`）+ 76 px 顶栏（「服务端控制台」+
-  副标题 + 紫色胶囊徽标 `ZFT 5.2.2`）。
+- 同一套 76 px 图标轨（服务 / 控制台 / 共享夹 / 主题 / 版本 `v5.2.3`）+ 76 px 顶栏（「服务端控制台」+
+  副标题 + 紫色胶囊徽标 `ZFT 5.2.3`）。
 - `CardStart`（高 240）：共享文件夹路径与「选择文件夹」、访问口令（掩码 + 随机生成）、服务端口、Web 端口；
   输入框嵌在圆角 `PnlHost/PnlUser/PnlPassword` 壳中；只读共享与自动打开 Web 控制台改为 `TZToggleSwitch`
   （宽 360 / 270，文案完整不裁切）。
@@ -82,7 +82,7 @@
 ## 4. 登录窗口（`zftstudio.login.lfm`，480×590）
 
 - 独立模态对话框，`TZDialogHeader`（高 102，48×48 靛紫渐变图标瓦片 + 标题「连接到服务器」+ 副标题
-  「zFileTunnel 加密隧道 · 安全传输文件」+ 徽标 `ZFT 5.2.2`）+ `CardBody` 白色圆角 18 卡片。
+  「zFileTunnel 加密隧道 · 安全传输文件」+ 徽标 `ZFT 5.2.3`）+ `CardBody` 白色圆角 18 卡片。
 - 站点选择：`BtnSites` 圆角按钮 + 运行时 `TPopupMenu`（新建连接、已保存站点菜单），替代原生 `TComboBox`；
   服务器地址、用户名、口令分别放入圆角输入壳 `PnlHost/PnlUser/PnlPassword`；`ChkSaveSite` 改为
   `TZToggleSwitch`（紫色胶囊，只保存地址与用户名，不保存口令）；`LblError` 内联报错。
@@ -140,7 +140,7 @@
 - 登录窗口：`docs/screenshots/zft_studio_login_light.png`、`docs/screenshots/zft_studio_login_dark.png`
 - MCP 页：`docs/screenshots/zft_studio_mcp_light.png`、`docs/screenshots/zft_studio_mcp_dark.png`
 - 窄窗 1120×720：`docs/screenshots/zft_studio_narrow_light.png`、`docs/screenshots/zft_studio_narrow_dark.png`
-- 图形服务端控制台（5.2.2 重设计，服务运行中）：`docs/screenshots/zft_server_gui.png`
+- 图形服务端控制台（5.2.3 重设计，服务运行中）：`docs/screenshots/zft_server_gui.png`
 - Web 控制台：`web_login_light.png`、`web_login_dark.png`、`web_console_light.png`、`web_console_dark.png`、
   `web_newfolder_light.png`、`web_clients_light.png`（均在 `docs/screenshots/`）
 - Linux 桌面（GTK2 + Xvfb，5.2.2 smoke 58/0）：`zft_studio_linux_light.png`、`zft_studio_linux_dark.png`、`zft_studio_linux_login_light.png`、`zft_studio_linux_login_dark.png`、`zft_studio_linux_mcp_light.png`、`zft_studio_linux_mcp_dark.png`、`zft_studio_linux_narrow_light.png`、`zft_studio_linux_narrow_dark.png`（与 Windows 同一套 `.lfm/.pas` 与自绘控件源码）。
