@@ -74,6 +74,7 @@ type
     procedure BtnSitesClick(Sender: TObject);
     procedure SiteMenuItemClick(Sender: TObject);
     procedure EdtHostChange(Sender: TObject);
+    procedure EdtPasswordChange(Sender: TObject);
     procedure BtnDemoClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
     procedure BtnLoginClick(Sender: TObject);
@@ -83,6 +84,7 @@ type
     FSites: array of TSavedSite;
     FUseDemo: Boolean;
     FBusy: Boolean;
+    FApplyingSummary: Boolean;
     FSiteMenu: TPopupMenu;
     function SiteIndexByName(const AName: string): Integer;
     procedure RebuildSiteMenu;
@@ -90,6 +92,8 @@ type
     procedure SaveSitesAndLast;
     procedure SetError(const AMsg: string);
     procedure LoadIntoFields(const AHost, AUser: string);
+    function ResolveEndpoint(out AEndpoint, AError: string): Boolean;
+    function TryApplyConnectionSummary(const Raw: string): Boolean;
     procedure AttemptConnect;
   public
     procedure SetLightTheme(ALight: Boolean);
@@ -110,6 +114,7 @@ begin
   FAttempt := nil;
   FUseDemo := False;
   FBusy := False;
+  FApplyingSummary := False;
   SetLength(FSites, 0);
   SetLightTheme(True);
   LoadSites;
@@ -364,18 +369,150 @@ begin
   LblError.Font.Color := GZFTPalette.Danger;
 end;
 
+function ValidHostText(const S: string): Boolean;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := S <> '';
+  if not Result then Exit;
+  for I := 1 to Length(S) do
+  begin
+    C := S[I];
+    if not (C in ['A'..'Z', 'a'..'z', '0'..'9', '.', '-', '_']) then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
+function ExtractLabelValue(const Raw, LabelText: string): string;
+const
+  Delims: array[0..9] of string = (
+    ' ', #9, #10, #13, '，', ',', '；', ';', '·', '|');
+var
+  P, I, Cut: Integer;
+begin
+  Result := '';
+  P := Pos(LabelText, Raw);
+  if P <= 0 then Exit;
+  Result := Trim(Copy(Raw, P + Length(LabelText), MaxInt));
+  Cut := 0;
+  for I := Low(Delims) to High(Delims) do
+  begin
+    P := Pos(Delims[I], Result);
+    if (P > 0) and ((Cut = 0) or (P < Cut)) then
+      Cut := P;
+  end;
+  if Cut > 0 then
+    Result := Trim(Copy(Result, 1, Cut - 1));
+end;
+
+function TFormZFLogin.TryApplyConnectionSummary(const Raw: string): Boolean;
+var
+  Endpoint, Pwd: string;
+begin
+  Result := False;
+  if (Pos('服务地址', Raw) <= 0) or (Pos('口令', Raw) <= 0) then Exit;
+  Endpoint := ExtractLabelValue(Raw, '服务地址：');
+  if Endpoint = '' then Endpoint := ExtractLabelValue(Raw, '服务地址:');
+  Pwd := ExtractLabelValue(Raw, '口令：');
+  if Pwd = '' then Pwd := ExtractLabelValue(Raw, '口令:');
+  if (Endpoint = '') or (Pwd = '') then Exit;
+  FApplyingSummary := True;
+  try
+    EdtHost.Text := Endpoint;
+    EdtPassword.Text := Pwd;
+    if Trim(EdtUser.Text) = '' then EdtUser.Text := 'user';
+  finally
+    FApplyingSummary := False;
+  end;
+  FUseDemo := False;
+  SetError('');
+  Result := True;
+end;
+
+function TFormZFLogin.ResolveEndpoint(out AEndpoint, AError: string): Boolean;
+var
+  Raw, LowerRaw, HostPart, PortPart: string;
+  P, Port: Integer;
+begin
+  AEndpoint := '';
+  AError := '';
+  Raw := Trim(EdtHost.Text);
+  if Raw = '' then
+  begin
+    AError := '请填写服务器地址（例如 127.0.0.1:9897）。';
+    Exit(False);
+  end;
+  if (Pos(#10, Raw) > 0) or (Pos(#13, Raw) > 0) or (Pos('服务地址', Raw) > 0) or
+     (Pos('Web 控制台', Raw) > 0) or (Pos('口令：', Raw) > 0) then
+  begin
+    AError := '请只填写服务地址（主机:端口），例如 127.0.0.1:9897。';
+    Exit(False);
+  end;
+  LowerRaw := LowerCase(Raw);
+  if (Copy(LowerRaw, 1, 7) = 'http://') or (Copy(LowerRaw, 1, 8) = 'https://') then
+  begin
+    if Pos(':9898', Raw) > 0 then
+      AError := '这是 Web 控制台地址（端口 9898）；客户端请填服务地址 127.0.0.1:9897。'
+    else
+      AError := '请填写服务地址（主机:端口），例如 127.0.0.1:9897，不要填 http:// 地址。';
+    Exit(False);
+  end;
+  // The generated server password starts with ZFT-; catching it here prevents
+  // pasting a password into the address box and waiting for a 15 s timeout.
+  if (Pos(' ', Raw) > 0) or (Copy(UpperCase(Raw), 1, 4) = 'ZFT-') then
+  begin
+    AError := '地址框里看起来是口令；请把口令填到「口令」框，地址填 127.0.0.1:9897。';
+    Exit(False);
+  end;
+  P := Pos(':', Raw);
+  if P = 0 then
+  begin
+    if not ValidHostText(Raw) then
+    begin
+      AError := '服务器地址格式应为 主机:端口，例如 127.0.0.1:9897。';
+      Exit(False);
+    end;
+    AEndpoint := Raw + ':9897';
+    Exit(True);
+  end;
+  HostPart := Trim(Copy(Raw, 1, P - 1));
+  PortPart := Trim(Copy(Raw, P + 1, MaxInt));
+  if not ValidHostText(HostPart) then
+  begin
+    AError := '服务器地址格式应为 主机:端口，例如 127.0.0.1:9897。';
+    Exit(False);
+  end;
+  if (PortPart = '') or (not TryStrToInt(PortPart, Port)) or (Port < 1) or (Port > 65535) then
+  begin
+    AError := '端口必须是 1～65535 之间的数字，例如 127.0.0.1:9897。';
+    Exit(False);
+  end;
+  AEndpoint := HostPart + ':' + IntToStr(Port);
+  Result := True;
+end;
+
 procedure TFormZFLogin.AttemptConnect;
 var
-  Err: string;
+  Err, Endpoint, ErrMsg: string;
 begin
   if FBusy then Exit;
   SetError('');
-  if Trim(EdtHost.Text) = '' then
+  if not ResolveEndpoint(Endpoint, ErrMsg) then
   begin
-    SetError('请填写服务器地址（例如 127.0.0.1:9897）。');
-    if Visible and EdtHost.CanFocus then EdtHost.SetFocus;
+    SetError(ErrMsg);
+    if Visible and EdtHost.CanFocus then
+    begin
+      EdtHost.SetFocus;
+      EdtHost.SelectAll;
+    end;
     Exit;
   end;
+  if EdtHost.Text <> Endpoint then
+    EdtHost.Text := Endpoint;
   if Trim(EdtUser.Text) = '' then
   begin
     SetError('请填写用户名。');
@@ -390,11 +527,18 @@ begin
   end;
   FBusy := True;
   try
+    BtnLogin.Enabled := False;
+    BtnDemo.Enabled := False;
+    BtnCancel.Enabled := False;
+    LblError.Font.Color := GZFTPalette.Muted;
+    LblError.Caption := '正在连接 ' + Endpoint + ' …';
+    Application.ProcessMessages;
     Err := '';
     if Assigned(FAttempt) then
-      FAttempt(Self, Trim(EdtHost.Text), Trim(EdtUser.Text), EdtPassword.Text, Err);
+      FAttempt(Self, Endpoint, Trim(EdtUser.Text), EdtPassword.Text, Err);
     if Err = '' then
     begin
+      LblError.Caption := '';
       SaveSitesAndLast;
       ModalResult := mrOk;
     end
@@ -405,6 +549,9 @@ begin
       EdtPassword.SelectAll;
     end;
   finally
+    BtnLogin.Enabled := True;
+    BtnDemo.Enabled := True;
+    BtnCancel.Enabled := True;
     FBusy := False;
   end;
 end;
@@ -413,11 +560,17 @@ procedure TFormZFLogin.FormShow(Sender: TObject);
 begin
   if Trim(EdtHost.Text) = '' then EdtHost.Text := '127.0.0.1:9897';
   if Trim(EdtUser.Text) = '' then EdtUser.Text := 'user';
-  if EdtPassword.Text <> '' then
-    EdtPassword.SetFocus
-  else
-    if Visible and EdtHost.CanFocus then EdtHost.SetFocus;
-  EdtHost.SelectAll;
+  // Host and user usually come prefilled from the settings; start in the
+  // password field so pasting the generated server password cannot overwrite
+  // the server address.
+  if Visible and EdtPassword.CanFocus then
+  begin
+    EdtPassword.SetFocus;
+    EdtPassword.SelStart := Length(EdtPassword.Text);
+    EdtPassword.SelLength := 0;
+  end
+  else if Visible and EdtHost.CanFocus then
+    EdtHost.SetFocus;
 end;
 
 procedure TFormZFLogin.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -436,8 +589,16 @@ end;
 
 procedure TFormZFLogin.EdtHostChange(Sender: TObject);
 begin
+  if FApplyingSummary then Exit;
+  if TryApplyConnectionSummary(EdtHost.Text) then Exit;
   FUseDemo := False;
   if LblError.Caption <> '' then SetError('');
+end;
+
+procedure TFormZFLogin.EdtPasswordChange(Sender: TObject);
+begin
+  if FApplyingSummary then Exit;
+  TryApplyConnectionSummary(EdtPassword.Text);
 end;
 
 procedure TFormZFLogin.BtnDemoClick(Sender: TObject);

@@ -43,7 +43,7 @@ uses
   {$IFDEF MSWINDOWS}, Registry, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_STUDIO_VERSION = '5.2.0';
+  C_ZFT_STUDIO_VERSION = '5.2.1';
 
 type
   TLocalItem = record
@@ -1286,8 +1286,20 @@ begin
   try
     if not NewClient.Connect(Trim(AEndpoint), APassword, Trim(AUser), 15000) then
     begin
-      AError := '连接失败 [' + NewClient.LastCode + ']：' + NewClient.LastError;
-      AddLog(AError);
+      if NewClient.LastCode = C_FT_E_AUTH_FAILED then
+        AError := '口令不正确：请核对服务端当前显示的口令（区分大小写）。'
+      else if NewClient.LastCode = C_FT_E_TRANSPORT then
+      begin
+        if Pos('not found', LowerCase(NewClient.LastError)) > 0 then
+          AError := '无法连接到 ' + Trim(AEndpoint) + '：请确认服务端已启动，且地址与端口正确。'
+        else if Pos('rejected endpoint', LowerCase(NewClient.LastError)) > 0 then
+          AError := '服务地址格式无效，请填写 主机:端口（例如 127.0.0.1:9897）。'
+        else
+          AError := '连接失败：无法访问 ' + Trim(AEndpoint) + '，请检查服务端与网络。';
+      end
+      else
+        AError := '连接失败 [' + NewClient.LastCode + ']：' + NewClient.LastError;
+      AddLog('连接失败 [' + NewClient.LastCode + ']：' + NewClient.LastError);
       NewClient.Free;
       FClient := nil;
       FLastEndpoint := '';
@@ -3210,14 +3222,60 @@ begin
     L.SetSettingsFile(FSettingsFile);
     L.SetLightTheme(FLight);
     L.Attempt := @LoginAttempt;
+    L.Show;
+    Application.ProcessMessages;
+    SmokeCheck('login_focus_password', L.ActiveControl = L.EdtPassword,
+      L.EdtHost.Text + ' | focus=' + L.ActiveControl.Name);
+    L.Hide;
+    L.EdtHost.Text := '服务地址：127.0.0.1:19897  ·  用户名任意  ·  口令：zft-local-demo';
+    SmokeCheck('login_paste_summary_host',
+      (L.EdtHost.Text = '127.0.0.1:19897') and (L.EdtPassword.Text = 'zft-local-demo'),
+      L.EdtHost.Text);
+    L.EdtHost.Text := '127.0.0.1';
+    L.EdtPassword.Text := '';
+    L.EdtPassword.Text := '服务地址：127.0.0.1:19897  ·  用户名任意  ·  口令：zft-local-demo';
+    SmokeCheck('login_paste_summary_password',
+      (L.EdtHost.Text = '127.0.0.1:19897') and (L.EdtPassword.Text = 'zft-local-demo'),
+      L.EdtHost.Text);
     L.EdtHost.Text := '';
     L.EdtUser.Text := 'demo';
     L.EdtPassword.Text := 'zft-local-demo';
     L.TryLogin;
     SmokeCheck('login_validation_blocks_empty_host',
       (Trim(L.LblError.Caption) <> '') and (L.ModalResult = mrNone), L.LblError.Caption);
+    L.EdtHost.Text := 'ZFT-ABCDEFGH';
+    L.EdtUser.Text := 'user';
+    L.EdtPassword.Text := 'TestPass1234';
+    L.TryLogin;
+    SmokeCheck('login_password_not_in_host',
+      (Pos('口令', L.LblError.Caption) > 0) and (L.ModalResult = mrNone), L.LblError.Caption);
+    L.EdtHost.Text := 'http://127.0.0.1:9898/';
+    L.EdtUser.Text := 'user';
+    L.EdtPassword.Text := 'TestPass1234';
+    L.TryLogin;
+    SmokeCheck('login_web_url_hint',
+      (Pos('Web', L.LblError.Caption) > 0) and (Pos('9897', L.LblError.Caption) > 0) and
+      (L.ModalResult = mrNone), L.LblError.Caption);
+    L.EdtHost.Text := '127.0.0.1';
+    L.EdtUser.Text := 'user';
+    L.EdtPassword.Text := '';
+    L.TryLogin;
+    SmokeCheck('login_default_port_normalized',
+      (L.EdtHost.Text = '127.0.0.1:9897') and (Pos('口令', L.LblError.Caption) > 0) and
+      (L.ModalResult = mrNone), L.EdtHost.Text + ' | ' + L.LblError.Caption);
     SmokeCheck('login_flux_kit', (L.Header is TZDialogHeader) and (L.BtnLogin is TZFlatButton), 'login kit');
     L.SetSettingsFile(FSettingsFile);
+    L.EdtHost.Text := '127.0.0.1:19897';
+    L.EdtUser.Text := 'demo';
+    L.EdtPassword.Text := 'wrong-password';
+    L.TryLogin;
+    SmokeCheck('login_wrong_password_message',
+      (Pos('口令', L.LblError.Caption) > 0) and (L.ModalResult = mrNone), L.LblError.Caption);
+    L.EdtHost.Text := '127.0.0.1:19897';
+    L.EdtUser.Text := 'demo';
+    L.EdtPassword.Text := 'zft-local-demo';
+    L.TryLogin;
+    SmokeCheck('login_dialog_success', (L.ModalResult = mrOk) and (FClient <> nil), L.LblError.Caption);
     ErrS := '';
     R := ConnectClient('127.0.0.1:19897', 'demo', 'zft-local-demo', ErrS);
     SmokeCheck('login_reattach', R and (FClient <> nil), ErrS);

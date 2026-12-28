@@ -27,7 +27,7 @@ object FormZFLogin: TFormZFLogin
     Title = '连接到服务器'
     Subtitle = 'zFileTunnel 加密隧道 · 安全传输文件'
     Glyph = 'link'
-    Badge = 'ZFT 5.2.0'
+    Badge = 'ZFT 5.2.1'
   end
   object CardBody: TZCardPanel
     Left = 16
@@ -190,6 +190,7 @@ object FormZFLogin: TFormZFLogin
         ParentFont = False
         PasswordChar = '*'
         TabOrder = 0
+        OnChange = EdtPasswordChange
       end
     end
     object ChkSaveSite: TZToggleSwitch
