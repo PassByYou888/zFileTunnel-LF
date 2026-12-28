@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="5.2.1"
+VERSION="5.2.2"
 PRODUCT="zFileTunnel-LF"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="${ZFT_INSTALL_DIR:-$HOME/.local/opt/$PRODUCT}"

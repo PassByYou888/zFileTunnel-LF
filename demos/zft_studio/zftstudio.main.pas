@@ -43,7 +43,7 @@ uses
   {$IFDEF MSWINDOWS}, Registry, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_STUDIO_VERSION = '5.2.1';
+  C_ZFT_STUDIO_VERSION = '5.2.2';
 
 type
   TLocalItem = record

@@ -20,7 +20,7 @@
   Output folder for setup.exe / portable.zip / SHA256SUMS. Defaults to <repo>\installers\dist.
 #>
 param(
-  [string]$Version = '5.2.1',
+  [string]$Version = '5.2.2',
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$BuildDir = '',
   [string]$OutDir = '',

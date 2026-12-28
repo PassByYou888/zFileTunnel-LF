@@ -48,7 +48,7 @@ uses
   Z.FileTunnel.Protocol, Z.FileTunnel.Client, Z.FileTunnel.MCP;
 
 const
-  VERSION = '5.2.1';
+  VERSION = '5.2.2';
 
 procedure WriteUsage;
 begin

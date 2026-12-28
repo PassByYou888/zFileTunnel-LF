@@ -51,7 +51,7 @@ uses
 
 const
   C_ZFT_MCP_PROTOCOL_DEFAULT = '2025-06-18';
-  C_ZFT_MCP_VERSION = '5.2.1';
+  C_ZFT_MCP_VERSION = '5.2.2';
   C_ZFT_MCP_SERVER_DEFAULT = 'zfiletunnel-mcp';
   C_ZFT_MCP_HTTP_PATH = '/mcp';
   C_ZFT_MCP_HTTP_DEFAULT = '127.0.0.1:19899';

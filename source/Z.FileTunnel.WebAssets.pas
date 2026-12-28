@@ -227,7 +227,7 @@ const
     #13#10 +
     '        <button type="button" class="side-theme" id="themeAppBtn"><span data-icon="sun"></span><span>切换主题</span></button>' +
     #13#10 +
-    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.2.1</span></div>' +
+    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.2.2</span></div>' +
     #13#10 +
     '      </div>' +
     #13#10 +
@@ -2980,9 +2980,23 @@ const
     #13#10 +
     '        try {' +
     #13#10 +
-    '          const result = await b.onClick();' +
+    '          // Footer buttons without an explicit handler are passive close' +
     #13#10 +
-    '          if (result !== false && b.autoClose !== false) closeModal();' +
+    '          // buttons ("关闭", "知道了"). Calling b.onClick() unconditionally' +
+    #13#10 +
+    '          // threw "b.onClick is not a function" in the toast when clicked.' +
+    #13#10 +
+    '          if (typeof b.onClick === ''function'') {' +
+    #13#10 +
+    '            const result = await b.onClick();' +
+    #13#10 +
+    '            if (result !== false && b.autoClose !== false) closeModal();' +
+    #13#10 +
+    '          } else if (b.autoClose !== false) {' +
+    #13#10 +
+    '            closeModal();' +
+    #13#10 +
+    '          }' +
     #13#10 +
     '        } catch (e) {' +
     #13#10 +

@@ -459,8 +459,15 @@
       btn.type = 'button';
       btn.addEventListener('click', async () => {
         try {
-          const result = await b.onClick();
-          if (result !== false && b.autoClose !== false) closeModal();
+          // Footer buttons without an explicit handler are passive close
+          // buttons ("关闭", "知道了"). Calling b.onClick() unconditionally
+          // threw "b.onClick is not a function" in the toast when clicked.
+          if (typeof b.onClick === 'function') {
+            const result = await b.onClick();
+            if (result !== false && b.autoClose !== false) closeModal();
+          } else if (b.autoClose !== false) {
+            closeModal();
+          }
         } catch (e) {
           toast(e.message || String(e), 'error');
         }
