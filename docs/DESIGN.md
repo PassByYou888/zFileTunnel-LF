@@ -1,4 +1,4 @@
-# 设计说明 · zFileTunnel-LF 5.0.0
+# 设计说明 · zFileTunnel-LF 5.1.0
 
 ## 1. 总体架构
 
@@ -22,7 +22,7 @@
 - **传输安全**：复用 LingoFuse 会话与加密网格，不另起明文通道；Web 用同源会话 Cookie。理由：避免 FTP 明文与旁路端口，暴露面收敛到单一入口。
 - **路径安全**：服务端与 MCP 双层路径沙箱，拒绝 `..` 与越界绝对路径。理由：防止智能体或客户端误操作宿主机。
 - **智能体接口**：MCP 协议 `2025-06-18`，工具粒度覆盖目录/文件/文本/搜索。理由：适配 Z-AgentHub，也兼容通用 MCP 客户端。
-- **桌面 UI**：Z-Studio 2.15 Flux Workbench 体系 + `.lfm` 窗体与 `.pas` 成对，禁止纯代码拼 UI；84 px 渐变品牌头 `TZDialogHeader`、`TZCardPanel` 卡片、`TZFlatButton` 胶囊按钮、自绘 `TFTFileList`/`TFTQueueList`/`TFTCardBoard` 与 72 张 Suite UI 图标；`ZFTStudioSurface` 在 Windows 走 GDI+ 双缓冲、Linux/macOS 走 LCL Canvas 回退。理由：与 Z 系工具体系界面统一，跨平台视觉一致，深色无白块。
+- **桌面 UI**：Z-Studio 2.15 Flux Workbench 体系 + `.lfm` 窗体与 `.pas` 成对，禁止纯代码拼 UI；登录窗 84 px 渐变品牌头 `TZDialogHeader`、主窗 76 px 图标导航轨 + 64 px 顶部命令栏、`TZCardPanel` 卡片、`TZFlatButton` 胶囊按钮、自绘 `TFTFileList`/`TFTQueueList`/`TFTCardBoard` 与 72 张 Suite UI 图标；`ZFTStudioSurface` 在 Windows 走 GDI+ 双缓冲、Linux/macOS 走 LCL Canvas 回退。理由：与 Z 系工具体系界面统一，跨平台视觉一致，深色无白块。
 - **响应式**：默认 1280×800；日志卡与队列卡之间可拖动分栏；<1120 px 隐藏日志卡；<1000 px 隐藏类型列并收缩工具栏；双文件卡等分不重叠。理由：窗口可自由缩放，1000×640 仍完整可用。
 - **图标**：`assets/zft.ico` 由 `windres` 生成 `.res` 嵌入 Windows exe；Linux 用 PNG；macOS 用 `.icns`。理由：三平台都有一致的青绿底白箭头品牌图标。
 - **安装**：Windows Inno Setup 6（`installers/windows/zFileTunnel-LF.iss`）+ `scripts/build_windows_installer.ps1`，用户级安装并自带 5 个 exe、`z_ipc_64.dll`、`assets/`、`docs/`、`web/`、`agent-kb/`；Linux tar.gz + `install.sh`；macOS 源码构建 `.app`。理由：无外部运行时依赖，向导/静默安装与卸载可靠。
