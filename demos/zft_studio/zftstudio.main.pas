@@ -40,10 +40,10 @@ uses
   Z.Core, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudioSurface, ZFTStudioUiKit,
   ZFTStudioWidgets,
   Z.FileTunnel.Protocol, Z.FileTunnel.LingoFuse, Z.FileTunnel.Client
-  {$IFDEF MSWINDOWS}, Registry, Windows{$ENDIF};
+  {$IFDEF MSWINDOWS}, Registry, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_STUDIO_VERSION = '5.0.0';
+  C_ZFT_STUDIO_VERSION = '5.1.0';
 
 type
   TLocalItem = record
@@ -122,26 +122,27 @@ type
     MiRemoteSep2: TMenuItem;
     MiRemoteDelete: TMenuItem;
     MiRemoteRefresh: TMenuItem;
-    Header: TZDialogHeader;
+    PnlRail: TZCardPanel;
+    BrandTile: TZCardPanel;
+    LblBrandMark: TLabel;
+    LblRailGroup: TLabel;
+    BtnNavFiles: TZRailButton;
+    BtnNavMcp: TZRailButton;
+    BtnNavHelp: TZRailButton;
+    BtnLaunchServer: TZRailButton;
+    BtnTheme: TZRailButton;
+    LblRailVer: TLabel;
     PnlStatus: TPanel;
     LblStatus: TLabel;
     LblStatusRight: TLabel;
     PnlBody: TPanel;
-    CardSide: TZCardPanel;
-    LblNavCaption: TLabel;
-    BtnNavFiles: TZFlatButton;
-    BtnNavMcp: TZFlatButton;
-    BtnNavHelp: TZFlatButton;
-    PnlNavSep: TPanel;
-    LblConnCaption: TLabel;
+    TopBar: TZCardPanel;
+    LblPageTitle: TLabel;
+    LblPageSub: TLabel;
     LblConnHost: TLabel;
     LblConnDetail: TLabel;
     BtnConnect: TZFlatButton;
-    PnlSideSep: TPanel;
-    LblSideHintCaption: TLabel;
-    LblSideHints: TLabel;
-    BtnTheme: TZFlatButton;
-    LblBuild: TLabel;
+    BtnRefreshTop: TZFlatButton;
     PnlContent: TPanel;
     PnlFilesPage: TPanel;
     CardToolbar: TZCardPanel;
@@ -218,6 +219,7 @@ type
     procedure BtnNavFilesClick(Sender: TObject);
     procedure BtnNavMcpClick(Sender: TObject);
     procedure BtnNavHelpClick(Sender: TObject);
+    procedure BtnLaunchServerClick(Sender: TObject);
     procedure BtnConnectClick(Sender: TObject);
     procedure BtnThemeClick(Sender: TObject);
     procedure ToolActionClick(Sender: TObject);
@@ -513,7 +515,7 @@ begin
     SL.Text := 'zFileTunnel-LF demo deployment directory' + LineEnding +
       'Use drag and drop, Ctrl+V paste, or the MCP tools to manage files.';
     SL.SaveToFile(IncludeTrailingPathDelimiter(Docs) + 'README.txt');
-    SL.Text := 'release notes' + LineEnding + 'v5.0 Flux Workbench studio + MCP';
+    SL.Text := 'release notes' + LineEnding + 'v5.1 Flux Workbench studio + MCP';
     SL.SaveToFile(IncludeTrailingPathDelimiter(Releases) + 'RELEASE_NOTES.txt');
     SL.Text := 'service=zfiletunnel' + LineEnding + 'mode=encrypted' + LineEnding;
     SL.SaveToFile(IncludeTrailingPathDelimiter(ARoot) + 'server.conf');
@@ -577,8 +579,8 @@ begin
       FQueueExpanded := Ini.ReadBool('layout', 'queue_expanded', True);
       if not FAutoMode then
       begin
-        W := Ini.ReadInteger('window', 'width', 1280);
-        H := Ini.ReadInteger('window', 'height', 800);
+        W := Ini.ReadInteger('window', 'width', 1360);
+        H := Ini.ReadInteger('window', 'height', 860);
         L := Ini.ReadInteger('window', 'left', 60);
         T := Ini.ReadInteger('window', 'top', 40);
         if (W >= 960) and (H >= 640) and (W < Screen.Width * 3) and (H < Screen.Height * 3) then
@@ -648,10 +650,9 @@ end;
 procedure TFormZFTStudio.UpdateThemeIndicator;
 begin
   if FLight then
-    BtnTheme.Caption := '切换深色主题'
+    BtnTheme.Hint := '当前浅色主题 · 点击切换深色'
   else
-    BtnTheme.Caption := '切换浅色主题';
-  BtnTheme.Hint := '切换主题（浅色 / 深色）';
+    BtnTheme.Hint := '当前深色主题 · 点击切换浅色';
   MiThemeSystem.Checked := FThemeMode = tmSystem;
   MiThemeLight.Checked := FThemeMode = tmLight;
   MiThemeDark.Checked := FThemeMode = tmDark;
@@ -745,6 +746,15 @@ begin
 
   PnlStatus.Color := GZFTPalette.Surface;
   PnlBody.Color := GZFTPalette.Bg;
+  PnlRail.FillColor := GZFTPalette.Surface;
+  PnlRail.Color := GZFTPalette.Surface;
+  TopBar.FillColor := GZFTPalette.Surface;
+  TopBar.Color := GZFTPalette.Surface;
+  BrandTile.FillColor := GZFTPalette.Accent;
+  BrandTile.Color := GZFTPalette.Accent;
+  BrandTile.Invalidate;
+  PnlRail.Invalidate;
+  TopBar.Invalidate;
   PnlContent.Color := GZFTPalette.Bg;
   PnlFilesPage.Color := GZFTPalette.Bg;
   PnlMcpPage.Color := GZFTPalette.Bg;
@@ -780,7 +790,7 @@ end;
 procedure TFormZFTStudio.LayoutFilesPage;
 var
   W, H, ToolH, QueueH, DualH: Integer;
-  Narrow, CompactSide: Boolean;
+  Narrow: Boolean;
 begin
   if not HandleAllocated then Exit;
   if (PnlContent = nil) or (PnlFilesPage = nil) then Exit;
@@ -812,13 +822,7 @@ begin
     LblRemoteTitle.Width := Max(80, CardRemote.ClientWidth - 58 - 96);
   end;
 
-  // Sidebar: hide the shortcut cheat-sheet when the window is too short to
-  // keep the theme button and build stamp clear of it.
-  CompactSide := CardSide.ClientHeight < 632;
-  LblSideHintCaption.Visible := not CompactSide;
-  LblSideHints.Visible := not CompactSide;
-
-  Narrow := ClientWidth < 1120;
+  Narrow := ClientWidth < 1240;
   CardLog.Visible := (not Narrow) and FQueueExpanded;
   SplitterQueue.Visible := CardLog.Visible;
   if FQueueExpanded then
@@ -845,7 +849,7 @@ begin
   LblQueueSummary.Visible := FQueueExpanded;
   CardQueue.Height := QueueH;
 
-  LblShortcutHint.Visible := W >= 900;
+  LblShortcutHint.Visible := W >= 1060;
   LblConnDetail.Visible := True;
   if LblLocalCount <> nil then UpdateLocalCount;
   if LblRemoteCount <> nil then UpdateRemoteCount;
@@ -863,7 +867,8 @@ begin
   if (W <= 0) or (H <= 0) then Exit;
   StateH := 150;
   CardMcpState.SetBounds(0, 0, W, StateH);
-  ToolsH := EnsureRange((H - StateH - 24) * 42 div 100, 180, 360);
+  if H >= 700 then ToolsH := 286
+  else ToolsH := EnsureRange((H - StateH - 24) * 42 div 100, 180, 360);
   CardMcpTools.SetBounds(0, StateH + 12, W, ToolsH);
   CardMcpDoc.SetBounds(0, StateH + 12 + ToolsH + 12, W, Max(110, H - (StateH + 12 + ToolsH + 12)));
   LblMcpState.Width := Max(240, W - 300);
@@ -1151,7 +1156,7 @@ begin
     UName := FClient.User;
     if FClient.ServerReadOnly then RoleText := '只读' else RoleText := '读写';
     LblConnHost.Caption := FClient.ServerLabel;
-    LblConnDetail.Caption := FLastEndpoint + LineEnding + '用户 ' + UName + ' · ' + RoleText + LineEnding + RemoteDisplayDir;
+    LblConnDetail.Caption := FLastEndpoint + ' · 用户 ' + UName + ' · ' + RoleText + ' · ' + RemoteDisplayDir;
     LblStatusRight.Caption := '已连接 · ' + Endpoint + ' · ' + UName;
     BtnConnect.Caption := '断开连接';
     BtnConnect.Glyph := 'unplug';
@@ -1160,7 +1165,7 @@ begin
   else
   begin
     LblConnHost.Caption := '未连接';
-    LblConnDetail.Caption := '点击下方按钮选择站点并登录';
+    LblConnDetail.Caption := '点击右侧「连接服务器」选择站点并登录';
     LblStatusRight.Caption := '未连接';
     BtnConnect.Caption := '连接服务器';
     BtnConnect.Glyph := 'plug';
@@ -1321,21 +1326,29 @@ begin
   PnlFilesPage.Visible := APage = 'files';
   PnlMcpPage.Visible := APage = 'mcp';
   PnlHelpPage.Visible := APage = 'help';
-  BtnNavFiles.Kind := zbkSecondary;
-  BtnNavMcp.Kind := zbkSecondary;
-  BtnNavHelp.Kind := zbkSecondary;
+  BtnNavFiles.Active := False;
+  BtnNavMcp.Active := False;
+  BtnNavHelp.Active := False;
   if APage = 'mcp' then
   begin
-    BtnNavMcp.Kind := zbkPrimary;
+    BtnNavMcp.Active := True;
+    LblPageTitle.Caption := 'MCP 自动化网关';
+    LblPageSub.Caption := '14 个工具 · stdio + Streamable HTTP · 供智能体安全访问文件';
     RefreshMcpText;
   end
   else if APage = 'help' then
   begin
-    BtnNavHelp.Kind := zbkPrimary;
+    BtnNavHelp.Active := True;
+    LblPageTitle.Caption := '使用帮助与快捷键';
+    LblPageSub.Caption := '快速上手 · 拖放与粘贴 · 队列 · MCP · 排错';
     RefreshHelpText;
   end
   else
-    BtnNavFiles.Kind := zbkPrimary;
+  begin
+    BtnNavFiles.Active := True;
+    LblPageTitle.Caption := '文件传输工作台';
+    LblPageSub.Caption := '跨平台加密文件隧道 · 双击传输 / 拖放上传 / 右键更多';
+  end;
   ApplyResponsive;
   Invalidate;
 end;
@@ -1447,7 +1460,7 @@ begin
   AddCard('外观与窗口', 'APPEARANCE',
     '· 左侧「切换主题」在浅色 / 深色之间切换；视图菜单可显式选择跟随系统 / 浅色 / 深色。' + LineEnding +
     '· 窗口可自由放大缩小，最小 960×640，布局与主题自动保存。' + LineEnding +
-    '· 视图 → 重置窗口布局：恢复 1280×800、等宽双栏与传输队列。' + LineEnding +
+    '· 视图 → 重置窗口布局：恢复 1360×860、等宽双栏与传输队列。' + LineEnding +
     '· 界面遵循 Z-Studio 2.15 Flux Workbench 工具体系：indigo 强调色、14px 卡片、pill 按钮与 SDCPP 图标。',
     'theme');
   AddCard('MCP 智能体自动化', 'AGENT AUTOMATION',
@@ -1640,6 +1653,24 @@ begin
     DoDisconnect
   else
     ShowLoginDialog;
+end;
+
+procedure TFormZFTStudio.BtnLaunchServerClick(Sender: TObject);
+var
+  P: string;
+begin
+  P := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'zft_server_gui.exe';
+  if not FileExists(P) then
+  begin
+    MessageDlg('未找到图形界面服务端 zft_server_gui.exe。' + LineEnding +
+      '请使用完整安装包重新安装（安装后开始菜单会有「zFileTunnel 服务端」）。' + LineEnding +
+      '也可以直接双击安装目录中的 zft_server.exe 进入一键本地分享模式。',
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  {$IFDEF MSWINDOWS}
+  ShellExecuteW(Self.Handle, 'open', PWideChar(UTF8Decode(P)), nil, nil, SW_SHOWNORMAL);
+  {$ENDIF}
 end;
 
 procedure TFormZFTStudio.BtnThemeClick(Sender: TObject);
@@ -3094,8 +3125,8 @@ var
   ErrS: string;
 begin
   // Flux Workbench shell structure checks.
-  SmokeCheck('flux_header', (Header is TZDialogHeader) and (Header.Height >= 84) and (Header.Height <= 96), 'TZDialogHeader ' + IntToStr(Header.Height) + 'px');
-  SmokeCheck('flux_sidebar_card', CardSide is TZCardPanel, 'TZCardPanel sidebar');
+  SmokeCheck('flux_header', (TopBar is TZCardPanel) and (TopBar.Height >= 64) and (TopBar.Height <= 72) and (PnlRail.Width >= 76) and (PnlRail.Width <= 82), 'rail ' + IntToStr(PnlRail.Width) + ' + topbar ' + IntToStr(TopBar.Height) + 'px');
+  SmokeCheck('flux_sidebar_card', (PnlRail is TZCardPanel) and (BtnNavFiles is TZRailButton), 'Flux icon rail');
   SmokeCheck('flux_card_toolbar', CardToolbar is TZCardPanel, 'card toolbar');
   SmokeCheck('flux_card_local', (CardLocal is TZCardPanel) and (CardRemote is TZCardPanel), 'dual cards');
   SmokeCheck('flux_flat_buttons', (BtnUpload is TZFlatButton) and (BtnConnect is TZFlatButton), 'TZFlatButton');
@@ -3192,14 +3223,14 @@ begin
   end;
   if FShotPath <> '' then
   begin
-    Width := 1280; Height := 800;
+    Width := 1360; Height := 860;
     ApplyResponsive;
     CaptureMainShot(FShotPath);
     SmokeCheck('shot_main', FileExists(FShotPath), FShotPath);
   end;
   if FShotQueuePath <> '' then
   begin
-    Width := 1280; Height := 800;
+    Width := 1360; Height := 860;
     ToggleQueue(True, True);
     ApplyResponsive;
     CaptureMainShot(FShotQueuePath);
@@ -3207,7 +3238,7 @@ begin
   end;
   if FShotMcpPath <> '' then
   begin
-    Width := 1280; Height := 800;
+    Width := 1360; Height := 860;
     ShowPage('mcp');
     Application.ProcessMessages;
     CaptureMainShot(FShotMcpPath);
@@ -3216,12 +3247,12 @@ begin
   end;
   if FShotNarrowPath <> '' then
   begin
-    Width := 936; Height := 640;
+    Width := 1120; Height := 720;
     ApplyResponsive;
     Application.ProcessMessages;
     ShowPage('files');
     CaptureMainShot(FShotNarrowPath);
-    SmokeCheck('responsive_narrow', (not LblShortcutHint.Visible) and (not CardLog.Visible),
+    SmokeCheck('responsive_narrow', (not CardLog.Visible) and (ClientWidth < 1240),
       'width=' + IntToStr(ClientWidth));
     SmokeCheck('shot_narrow', FileExists(FShotNarrowPath), FShotNarrowPath);
   end;

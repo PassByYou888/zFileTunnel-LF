@@ -199,12 +199,12 @@ end;
 
 function TFTFileList.RowHeight: Integer;
 begin
-  Result := 42;
+  Result := 56;
 end;
 
 function TFTFileList.HeaderH: Integer;
 begin
-  Result := 30;
+  Result := 34;
 end;
 
 function TFTFileList.MaxScroll: Integer;
@@ -465,35 +465,35 @@ begin
       R := FRows[I];
       if FSel[I] then
       begin
-        FSurface.FillRoundRect(6, Y + 2, W - 12 - ScrollW, RH - 4, 10, SelBg);
-        FSurface.FillRoundRect(6, Y + 8, 3, RH - 16, 1.5, AccC);
+        FSurface.FillRoundRect(4, Y + 3, W - 8 - ScrollW, RH - 6, 14, SelBg);
+        FSurface.FillRoundRect(4, Y + 12, 4, RH - 24, 2, AccC);
       end
       else if I = FHot then
-        FSurface.FillRoundRect(6, Y + 2, W - 12 - ScrollW, RH - 4, 10, HotBg)
+        FSurface.FillRoundRect(4, Y + 3, W - 8 - ScrollW, RH - 6, 14, HotBg)
       else
-        FSurface.FillRect(12, Y + RH - 1, W - 24 - ScrollW, 1, ZC(GZFTPalette.GridLine));
+        FSurface.FillRect(14, Y + RH - 1, W - 28 - ScrollW, 1, ZC(GZFTPalette.GridLine));
 
       if R.IsDir then TileC := ZC(GZFTPalette.AccentSoft)
       else TileC := ZC(GZFTPalette.SurfaceAlt);
-      FSurface.FillRoundRect(12, Y + (RH - 28) div 2, 28, 28, 8, TileC);
-      DrawFolderGlyph(Types.Rect(14, Y + (RH - 28) div 2 + 1, 0, 0), R.IsDir);
+      FSurface.FillRoundRect(10, Y + (RH - 36) div 2, 36, 36, 11, TileC);
+      DrawFolderGlyph(Types.Rect(17, Y + (RH - 36) div 2 + 5, 0, 0), R.IsDir);
 
-      FSurface.Text(R.Name, 50, Y + (RH - 13 * 1.4) / 2, NameW - 42, 13, NameC, R.IsDir, zaLeft, True);
-      FSurface.Text(R.SizeText, ColSizeX, Y + (RH - 12 * 1.4) / 2 + 0.5, SizeW - 6, 12, DimC, False, zaLeft, True);
+      FSurface.Text(R.Name, 56, Y + (RH - 14 * 1.42) / 2, NameW - 48, 14, NameC, R.IsDir, zaLeft, True);
+      FSurface.Text(R.SizeText, ColSizeX, Y + (RH - 12.5 * 1.42) / 2, SizeW - 6, 12.5, DimC, False, zaLeft, True);
       if TypeW >= 48 then
-        FSurface.Text(R.TypeText, ColTypeX, Y + (RH - 12 * 1.4) / 2 + 0.5, TypeW - 4, 12, DimC, False, zaLeft, True);
-      FSurface.Text(R.TimeText, ColTimeX, Y + (RH - 12 * 1.4) / 2 + 0.5, TimeW - 4, 12, MutedC, False, zaLeft, True);
+        FSurface.Text(R.TypeText, ColTypeX, Y + (RH - 12.5 * 1.42) / 2, TypeW - 4, 12.5, DimC, False, zaLeft, True);
+      FSurface.Text(R.TimeText, ColTimeX, Y + (RH - 12.5 * 1.42) / 2, TimeW - 4, 12.5, MutedC, False, zaLeft, True);
     end;
   end;
   FSurface.ResetClip;
 
   // header
   FSurface.FillRect(0, 0, W, HH, Bg);
-  FSurface.Text('名称', 50, 7, Max(40, NameW - 42), 11, MutedC, True, zaLeft, False);
-  FSurface.Text('大小', ColSizeX, 7, SizeW - 6, 11, MutedC, True, zaLeft, False);
+  FSurface.Text('名称', 56, 9, Max(40, NameW - 48), 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('大小', ColSizeX, 9, SizeW - 6, 11.5, MutedC, True, zaLeft, False);
   if TypeW >= 48 then
-    FSurface.Text('类型', ColTypeX, 7, TypeW - 4, 11, MutedC, True, zaLeft, False);
-  FSurface.Text('修改时间', ColTimeX, 7, TimeW - 4, 11, MutedC, True, zaLeft, False);
+    FSurface.Text('类型', ColTypeX, 9, TypeW - 4, 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('修改时间', ColTimeX, 9, TimeW - 4, 11.5, MutedC, True, zaLeft, False);
   FSurface.FillRect(0, HH - 1, W, 1, ZC(GZFTPalette.Border));
 
   // slim custom scrollbar
@@ -510,7 +510,7 @@ end;
 
 function TFTFileList.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
 begin
-  SetScrollY(FScrollY - (WheelDelta div 120) * 42 * 2);
+  SetScrollY(FScrollY - (WheelDelta div 120) * RowHeight * 2);
   Result := True;
 end;
 
@@ -622,12 +622,12 @@ end;
 
 function TFTQueueList.RowHeight: Integer;
 begin
-  Result := 36;
+  Result := 44;
 end;
 
 function TFTQueueList.HeaderH: Integer;
 begin
-  Result := 26;
+  Result := 30;
 end;
 
 function TFTQueueList.MaxScroll: Integer;
@@ -712,15 +712,15 @@ begin
       R := FRows[I];
       if Odd(I) then FSurface.FillRect(0, Y, W, RH, ZC(GZFTPalette.SurfaceAlt));
       FSurface.FillRect(12, Y + RH - 1, W - 24, 1, ZC(GZFTPalette.GridLine));
-      FSurface.Text(R.FileName, 12, Y + (RH - 12.5 * 1.4) / 2, NameW - 8, 12.5, NameC, False, zaLeft, True);
+      FSurface.Text(R.FileName, 12, Y + (RH - 13 * 1.42) / 2, NameW - 8, 13, NameC, False, zaLeft, True);
 
       if R.Direction = '上传' then
       begin
         if R.Progress >= 100 then FgC := OkC else FgC := AccC;
       end
       else FgC := DimC;
-      FSurface.Text(R.Direction, XDir, Y + (RH - 12.5 * 1.4) / 2, DirW - 4, 12.5, FgC, False, zaLeft, False);
-      FSurface.Text(R.SizeText, XSize, Y + (RH - 12.5 * 1.4) / 2, SizeW - 6, 12, DimC, False, zaLeft, True);
+      FSurface.Text(R.Direction, XDir, Y + (RH - 13 * 1.42) / 2, DirW - 4, 13, FgC, False, zaLeft, False);
+      FSurface.Text(R.SizeText, XSize, Y + (RH - 13 * 1.42) / 2, SizeW - 6, 12.5, DimC, False, zaLeft, True);
 
       Pct := EnsureRange(R.Progress, 0, 100);
       BarL := XProg + 4;
@@ -741,17 +741,17 @@ begin
       else if R.Progress >= 100 then FgC := OkC
       else if R.Active then FgC := AccC
       else FgC := MutedC;
-      FSurface.Text(R.Status, XStat, Y + (RH - 12.5 * 1.4) / 2, StatW - 4, 12.5, FgC, False, zaLeft, True);
+      FSurface.Text(R.Status, XStat, Y + (RH - 13 * 1.42) / 2, StatW - 4, 13, FgC, False, zaLeft, True);
     end;
   FSurface.ResetClip;
 
   // header
   FSurface.FillRect(0, 0, W, HH, Bg);
-  FSurface.Text('文件', 12, 6, Max(60, NameW - 8), 11, MutedC, True, zaLeft, False);
-  FSurface.Text('方向', XDir, 6, DirW - 4, 11, MutedC, True, zaLeft, False);
-  FSurface.Text('大小', XSize, 6, SizeW - 6, 11, MutedC, True, zaLeft, False);
-  FSurface.Text('进度', XProg + 2, 6, ProgW - 4, 11, MutedC, True, zaLeft, False);
-  FSurface.Text('状态', XStat, 6, StatW - 4, 11, MutedC, True, zaLeft, False);
+  FSurface.Text('文件', 12, 8, Max(60, NameW - 8), 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('方向', XDir, 8, DirW - 4, 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('大小', XSize, 8, SizeW - 6, 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('进度', XProg + 2, 8, ProgW - 4, 11.5, MutedC, True, zaLeft, False);
+  FSurface.Text('状态', XStat, 8, StatW - 4, 11.5, MutedC, True, zaLeft, False);
   FSurface.FillRect(0, HH - 1, W, 1, ZC(GZFTPalette.Border));
   FSurface.Flush(Canvas);
 end;

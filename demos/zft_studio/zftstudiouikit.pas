@@ -76,6 +76,39 @@ type
     property ShowBorder: Boolean read FShowBorder write SetShowBorder default True;
   end;
 
+
+  TZRailButton = class(TCustomControl)
+  private
+    FActive: Boolean;
+    FGlyph: string;
+    FHover: Boolean;
+    FSurface: TZSurface;
+    procedure SetActive(AValue: Boolean);
+    procedure SetGlyph(const AValue: string);
+    procedure CMMouseEnter(var Msg: TLMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TLMessage); message CM_MOUSELEAVE;
+  protected
+    procedure Paint; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property Align;
+    property Anchors;
+    property TabOrder;
+    property Caption;
+    property Glyph: string read FGlyph write SetGlyph;
+    property Active: Boolean read FActive write SetActive default False;
+    property Enabled;
+    property Visible;
+    property Hint;
+    property ShowHint;
+    property OnClick;
+  end;
+
   TZDialogHeader = class(TCustomControl)
   private
     FTitle: string;
@@ -484,6 +517,134 @@ begin
   Invalidate;
 end;
 
+
+{ TZRailButton }
+
+constructor TZRailButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FSurface := TZSurface.Create;
+  FActive := False;
+  FGlyph := '';
+  FHover := False;
+  TabStop := True;
+  DoubleBuffered := True;
+  Cursor := crHandPoint;
+  ControlStyle := ControlStyle + [csOpaque];
+  Width := 64;
+  Height := 66;
+end;
+
+destructor TZRailButton.Destroy;
+begin
+  FSurface.Free;
+  inherited Destroy;
+end;
+
+procedure TZRailButton.SetActive(AValue: Boolean);
+begin
+  if FActive = AValue then Exit;
+  FActive := AValue;
+  Invalidate;
+end;
+
+procedure TZRailButton.SetGlyph(const AValue: string);
+begin
+  if FGlyph = AValue then Exit;
+  FGlyph := AValue;
+  Invalidate;
+end;
+
+procedure TZRailButton.CMMouseEnter(var Msg: TLMessage);
+begin
+  inherited;
+  FHover := True;
+  Invalidate;
+end;
+
+procedure TZRailButton.CMMouseLeave(var Msg: TLMessage);
+begin
+  inherited;
+  FHover := False;
+  Invalidate;
+end;
+
+procedure TZRailButton.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if Button = mbLeft then SetFocus;
+end;
+
+procedure TZRailButton.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  if Enabled and (Button = mbLeft) and (X >= 0) and (Y >= 0) and (X < ClientWidth) and (Y < ClientHeight) then
+    Click;
+end;
+
+procedure TZRailButton.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  inherited KeyDown(Key, Shift);
+  if Enabled and ((Key = VK_SPACE) or (Key = VK_RETURN)) then
+  begin
+    Click;
+    Key := 0;
+  end;
+end;
+
+procedure TZRailButton.Paint;
+var
+  W, H, TX, TY, IW: Integer;
+  TileC, GlyphC, CapC: TZColor;
+  IconFile: string;
+begin
+  W := ClientWidth;
+  H := ClientHeight;
+  if (W <= 0) or (H <= 0) then Exit;
+  FSurface.Resize(W, H);
+  FSurface.BeginFrame;
+  FSurface.Clear(LclColorToZ(Parent.Color));
+
+  TX := (W - 44) div 2;
+  TY := 4;
+  if FActive then
+  begin
+    if GZFTPalette.Light then
+      FSurface.FillRoundRectGradient(TX, TY, 44, 40, 13,
+        ZRGB($43, $38, $CA), ZRGB($7C, $3A, $ED), False)
+    else
+      FSurface.FillRoundRectGradient(TX, TY, 44, 40, 13,
+        ZRGB($63, $66, $F1), ZRGB($8B, $5C, $F6), False);
+    GlyphC := ZRGB($FF, $FF, $FF);
+    CapC := LclColorToZ(GZFTPalette.Accent);
+  end
+  else
+  begin
+    if FHover then
+      FSurface.FillRoundRect(TX, TY, 44, 40, 13, LclColorToZ(GZFTPalette.AccentSoft));
+    GlyphC := LclColorToZ(GZFTPalette.TextSoft);
+    CapC := LclColorToZ(GZFTPalette.Muted);
+  end;
+
+  IconFile := ZUiIconPath(FGlyph, FActive);
+  if (IconFile = '') and (FGlyph <> '') then
+    IconFile := ZUiIconPath(FGlyph, False);
+  if IconFile <> '' then
+  begin
+    IW := 22;
+    FSurface.DrawImage(IconFile, TX + (44 - IW) div 2, TY + (40 - IW) div 2, IW, IW, 0);
+  end
+  else
+    FSurface.Text(FGlyph, TX, TY + 10, 44, 15, GlyphC, True, zaCenter, False);
+
+  if Caption <> '' then
+    FSurface.Text(Caption, 2, TY + 44, W - 4, 10.5, CapC, FActive, zaCenter, False);
+  if Focused and Enabled then
+    FSurface.StrokeRoundRect(TX + 1, TY + 1, 42, 38, 12,
+      ZAlpha(LclColorToZ(GZFTPalette.Accent), 140), 1.2);
+  FSurface.Flush(Canvas);
+end;
+
 procedure TZCardPanel.Paint;
 var
   W, H: Integer;
@@ -626,5 +787,5 @@ begin
 end;
 
 initialization
-  RegisterClasses([TZFlatButton, TZCardPanel, TZDialogHeader]);
+  RegisterClasses([TZFlatButton, TZCardPanel, TZDialogHeader, TZRailButton]);
 end.
