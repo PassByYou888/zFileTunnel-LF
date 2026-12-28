@@ -21,6 +21,7 @@ units_*/
 *.local
 *.res
 !demos/zft_studio/zft_studio.res
+!demos/zft_server_gui/zft_server_gui.res
 *.skincache
 *.stat
 *.tds
