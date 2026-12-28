@@ -1,4 +1,4 @@
-# 设计说明 · zFileTunnel-LF 5.2.0
+# 设计说明 · zFileTunnel-LF 5.2.1
 
 ## 1. 总体架构
 

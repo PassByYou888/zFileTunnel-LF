@@ -1,9 +1,9 @@
-# 界面设计说明（zft_studio / zft_server_gui / Web 控制台，5.2.0 Flux Workbench）
+# 界面设计说明（zft_studio / zft_server_gui / Web 控制台，5.2.1 Flux Workbench）
 
 ## 1. 设计目标与知识库基线
 
 - 定位：与 Z 系工具体系统一的跨平台加密文件工作室、服务端控制台与 Web 控制台。5.2.0 在 5.1.0
-  「Z-Studio 2.15 Flux Workbench」主壳基础上做整体重设计：
+  「Z-Studio 2.15 Flux Workbench」主壳基础上做整体重设计；5.2.1 修复登录窗焦点、支持粘贴服务端连接摘要并补充中文校验提示。设计要点：
   - **统一浅色默认**：`zft_studio`、`zft_server_gui` 与 Web 控制台启动均为浅色（`#F2F5FB` 画布 + 白卡 +
     靛紫 `#4F46E5 → #7C3AED` 强调），深色只在会话内由主题按钮临时切换，不再作为启动或跟随系统的默认外观；
   - **统一品牌与控件**：品牌瓦片、导航激活瓦片、主按钮与弹窗头部统一使用靛紫渐变；`TZCardPanel` 圆角 16、
@@ -42,14 +42,14 @@
 │ [服务端]     │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
 │              │ ┌ CardQueue（传输队列）──────────┐ ┌ CardLog（活动日志，自动换行）────┐ │
 │ [主题]       │ │ 方向 / 大小 / 进度 / 状态         │ │ 时间戳 + 操作记录                 │ │
-│ v5.2.0       │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
+│ v5.2.1       │ └─────────────────────────────────┘ └──────────────────────────────────┘ │
 ├──────────────┴────────────────────────────────────────────────────────────────────────────┤
 │ PnlStatus (28)：连接状态与提示（左）                                  版本与端点信息（右）│
 └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - 顶部：76 px 左侧图标轨（44×44 渐变 Z 品牌瓦片、激活项 46×42 圆角 14 渐变瓦片、24 px 图标、12 px
-  粗体标签、底部主题与 `v5.2.0`）；64 px 顶栏左侧标题/副标题、中部连接信息、右侧断开与刷新按钮；28 px 状态条。
+  粗体标签、底部主题与 `v5.2.1`）；64 px 顶栏左侧标题/副标题、中部连接信息、右侧断开与刷新按钮；28 px 状态条。
 - 文件列表 `TFTFileList`：行高 60、表头 38；38×38 图标瓦片、名称 14.8 px 粗体、元信息 12.4 px；选中行为
   圆角 15 的浅靛底 + 左侧 4 px 靛紫指示条；滚动条加宽 4 px。队列 `TFTQueueList` 行高 48、表头 32、
   进度条 7 px、斑马行圆角；MCP/帮助卡片板 `TFTCardBoard` 圆角 14、图标 30 px 柔和瓦片、标题 14.8 px。
@@ -68,8 +68,8 @@
 
 ## 3. 服务端控制台（`zftserverguimain.lfm`，默认 1120×820）
 
-- 同一套 76 px 图标轨（服务 / 控制台 / 共享夹 / 主题 / 版本 `v5.2.0`）+ 76 px 顶栏（「服务端控制台」+
-  副标题 + 紫色胶囊徽标 `ZFT 5.2.0`）。
+- 同一套 76 px 图标轨（服务 / 控制台 / 共享夹 / 主题 / 版本 `v5.2.1`）+ 76 px 顶栏（「服务端控制台」+
+  副标题 + 紫色胶囊徽标 `ZFT 5.2.1`）。
 - `CardStart`（高 240）：共享文件夹路径与「选择文件夹」、访问口令（掩码 + 随机生成）、服务端口、Web 端口；
   输入框嵌在圆角 `PnlHost/PnlUser/PnlPassword` 壳中；只读共享与自动打开 Web 控制台改为 `TZToggleSwitch`
   （宽 360 / 270，文案完整不裁切）。
@@ -82,16 +82,17 @@
 ## 4. 登录窗口（`zftstudio.login.lfm`，480×590）
 
 - 独立模态对话框，`TZDialogHeader`（高 102，48×48 靛紫渐变图标瓦片 + 标题「连接到服务器」+ 副标题
-  「zFileTunnel 加密隧道 · 安全传输文件」+ 徽标 `ZFT 5.2.0`）+ `CardBody` 白色圆角 18 卡片。
+  「zFileTunnel 加密隧道 · 安全传输文件」+ 徽标 `ZFT 5.2.1`）+ `CardBody` 白色圆角 18 卡片。
 - 站点选择：`BtnSites` 圆角按钮 + 运行时 `TPopupMenu`（新建连接、已保存站点菜单），替代原生 `TComboBox`；
   服务器地址、用户名、口令分别放入圆角输入壳 `PnlHost/PnlUser/PnlPassword`；`ChkSaveSite` 改为
   `TZToggleSwitch`（紫色胶囊，只保存地址与用户名，不保存口令）；`LblError` 内联报错。
 - 操作：`BtnDemo`（启动本地演示服务并自动连接 127.0.0.1:19897，无图标）、`BtnCancel`、`BtnLogin`（默认连接）。
+- 5.2.1 登录交互修复：窗口打开时默认焦点在「口令」框（地址与用户名保持已填值），直接粘贴服务端随机口令不会覆盖服务器地址；在地址框或口令框粘贴服务端控制台「复制信息」摘要（`服务地址：… 口令：…`）可自动解析并填入地址与口令；`127.0.0.1` 自动补全 `:9897`；误填 Web 控制台地址（含 `http://…:9898`）、把口令填进地址框、粘贴整段摘要会立即显示中文修正提示；连接中显示「正在连接 …」并临时禁用按钮，口令错误/服务端未启动时显示明确中文错误。
 - 底部安全说明：「认证会话 · AES-256-CBC + HMAC-SHA256 分块加密 · 路径沙箱」。
 
 ## 5. Web 控制台（`web/index.html`、`app.css`、`app.js` → `source/Z.FileTunnel.WebAssets.pas`）
 
-- 5.2.0 全量替换旧青绿配色：`--accent #4F46E5`、`--accent-strong #4338CA`、`--accent-2 #7C3AED`，
+- 5.2.0 起全量替换旧青绿配色：`--accent #4F46E5`、`--accent-strong #4338CA`、`--accent-2 #7C3AED`，
   蓝灰阴影 `rgba(15,23,42,…)`，圆角 18/12；`color-scheme=light`，`initTheme()` 固定应用浅色。
 - 登录页：浅色画布 + 白色圆角卡片 + 靛紫渐变 Logo + 紫色主按钮；顶栏 76 px 白底半透明 sticky，侧栏白卡 +
   激活项浅靛底，统计卡/文件表与桌面 Flux Workbench 一致；客户端下载、新建文件夹、关于与安全等弹窗使用白卡 +
@@ -122,9 +123,8 @@
 
 ## 8. 自动演示与截图配方
 
-- 参数：`--smoke`、`--auto`、`--theme=light|dark|system`、`--base=<dir>`、`--log=<file>`、
-  `--shot=<png>`、`--shot-login=<png>`、`--shot-mcp=<png>`、`--shot-narrow=<png>`。
-- 自动流程共 **50 项**断言（`SMOKE_OK pass=50 fail=0`）：Flux 结构（`TopBar` 64 / `PnlRail` 76 / `TZRailButton`、
+- 参数：`--smoke`、`--auto`、`--theme=light|dark|system`、`--base=<dir>`、`--log=<file>`、`--shot=<png>`、`--shot-login=<png>`、`--shot-mcp=<png>`、`--shot-queue=<png>`、`--shot-narrow=<png>`。
+- 自动流程共 **58 项**断言（`SMOKE_OK pass=58 fail=0`）：Flux 结构（`TopBar` 64 / `PnlRail` 76 / `TZRailButton`、
   `flux_card_toolbar`、`flux_card_local`、`flux_flat_buttons`、`flux_widget_lists`、`flux_ui_icon_set`）、
   登录校验与重连、连接、本地/远端列表、上传/下载与 SHA-256、目录管理、队列折叠/展开、MCP 页与 14 工具、
   帮助页、主题切换、窄窗 1120×720 响应式、日志清洗与截图输出。
@@ -134,20 +134,20 @@
 - 截图用 `CaptureFormClient` 只抓单一程序窗体客户区（Windows `PaintTo` + 客户区裁剪；Linux 直接 `PaintTo`），
   无盘符、无机器名、无桌面/其他窗口/鼠标指针；日志与路径字段做脱敏清洗。
 
-## 9. 实机截图（Windows x64，smoke 50/0）
+## 9. 实机截图（Windows x64，smoke 58/0）
 
 - 主窗口 1360×860（浅色 / 深色）：`docs/screenshots/zft_studio_light.png`、`docs/screenshots/zft_studio_dark.png`
 - 登录窗口：`docs/screenshots/zft_studio_login_light.png`、`docs/screenshots/zft_studio_login_dark.png`
 - MCP 页：`docs/screenshots/zft_studio_mcp_light.png`、`docs/screenshots/zft_studio_mcp_dark.png`
 - 窄窗 1120×720：`docs/screenshots/zft_studio_narrow_light.png`、`docs/screenshots/zft_studio_narrow_dark.png`
-- 图形服务端控制台（5.2.0 重设计，服务运行中）：`docs/screenshots/zft_server_gui.png`
+- 图形服务端控制台（5.2.1 重设计，服务运行中）：`docs/screenshots/zft_server_gui.png`
 - Web 控制台：`web_login_light.png`、`web_login_dark.png`、`web_console_light.png`、`web_console_dark.png`、
   `web_newfolder_light.png`、`web_clients_light.png`（均在 `docs/screenshots/`）
-- Linux 桌面（GTK2 + Xvfb，5.2.0 smoke 50/0）：`zft_studio_linux_light.png`、`zft_studio_linux_dark.png`、`zft_studio_linux_login_light.png`、`zft_studio_linux_login_dark.png`、`zft_studio_linux_mcp_light.png`、`zft_studio_linux_mcp_dark.png`、`zft_studio_linux_narrow_light.png`、`zft_studio_linux_narrow_dark.png`（与 Windows 同一套 `.lfm/.pas` 与自绘控件源码）。
+- Linux 桌面（GTK2 + Xvfb，5.2.1 smoke 58/0）：`zft_studio_linux_light.png`、`zft_studio_linux_dark.png`、`zft_studio_linux_login_light.png`、`zft_studio_linux_login_dark.png`、`zft_studio_linux_mcp_light.png`、`zft_studio_linux_mcp_dark.png`、`zft_studio_linux_narrow_light.png`、`zft_studio_linux_narrow_dark.png`（与 Windows 同一套 `.lfm/.pas` 与自绘控件源码）。
 
 ## 10. 已验证与边界
 
-- 已验证：Windows x64（GDI+ `AntiAliasGridFit` 渲染）浅/深主题均 `SMOKE_OK pass=50 fail=0`；服务端 GUI 自动
+- 已验证：Windows x64（GDI+ `AntiAliasGridFit` 渲染）浅/深主题均 `SMOKE_OK pass=58 fail=0`；服务端 GUI 自动
   启动子进程并抓到运行中日志截图（1120×820，开关/状态卡无裁切、日志 YaHei 清晰）；主窗口、登录窗、MCP 页、
   窄窗布局经实机目检无重叠/裁切；Web 登录/主界面/弹窗 1440×920 实机截图目检统一浅色 Flux 风格；图标集 72 张随安装包分发。
-- Linux 回退渲染使用 LCL Canvas；5.2.0 的重设计同时在 Linux x86_64 GTK2 + Xvfb 上实测（浅/深色均 `SMOKE_OK pass=50 fail=0`，8 张 Linux 截图已刷新，登录框密码选框在 GTK 下也已清理）。macOS LCL Cocoa 实机渲染与 4K 高 DPI 仍为未验证边界（macOS L3 源码级）。
+- Linux 回退渲染使用 LCL Canvas；5.2.0 的重设计及 5.2.1 登录修复同时在 Linux x86_64 GTK2 + Xvfb 上实测（浅/深色均 `SMOKE_OK pass=58 fail=0`，8 张 Linux 截图已刷新，登录框密码选框在 GTK 下也已清理）。macOS LCL Cocoa 实机渲染与 4K 高 DPI 仍为未验证边界（macOS L3 源码级）。

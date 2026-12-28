@@ -2,13 +2,14 @@
 
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**zFileTunnel-LF 是一个基于 LingoFuse 网格的加密文件隧道，用「服务器 + 桌面客户端 + 命令行 + 内置 Web 控制台 + MCP 智能体桥接」替代明文 FTP，用于服务器文件部署、日常维护与 AI 工具接管（Pascal / Lazarus / Free Pascal，MIT 许可证，当前版本 5.2.0）。**
+**zFileTunnel-LF 是一个基于 LingoFuse 网格的加密文件隧道，用「服务器 + 桌面客户端 + 命令行 + 内置 Web 控制台 + MCP 智能体桥接」替代明文 FTP，用于服务器文件部署、日常维护与 AI 工具接管（Pascal / Lazarus / Free Pascal，MIT 许可证，当前版本 5.2.1）。**
 
 ## 这个仓库有什么用
 
 - **加密替代明文 FTP**：所有分块都以 AES-256-CBC + HMAC-SHA256 密封传输，口令不落网，经 PBKDF2-HMAC-SHA256 派生后做挑战-响应认证。
 - **服务端 + 客户端 + Web 控制台成套**：`zft_server` 在目标服务器上限定一个根目录作为沙箱，启动后同时提供 LingoFuse 加密端口与内置 Web 控制台；`zft_cli` 提供脚本化维护命令；`zft_studio` 提供跨平台 LCL 桌面客户端；浏览器打开 Web 控制台即可完成登录、浏览、上传、下载、重命名、删除、目录管理与桌面客户端下载。
 - **产品级桌面客户端（5.2.0 Flux Workbench 整体重设计）**：按知识库最新 Z-Studio 2.15 Flux Workbench 与浅色规范重做全部界面——76 px 图标导航轨（渐变 Z 品牌瓦片 + 文件 / MCP / 帮助 / 服务端快捷 / 主题）、64 px 顶部命令栏、双 `TZCardPanel` 圆角 16 文件卡与 60 px 行高自绘列表、可折叠传输队列卡 + YaHei 活动日志卡、靛紫渐变主按钮、`TZToggleSwitch` 胶囊开关、MCP 14 工具卡片页、帮助页、72 张 Suite UI 图标；Windows GDI+ 切换 `AntiAliasGridFit` 文本渲染消除彩边/发虚；启动恒浅色（深色仅会话内临时切换），日志路径脱敏；默认 1360×860，窄窗 1120×720 自适应。
+- **登录修复（5.2.1）**：修复打开登录窗后焦点落在「服务器地址」、直接输入服务端随机口令会覆盖地址导致无法连接的问题；登录窗默认聚焦「口令」框，支持在地址框或口令框直接粘贴服务端控制台「复制信息」自动解析地址与口令，并对误填 Web 控制台地址、把口令填进地址框、缺少端口等常见误操作给出中文提示；连接中显示进度并明确提示口令错误或服务端未启动。
 - **图形化服务端控制台（5.1.0 新增、5.2.0 重设计）**：`zft_server_gui` 与客户端同一套 Flux Workbench 浅色界面（1120×820，圆角输入壳、胶囊开关、状态详情不裁切、YaHei 日志与路径脱敏），双击即可选择共享文件夹、生成口令、一键启动加密服务、查看运行日志、复制连接信息并打开 Web 控制台；不熟悉命令行的用户不再需要面对 CLI。原 `zft_server` 同时修复 Windows 控制台中文乱码与无参直接退出问题：不带参数双击进入「一键本地分享」并自动打开 Web 控制台，`--help`/出错均有中文提示且防闪退。
 - **自有品牌图标**：`assets/` 提供青绿底白色上下箭头图标（`.ico` / `.icns` / PNG / SVG）；Windows exe 与快捷方式、Linux 桌面入口、macOS `.app` 均使用该图标。
 - **MCP 支持（5.1.0 扩展到 14 个工具，5.2.0 延续）**：`zft_mcp` 支持 stdio 与 Streamable HTTP（`POST /mcp`），内置 `zft_ping`、`zft_list`、`zft_stat`、`zft_hash`、`zft_mkdir`、`zft_rename`、`zft_remove`、`zft_upload`、`zft_download`、`zft_upload_tree`、`zft_download_tree`、`zft_read_text`、`zft_write_text`、`zft_search`；提供 `--local-root` 沙箱、`--readonly` 与 Bearer/`X-MCP-Token` 鉴权；已与真实 Z-AgentHub 端到端打通。
@@ -57,7 +58,7 @@ flowchart LR
 - `source/` — 8 个核心单元：`Z.FileTunnel.Crypto`、`Z.FileTunnel.Protocol`、`Z.FileTunnel.Service`、`Z.FileTunnel.LingoFuse`、`Z.FileTunnel.Client`、`Z.FileTunnel.Web`、`Z.FileTunnel.WebAssets`（内嵌前端资源，由脚本生成）、`Z.FileTunnel.MCP`。
 - `web/` — Web 控制台自包含前端：`index.html`、`app.css`、`app.js`、`logo.svg`（无外部 CDN 依赖）。
 - `demos/zft_server/` — 服务端命令行程序：根目录、监听地址、口令、只读、分块大小与内置 Web 控制台参数；无参双击进入「一键本地分享」并自动打开 Web 控制台。
-- `demos/zft_server_gui/` — 图形化服务端控制台（5.2.0 新增）：同一套 Flux Workbench 界面，管理共享文件夹、口令、端口、只读、启动/停止与实时日志。
+- `demos/zft_server_gui/` — 图形化服务端控制台（5.1.0 新增、5.2.0 重设计）：同一套 Flux Workbench 界面，管理共享文件夹、口令、端口、只读、启动/停止与实时日志。
 - `demos/zft_cli/` — 操作命令行程序：`ping`、`ls`、`stat`、`mkdir`、`mv`、`rm`、`hash`、`upload`、`download`。
 - `demos/zft_selftest/` — 63 项自动自测：密码学向量、协议帧、服务层、路径沙箱、续传与 LingoFuse 回环。
 - `demos/zft_studio/` — 跨平台 LCL 桌面客户端：`zftstudio.main.lfm/.pas`、`zftstudio.login.lfm/.pas`、`zftstudio.theme.pas`、`zft_studio.lpi/.lpr/.rc/.res`，标准 LCL 控件 + `.lfm` 窗体设计。
@@ -97,12 +98,12 @@ python scripts\embed_web.py
 powershell -ExecutionPolicy Bypass -File scripts\build_windows_installer.ps1
 ```
 
-产物位于 `installers/dist/`：`zFileTunnel-LF_v5.2.0_windows-x64-setup.exe`、`...portable.zip` 与 `SHA256SUMS-windows-v5.2.0.txt`。
+产物位于 `installers/dist/`：`zFileTunnel-LF_v5.2.1_windows-x64-setup.exe`、`...portable.zip` 与 `SHA256SUMS-windows-v5.2.1.txt`。
 
 ### 安装与依赖
 
-- **Windows x64**：双击 `zFileTunnel-LF_v5.2.0_windows-x64-setup.exe`。安装到 `%LOCALAPPDATA%\Programs\zFileTunnel-LF`，创建带自有图标的开始菜单/桌面快捷方式、Agent KB 快捷方式与用户级卸载项，可在「设置 → 应用」或开始菜单卸载。安装包内含 6 个可执行文件（客户端 `zft_studio.exe`、图形服务端 `zft_server_gui.exe` 与命令行服务端/CLI/MCP/自测）、Web 资源、文档、许可证、`assets/` 图标、`agent-kb/` 智能体知识体系与 `deps-manifest.json`；安装后开始菜单/桌面同时提供「zFileTunnel Studio」与「zFileTunnel 服务端控制台」快捷方式；**无需 Python / Node.js / .NET / Java / VC++ 运行库**，Pascal 运行时与 LCL 已静态链接，仅依赖 Windows 自带系统 DLL。参数：`/Q` 静默安装；卸载脚本支持 `-Quiet` 与 `-InstallDir`。
-- **Linux x86_64**：解压 `zFileTunnel-LF_v5.2.0_linux-x86_64.tar.gz`，执行 `./install.sh`（可用 `ZFT_INSTALL_DIR`、`ZFT_BIN_DIR` 自定义目录）。`install.sh` 会检查 GTK2 运行库（Debian/Ubuntu：`sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`），安装 `~/.local/bin` 符号链接、带 `assets/zft_icon_256.png` 图标的桌面入口、`assets/` 与 `agent-kb/`；`zft_server / zft_cli / zft_mcp / zft_selftest` 只依赖 glibc。卸载执行 `~/.local/opt/zFileTunnel-LF/uninstall.sh`。
+- **Windows x64**：双击 `zFileTunnel-LF_v5.2.1_windows-x64-setup.exe`。安装到 `%LOCALAPPDATA%\Programs\zFileTunnel-LF`，创建带自有图标的开始菜单/桌面快捷方式、Agent KB 快捷方式与用户级卸载项，可在「设置 → 应用」或开始菜单卸载。安装包内含 6 个可执行文件（客户端 `zft_studio.exe`、图形服务端 `zft_server_gui.exe` 与命令行服务端/CLI/MCP/自测）、Web 资源、文档、许可证、`assets/` 图标、`agent-kb/` 智能体知识体系与 `deps-manifest.json`；安装后开始菜单/桌面同时提供「zFileTunnel Studio」与「zFileTunnel 服务端控制台」快捷方式；**无需 Python / Node.js / .NET / Java / VC++ 运行库**，Pascal 运行时与 LCL 已静态链接，仅依赖 Windows 自带系统 DLL。参数：`/Q` 静默安装；卸载脚本支持 `-Quiet` 与 `-InstallDir`。
+- **Linux x86_64**：解压 `zFileTunnel-LF_v5.2.1_linux-x86_64.tar.gz`，执行 `./install.sh`（可用 `ZFT_INSTALL_DIR`、`ZFT_BIN_DIR` 自定义目录）。`install.sh` 会检查 GTK2 运行库（Debian/Ubuntu：`sudo apt-get install libgtk2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libx11-6`），安装 `~/.local/bin` 符号链接、带 `assets/zft_icon_256.png` 图标的桌面入口、`assets/` 与 `agent-kb/`；`zft_server / zft_cli / zft_mcp / zft_selftest` 只依赖 glibc。卸载执行 `~/.local/opt/zFileTunnel-LF/uninstall.sh`。
 - **macOS**：当前为 L3 源码级适配，未在真机编译；具备 Xcode CLT 与 Lazarus/FPC 后可在源码包运行 `installers/macos/build_and_install.sh`，本地构建 Cocoa 桌面端、生成带 `zft.icns` 图标的 `zFileTunnel Studio.app`，并安装到 `~/.local/opt/zFileTunnel-LF`（含 `assets/` 与 `agent-kb/`），运行 `zft_selftest` 复核。
 
 ### 启动服务端（含 Web 控制台）
@@ -167,8 +168,8 @@ zft_mcp.exe --endpoint=127.0.0.1:9897 --user=deploy --password-file=.\client.pas
 - **Web 控制台实测**：`scripts/web_smoke.py` 覆盖控制台与静态资源、安全响应头、挑战登录、Cookie 属性、未登录拒绝、CSRF 头校验、目录创建/上传分块/中文空格文件名/哈希/重命名/分块下载/删除/越界路径拒绝/客户端包下载/登出等；Windows 与 Linux 实测 `RESULT pass=33 fail=0`。
 - **MCP 实测**：`scripts/mcp_smoke.py` 覆盖 `/health`、401 鉴权、`initialize` 协议版本协商、202 通知、14 个工具 schema 与调用、中文空格文件名上传/哈希/下载往返、UTF-8 文本读写与截断、目录递归上传下载、中文搜索、`local-root` 逃逸拒绝、递归/非递归删除、未知工具 `-32602`、只读拦截、stdio 逐行交互；实测 `MCP_SMOKE_OK pass=50 fail=0`。
 - **真实 Z-AgentHub 端到端**：`scripts/test_agenthub_e2e.py` 拉起真实 Z-AgentHub 与 `zft_server`/`zft_mcp`，验证 `/api/tools` 暴露 14 个 `mcp__zfiletunnel__zft_*` 工具并成功调用 ping/write_text/read_text/upload_tree/search/download_tree/hash，实测 `ZFT_AGENTHUB_E2E_OK pass=14 fail=0`。
-- **桌面图形界面实测**：`zft_studio --smoke --auto` 在 Windows x64（浅/深色）与 Linux x86_64 + GTK2 + Xvfb（浅/深色）均 `SMOKE_OK pass=50 fail=0`，覆盖 Flux Workbench 结构（76 px 图标导航轨、64 px 顶部命令栏、双卡片文件区、自绘列表、72 张 UI 图标）、登录校验、连接认证、本地/远端列表、上传/下载与 SHA-256 校验、目录管理、队列折叠/展开、MCP 14 工具页、帮助页、主题切换、窄窗布局与 4 张真实客户区截图。
-- **安装程序实测**：Windows 使用 Inno Setup 6 安装器（`/VERYSILENT` 实测）安装 6 个 exe（含 `zft_server_gui.exe`）+ `z_ipc_64.dll` + `assets/` + `agent-kb/`，校验开始菜单/桌面快捷方式、卸载注册表项、已安装 `zft_selftest` 63/0、已安装 `zft_studio --smoke` 50/0 与卸载清理；Linux 安装包在 Linux x86_64 完成安装、GTK2 检测、桌面入口图标、Agent KB、已安装 selftest 与 studio smoke 及卸载实测。
+- **桌面图形界面实测**：`zft_studio --smoke --auto` 在 Windows x64（浅/深色）与 Linux x86_64 + GTK2 + Xvfb（浅/深色）均 `SMOKE_OK pass=58 fail=0`，覆盖 Flux Workbench 结构（76 px 图标导航轨、64 px 顶部命令栏、双卡片文件区、自绘列表、72 张 UI 图标）、登录焦点默认在口令框、连接信息摘要粘贴解析、地址校验与错误口令提示、登录对话框连接认证、本地/远端列表、上传/下载与 SHA-256 校验、目录管理、队列折叠/展开、MCP 14 工具页、帮助页、主题切换、窄窗布局与真实客户区截图；并在真实外部 `zft_server.exe` 上完成「打开服务端 → studio 直接输入口令回车登录」实测。
+- **安装程序实测**：Windows 使用 Inno Setup 6 安装器（`/VERYSILENT` 实测）安装 6 个 exe（含 `zft_server_gui.exe`）+ `z_ipc_64.dll` + `assets/` + `agent-kb/`，校验开始菜单/桌面快捷方式、卸载注册表项、已安装 `zft_selftest` 63/0、已安装 `zft_studio --smoke` 58/0 与卸载清理；Linux 安装包在 Linux x86_64 完成安装、GTK2 检测、桌面入口图标、Agent KB、已安装 selftest 与 studio smoke 及卸载实测。
 - **跨进程 CLI 实测**：Windows x64 与 Linux x86_64 下 `zft_server` + `zft_cli` 使用中文目录、中文带空格文件名完成 `mkdir`、`upload`、`hash`、`ls`、`download`、`mv`、`rm --recursive`，上传和下载文件 SHA-256 一致。
 - **平台覆盖**：Windows x64 与 Linux x86_64 为完整验证平台（服务端、CLI、MCP、自测、LCL 图形界面、Web 控制台与安装脚本均已实测）。**macOS 当前为源码级适配（L3）**：POSIX 路径、`DARWIN` 字体与 Unix 截图分支已写好，LCL 工程可直接在 macOS Lazarus 中打开，并提供 `installers/macos/build_and_install.sh`（含 `.app`/`.icns`），但本仓库没有 macOS 真机/交叉编译环境，未编译、未运行；Delphi 未实机验证。AES 只做了标准单块向量与本地回环，未与 OpenSSL/.NET 做外部互操作测试。`ipc:` 本地端点、多客户端并发、超大文件（GB 级）与断网重连属于未验证边界。
 - **不是什么东西**：本项目不是完整的 FTP 协议兼容实现，不主动监听被动端口做数据连接，也不做用户权限分级；它把单个服务端进程可访问的文件范围限定在一个沙箱根目录内，认证为单口令模型。Web 控制台与 MCP HTTP 默认走明文 HTTP，请仅在可信内网使用或置于 HTTPS 反向代理之后；对外暴露时务必设置 MCP `--token` 并通过防火墙限制服务端口。
@@ -291,4 +292,4 @@ Linux 1000×667 窄窗（浅色 / 深色）：
 
 ## 关于作者
 
-作者：老张（PassByYou888）。做这个项目是想把 LingoFuse 的加密传输能力落到一个真正能替代 FTP 的日常工具上，让部署与维护文件既安全又省心；5.2.0 起桌面端按最新 UI 规范与成熟 FTP 客户端习惯重做，MCP 扩展为 14 个智能体工具，安装程序内置图标与 Z-AgentHub 知识体系，让 Windows、Linux 与浏览器都能随手管理服务器文件，也能被 AI 工具安全接管。欢迎 Issue 与 PR；采用前请自行编译验证，尤其是生产环境请先评估口令管理、端口暴露面与备份策略。2026 年起维护，状态以仓库提交与 Issue 为准。
+作者：老张（PassByYou888）。做这个项目是想把 LingoFuse 的加密传输能力落到一个真正能替代 FTP 的日常工具上，让部署与维护文件既安全又省心；5.2.0 起桌面端按最新 UI 规范与成熟 FTP 客户端习惯重做，5.2.1 修复登录窗焦点与连接引导，MCP 扩展为 14 个智能体工具，安装程序内置图标与 Z-AgentHub 知识体系，让 Windows、Linux 与浏览器都能随手管理服务器文件，也能被 AI 工具安全接管。欢迎 Issue 与 PR；采用前请自行编译验证，尤其是生产环境请先评估口令管理、端口暴露面与备份策略。2026 年起维护，状态以仓库提交与 Issue 为准。
