@@ -1,4 +1,4 @@
-# 产品定义 · zFileTunnel-LF 5.2.1
+# 产品定义 · zFileTunnel-LF 5.2.2
 
 ## 1. 一句话定位
 
@@ -11,7 +11,7 @@
 - **AI 智能体 / 自动化**：让 agent 上传、下载、搜索、改文本、校验发布；`zft_mcp` 提供 14 个 MCP 工具（stdio + Streamable HTTP），可接入 Z-AgentHub。
 - **跨平台桌面用户**：Windows、Linux（含 macOS 兼容目标）一致体验；LCL 标准控件 + `.lfm` 设计文件，默认浅色（深色仅会话内切换），窗口可自由缩放。
 
-## 3. 核心能力（5.2.1）
+## 3. 核心能力（5.2.2）
 
 - **加密文件隧道**：控制与数据同一加密会话；分块传输、断点续传、SHA-256 校验、覆盖/续传策略。
 - **桌面工作室 `zft_studio`**：独立登录对话框（5.2.1 默认聚焦口令框，支持粘贴服务端「复制信息」自动解析地址与口令，误填地址/口令给出中文提示）；76 px 图标导航轨 + 64 px 顶部命令栏；双栏本地/远端文件表（60 px 行高）；工具栏与右键菜单；拖放/复制粘贴；可折叠传输队列与自动换行日志；MCP/帮助/服务端快捷入口；默认浅色（深色仅会话内切换）；默认 1360×860，窗口自由缩放（<1240 px 自动隐藏日志与快捷键提示）。
@@ -43,7 +43,7 @@
 
 ## 6. 版本与分发
 
-- 版本：`5.2.1`；许可证：MIT。
+- 版本：`5.2.2`；许可证：MIT。
 - 仓库：GitHub / Gitee `PassByYou888/zFileTunnel-LF`；项目页 `https://zpascal.net/project.html?id=zfiletunnel-lf`。
-- 安装包：`installers/dist/zFileTunnel-LF_v5.2.1_windows-x64-setup.exe`、
+- 安装包：`installers/dist/zFileTunnel-LF_v5.2.2_windows-x64-setup.exe`、
   `...portable.zip`、`...linux-x86_64.tar.gz` 及 SHA256 校验文件。
