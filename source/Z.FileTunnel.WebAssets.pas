@@ -22,7 +22,7 @@ const
     #13#10 +
     '  <meta name="viewport" content="width=device-width, initial-scale=1">' +
     #13#10 +
-    '  <meta name="color-scheme" content="light dark">' +
+    '  <meta name="color-scheme" content="light">' +
     #13#10 +
     '  <title>zFileTunnel Web · 加密文件隧道</title>' +
     #13#10 +
@@ -227,7 +227,7 @@ const
     #13#10 +
     '        <button type="button" class="side-theme" id="themeAppBtn"><span data-icon="sun"></span><span>切换主题</span></button>' +
     #13#10 +
-    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.1.0</span></div>' +
+    '        <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.2.0</span></div>' +
     #13#10 +
     '      </div>' +
     #13#10 +
@@ -498,9 +498,9 @@ const
     #13#10 +
     '        <linearGradient id="g-tunnel" x1="0" y1="0" x2="1" y2="1">' +
     #13#10 +
-    '          <stop offset="0" stop-color="#818CF8"/>' +
+    '          <stop offset="0" stop-color="#6366F1"/><stop offset=".55" stop-color="#4F46E5"/>' +
     #13#10 +
-    '          <stop offset="1" stop-color="#4338CA"/>' +
+    '          <stop offset="1" stop-color="#7C3AED"/>' +
     #13#10 +
     '        </linearGradient>' +
     #13#10 +
@@ -549,35 +549,37 @@ const
     #13#10 +
     '  --faint: #7C8DA5;' +
     #13#10 +
-    '  --accent: #4338CA;' +
+    '  --accent: #4F46E5;' +
     #13#10 +
-    '  --accent-strong: #3730A3;' +
+    '  --accent-strong: #4338CA;' +
+    #13#10 +
+    '  --accent-2: #7C3AED;' +
     #13#10 +
     '  --accent-soft: #EEF2FF;' +
     #13#10 +
-    '  --accent-glow: rgba(67, 56, 202, .18);' +
+    '  --accent-glow: rgba(79, 70, 229, .18);' +
     #13#10 +
     '  --danger: #BE123C;' +
     #13#10 +
     '  --danger-soft: #FFE4E9;' +
     #13#10 +
-    '  --success: #15803D;' +
+    '  --success: #16A34A;' +
     #13#10 +
     '  --warn: #B45309;' +
     #13#10 +
-    '  --shadow-sm: 0 2px 8px rgba(13, 38, 32, .05);' +
+    '  --shadow-sm: 0 2px 8px rgba(15, 23, 42, .05);' +
     #13#10 +
-    '  --shadow-md: 0 14px 34px rgba(13, 38, 32, .08);' +
+    '  --shadow-md: 0 14px 34px rgba(15, 23, 42, .07);' +
     #13#10 +
-    '  --shadow-lg: 0 28px 70px rgba(13, 38, 32, .16);' +
+    '  --shadow-lg: 0 28px 70px rgba(15, 23, 42, .14);' +
     #13#10 +
-    '  --radius: 16px;' +
+    '  --radius: 18px;' +
     #13#10 +
-    '  --radius-sm: 11px;' +
+    '  --radius-sm: 12px;' +
     #13#10 +
-    '  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei UI", "Helvetica Neue", Arial, sans-serif;' +
+    '  --font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;' +
     #13#10 +
-    '  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;' +
+    '  --mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;' +
     #13#10 +
     '}' +
     #13#10 +
@@ -609,6 +611,8 @@ const
     '  --accent: #818CF8;' +
     #13#10 +
     '  --accent-strong: #A5B4FC;' +
+    #13#10 +
+    '  --accent-2: #A78BFA;' +
     #13#10 +
     '  --accent-soft: rgba(129, 140, 248, .12);' +
     #13#10 +
@@ -738,17 +742,17 @@ const
     #13#10 +
     '  gap: 8px;' +
     #13#10 +
-    '  height: 38px;' +
+    '  height: 40px;' +
     #13#10 +
-    '  padding: 0 14px;' +
+    '  padding: 0 15px;' +
     #13#10 +
-    '  border-radius: 10px;' +
+    '  border-radius: 11px;' +
     #13#10 +
     '  border: 1px solid transparent;' +
     #13#10 +
     '  font-weight: 650;' +
     #13#10 +
-    '  font-size: 13.5px;' +
+    '  font-size: 14px;' +
     #13#10 +
     '  white-space: nowrap;' +
     #13#10 +
@@ -772,15 +776,15 @@ const
     #13#10 +
     '.btn-primary {' +
     #13#10 +
-    '  color: #f2fffc;' +
+    '  color: #fff;' +
     #13#10 +
-    '  background: linear-gradient(135deg, var(--accent), var(--accent-strong));' +
+    '  background: linear-gradient(135deg, var(--accent), var(--accent-2));' +
     #13#10 +
     '  box-shadow: 0 6px 18px var(--accent-glow);' +
     #13#10 +
     '}' +
     #13#10 +
-    'html[data-theme="dark"] .btn-primary { color: #04221d; }' +
+    'html[data-theme="dark"] .btn-primary { color: #fff; }' +
     #13#10 +
     '.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 8px 24px var(--accent-glow); }' +
     #13#10 +
@@ -1353,7 +1357,7 @@ const
     #13#10 +
     '.topbar {' +
     #13#10 +
-    '  height: 78px;' +
+    '  height: 76px;' +
     #13#10 +
     '  padding: 0 30px;' +
     #13#10 +
@@ -1365,11 +1369,11 @@ const
     #13#10 +
     '  gap: 18px;' +
     #13#10 +
+    '  background: color-mix(in srgb, var(--surface) 92%, transparent);' +
+    #13#10 +
+    '  backdrop-filter: blur(16px);' +
+    #13#10 +
     '  border-bottom: 1px solid var(--border);' +
-    #13#10 +
-    '  background: color-mix(in srgb, var(--bg) 78%, transparent);' +
-    #13#10 +
-    '  backdrop-filter: blur(14px);' +
     #13#10 +
     '  position: sticky;' +
     #13#10 +
@@ -1381,7 +1385,7 @@ const
     #13#10 +
     '.topbar-title { display: flex; align-items: center; gap: 12px; min-width: 0; }' +
     #13#10 +
-    '.topbar-title h1 { margin: 0; font-size: 20px; letter-spacing: -.02em; }' +
+    '.topbar-title h1 { margin: 0; font-size: 21px; letter-spacing: -.02em; }' +
     #13#10 +
     '.mobile-menu { display: none; }' +
     #13#10 +
@@ -1417,9 +1421,9 @@ const
     #13#10 +
     '.user-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 650; }' +
     #13#10 +
-    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #f0fdfa; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
+    '.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); font-size: 11px; font-weight: 800; text-transform: uppercase; }' +
     #13#10 +
-    'html[data-theme="dark"] .avatar { color: #04221d; }' +
+    'html[data-theme="dark"] .avatar { color: #fff; }' +
     #13#10 +
     '' +
     '.content { padding: 24px 30px 110px; display: grid; gap: 18px; max-width: 1460px; width: 100%; margin: 0 auto; }' +
@@ -1856,7 +1860,7 @@ const
     #13#10 +
     '  padding: 22px;' +
     #13#10 +
-    '  background: rgba(4, 15, 12, .48);' +
+    '  background: rgba(15, 23, 42, .46);' +
     #13#10 +
     '  backdrop-filter: blur(6px);' +
     #13#10 +
@@ -2643,8 +2647,6 @@ const
     #13#10 +
     '    document.documentElement.setAttribute(''data-theme'', theme);' +
     #13#10 +
-    '    try { localStorage.setItem(''zft-web-theme'', theme); } catch (_) {}' +
-    #13#10 +
     '    const nextIcon = theme === ''dark'' ? ''sun'' : ''moon'';' +
     #13#10 +
     '    const t1 = $(''themeLoginBtn'');' +
@@ -2671,17 +2673,11 @@ const
     #13#10 +
     '  function initTheme() {' +
     #13#10 +
-    '    let saved = '''';' +
+    '    // v5.2 Flux Workbench: always start in the light theme; dark is an' +
     #13#10 +
-    '    try { saved = localStorage.getItem(''zft-web-theme'') || ''''; } catch (_) {}' +
+    '    // explicit per-session toggle and never a persisted/system startup default.' +
     #13#10 +
-    '    if (saved !== ''light'' && saved !== ''dark'') {' +
-    #13#10 +
-    '      saved = window.matchMedia && window.matchMedia(''(prefers-color-scheme: dark)'').matches ? ''dark'' : ''light'';' +
-    #13#10 +
-    '    }' +
-    #13#10 +
-    '    applyTheme(saved);' +
+    '    applyTheme(''light'');' +
     #13#10 +
     '  }' +
     #13#10 +

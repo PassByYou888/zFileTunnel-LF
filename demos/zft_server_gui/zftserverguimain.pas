@@ -35,7 +35,7 @@ uses
   {$IFDEF MSWINDOWS}, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_SERVER_GUI_VERSION = '5.1.0';
+  C_ZFT_SERVER_GUI_VERSION = '5.2.0';
 
 type
   TFormZFTServer = class(TForm)
@@ -55,22 +55,27 @@ type
     TopBar: TZCardPanel;
     LblTitle: TLabel;
     LblSub: TLabel;
+    BadgePill: TZCardPanel;
     LblBadge: TLabel;
     PnlContent: TPanel;
     CardStart: TZCardPanel;
     LblStartTitle: TLabel;
     LblRoot: TLabel;
+    HostRoot: TZCardPanel;
     EdtRoot: TEdit;
     BtnBrowse: TZFlatButton;
     LblPwd: TLabel;
+    HostPwd: TZCardPanel;
     EdtPassword: TEdit;
     BtnGen: TZFlatButton;
     LblPort: TLabel;
+    HostPort: TZCardPanel;
     EdtPort: TEdit;
     LblWebPort: TLabel;
+    HostWebPort: TZCardPanel;
     EdtWebPort: TEdit;
-    ChkReadOnly: TCheckBox;
-    ChkOpenBrowser: TCheckBox;
+    ChkReadOnly: TZToggleSwitch;
+    ChkOpenBrowser: TZToggleSwitch;
     CardStatus: TZCardPanel;
     LblStateTitle: TLabel;
     LblStateBig: TLabel;
@@ -111,6 +116,10 @@ type
     FAutoStep: Integer;
     FAutoTick: QWord;
     FShotPath: string;
+    FActualRoot: string;
+    function EffectiveRoot: string;
+    function DisplayRoot: string;
+    function SanitizeLogText(const S: string): string;
     procedure ApplyTheme;
     procedure UpdateUIState;
     procedure AppendLog(const AText: string);
@@ -149,6 +158,42 @@ begin
     Result := Result + Alphabet[Random(Length(Alphabet)) + 1];
 end;
 
+function TFormZFTServer.EffectiveRoot: string;
+begin
+  if FActualRoot <> '' then Result := FActualRoot
+  else Result := Trim(EdtRoot.Text);
+end;
+
+function TFormZFTServer.DisplayRoot: string;
+begin
+  if FActualRoot <> '' then Result := '~\zFileTunnelShare'
+  else Result := Trim(EdtRoot.Text);
+end;
+
+function TFormZFTServer.SanitizeLogText(const S: string): string;
+var
+  Profile, InstallDir, RootA, RootB: string;
+begin
+  Result := S;
+  if FActualRoot <> '' then
+  begin
+    RootA := IncludeTrailingPathDelimiter(FActualRoot);
+    RootB := ExcludeTrailingPathDelimiter(FActualRoot);
+    Result := StringReplace(Result, RootA, '~\zFileTunnelShare\', [rfReplaceAll, rfIgnoreCase]);
+    Result := StringReplace(Result, RootB, '~\zFileTunnelShare', [rfReplaceAll, rfIgnoreCase]);
+  end;
+  Profile := Trim(SysUtils.GetEnvironmentVariable('USERPROFILE'));
+  if Profile = '' then Profile := Trim(SysUtils.GetEnvironmentVariable('HOME'));
+  if Profile <> '' then
+    Result := StringReplace(Result, Profile, '~', [rfReplaceAll, rfIgnoreCase]);
+  if FServerExe <> '' then
+  begin
+    InstallDir := ExcludeTrailingPathDelimiter(ExtractFileDir(FServerExe));
+    if InstallDir <> '' then
+      Result := StringReplace(Result, InstallDir, '<安装目录>', [rfReplaceAll, rfIgnoreCase]);
+  end;
+end;
+
 procedure TFormZFTServer.FormCreate(Sender: TObject);
 var
   Base: string;
@@ -164,6 +209,7 @@ begin
   FAutoStep := 0;
   FAutoTick := 0;
   FShotPath := '';
+  FActualRoot := '';
   FConfigFile := IncludeTrailingPathDelimiter(GetAppConfigDir(False)) + 'server_gui.ini';
   Base := Trim(SysUtils.GetEnvironmentVariable('USERPROFILE'));
   if Base = '' then Base := Trim(SysUtils.GetEnvironmentVariable('HOME'));
@@ -175,6 +221,7 @@ begin
   ChkReadOnly.Checked := False;
   ChkOpenBrowser.Checked := True;
   LoadPrefs;
+  FLight := True;
   begin
     for I := 1 to ParamCount do
     begin
@@ -192,13 +239,18 @@ begin
     ChkOpenBrowser.Checked := False;
     EdtPort.Text := '19997';
     EdtWebPort.Text := '19998';
+    // Screenshot/smoke demo: keep the real working root in Temp, show a
+    // privacy-safe friendly path in the UI and sanitized logs.
+    FActualRoot := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('TEMP')) + 'zft_server_gui_smoke_share';
+    if FActualRoot = '' then FActualRoot := IncludeTrailingPathDelimiter(GetCurrentDir) + 'zft_server_gui_smoke_share';
+    EdtRoot.Text := '~\zFileTunnelShare';
   end;
   if Trim(EdtPassword.Text) = '' then EdtPassword.Text := MakePassword;
   FServerExe := FindServerExe;
   Caption := 'zFileTunnel 服务端控制台 ' + C_ZFT_SERVER_GUI_VERSION;
   LblBadge.Caption := 'ZFT ' + C_ZFT_SERVER_GUI_VERSION;
   LblRailVer.Caption := 'v' + C_ZFT_SERVER_GUI_VERSION;
-  MemoLog.Font.Name := PickMonoFont;
+  MemoLog.Font.Name := PickUIFont;
   TimerPoll.Enabled := False;
   TimerPoll.Interval := 250;
   if FAutoMode then
@@ -378,7 +430,7 @@ begin
   Result :=
     '服务地址：127.0.0.1:' + IntToStr(ListenPort) + '  ·  用户名任意  ·  口令：' + Trim(EdtPassword.Text) + LineEnding +
     'Web 控制台：' + WebURL + LineEnding +
-    '共享文件夹：' + Trim(EdtRoot.Text) + LineEnding +
+    '共享文件夹：' + DisplayRoot() + LineEnding +
     '局域网设备访问时，请把 127.0.0.1 换成这台电脑的局域网 IP。';
 end;
 
@@ -420,7 +472,7 @@ begin
   else
     SetStateText('● 未启动', 101);
   LblDetails.Caption := ConnectionSummary;
-  LblStatus.Caption := LblStateBig.Caption + ' · Web 控制台：' + WebURL + ' · 共享文件夹：' + Trim(EdtRoot.Text);
+  LblStatus.Caption := LblStateBig.Caption + ' · Web 控制台：' + WebURL + ' · 共享文件夹：' + DisplayRoot();
   if FServerRunning then
     LblStatusRight.Caption := '服务运行中 · 127.0.0.1:' + IntToStr(ListenPort)
   else
@@ -458,11 +510,6 @@ begin
       TEdit(C).Color := GZFTPalette.SurfaceAlt;
       TEdit(C).Font.Color := GZFTPalette.Text;
     end
-    else if (C is TCheckBox) then
-    begin
-      TCheckBox(C).Font.Color := GZFTPalette.TextSoft;
-      TCheckBox(C).Color := GZFTPalette.Surface;
-    end
     else if (C is TMemo) then
     begin
       TMemo(C).Color := GZFTPalette.Surface;
@@ -483,9 +530,42 @@ begin
   PnlRail.Color := GZFTPalette.Surface;
   TopBar.FillColor := GZFTPalette.Surface;
   TopBar.Color := GZFTPalette.Surface;
+  BrandTile.Gradient := True;
   BrandTile.FillColor := GZFTPalette.Accent;
-  BrandTile.Color := GZFTPalette.Accent;
+  BrandTile.Color := GZFTPalette.Surface;
+  LblBrandMark.Font.Color := GZFTPalette.OnAccent;
+  BadgePill.FillColor := GZFTPalette.AccentSoft;
+  BadgePill.Color := GZFTPalette.Surface;
+  BadgePill.ShowBorder := False;
+  BadgePill.Radius := 16;
+  CardStart.Radius := 16;
+  CardStatus.Radius := 16;
+  CardLog.Radius := 16;
+  CardStart.Color := GZFTPalette.Bg;
+  CardStatus.Color := GZFTPalette.Bg;
+  CardLog.Color := GZFTPalette.Bg;
+  ChkReadOnly.Color := GZFTPalette.Surface;
+  ChkOpenBrowser.Color := GZFTPalette.Surface;
+  HostRoot.ShowBorder := True;
+  HostPwd.ShowBorder := True;
+  HostPort.ShowBorder := True;
+  HostWebPort.ShowBorder := True;
+  HostRoot.FillColor := GZFTPalette.SurfaceAlt;
+  HostPwd.FillColor := GZFTPalette.SurfaceAlt;
+  HostPort.FillColor := GZFTPalette.SurfaceAlt;
+  HostWebPort.FillColor := GZFTPalette.SurfaceAlt;
+  HostRoot.Color := GZFTPalette.Surface;
+  HostPwd.Color := GZFTPalette.Surface;
+  HostPort.Color := GZFTPalette.Surface;
+  HostWebPort.Color := GZFTPalette.Surface;
+  HostRoot.Invalidate;
+  HostPwd.Invalidate;
+  HostPort.Invalidate;
+  HostWebPort.Invalidate;
+  LblStateBig.Font.Color := GZFTPalette.Muted;
+  BtnRailService.Active := True;
   BrandTile.Invalidate;
+  BadgePill.Invalidate;
   PnlRail.Invalidate;
   TopBar.Invalidate;
   UpdateUIState;
@@ -497,7 +577,6 @@ procedure TFormZFTServer.BtnThemeClick(Sender: TObject);
 begin
   FLight := not FLight;
   ApplyTheme;
-  SavePrefs;
 end;
 
 procedure TFormZFTServer.BtnBrowseClick(Sender: TObject);
@@ -507,7 +586,7 @@ begin
   Dlg := TSelectDirectoryDialog.Create(Self);
   try
     Dlg.Title := '选择要共享给客户端的文件夹';
-    if DirectoryExists(Trim(EdtRoot.Text)) then
+    if (FActualRoot = '') and DirectoryExists(Trim(EdtRoot.Text)) then
       Dlg.InitialDir := Trim(EdtRoot.Text);
     if Dlg.Execute then
     begin
@@ -533,7 +612,7 @@ var
   Txt: UTF8String;
   Dir, P: string;
 begin
-  Dir := IncludeTrailingPathDelimiter(Trim(EdtRoot.Text));
+  Dir := IncludeTrailingPathDelimiter(EffectiveRoot);
   ForceDirectories(ExcludeTrailingPathDelimiter(Dir));
   P := Dir + '欢迎使用.txt';
   if not FileExists(P) then
@@ -557,7 +636,7 @@ var
   LP, WP: Integer;
 begin
   if FServerRunning or FStarting then Exit;
-  Root := Trim(EdtRoot.Text);
+  Root := Trim(EffectiveRoot);
   if Root = '' then
   begin
     MessageDlg('请先选择要共享的文件夹。', mtWarning, [mbOK], 0);
@@ -643,6 +722,7 @@ begin
     S := Copy(FOutBuf, 1, P - 1);
     Delete(FOutBuf, 1, P);
     if (S <> '') and (S[Length(S)] = #13) then SetLength(S, Length(S) - 1);
+    S := SanitizeLogText(S);
     MemoLog.Lines.Add(S);
   end;
   if Pos('已启动', AText) > 0 then FOutBuf := '';
@@ -754,12 +834,12 @@ end;
 
 procedure TFormZFTServer.BtnRailFolderClick(Sender: TObject);
 begin
-  if Trim(EdtRoot.Text) = '' then Exit;
+  if EffectiveRoot = '' then Exit;
   try
-    ForceDirectories(ExcludeTrailingPathDelimiter(Trim(EdtRoot.Text)));
+    ForceDirectories(ExcludeTrailingPathDelimiter(EffectiveRoot));
   except
   end;
-  OpenFolder(Trim(EdtRoot.Text));
+  OpenFolder(EffectiveRoot);
 end;
 
 procedure TFormZFTServer.BtnRailServiceClick(Sender: TObject);

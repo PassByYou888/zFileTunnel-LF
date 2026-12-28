@@ -34,7 +34,7 @@ interface
 
 uses
   Classes, SysUtils, IniFiles, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, LCLType, ZFTStudio.Theme, ZFTStudioUiKit;
+  ExtCtrls, Menus, LCLType, ZFTStudio.Theme, ZFTStudioUiKit;
 
 type
   TLoginAttemptEvent = procedure(Sender: TObject; const AEndpoint, AUser,
@@ -50,7 +50,7 @@ type
     Header: TZDialogHeader;
     CardBody: TZCardPanel;
     LblSite: TLabel;
-    ComboSites: TComboBox;
+    BtnSites: TZFlatButton;
     LblHost: TLabel;
     PnlHost: TZCardPanel;
     EdtHost: TEdit;
@@ -61,7 +61,7 @@ type
     LblPassword: TLabel;
     PnlPassword: TZCardPanel;
     EdtPassword: TEdit;
-    ChkSaveSite: TCheckBox;
+    ChkSaveSite: TZToggleSwitch;
     LblError: TLabel;
     PnlDivider: TPanel;
     BtnDemo: TZFlatButton;
@@ -71,7 +71,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure ComboSitesChange(Sender: TObject);
+    procedure BtnSitesClick(Sender: TObject);
+    procedure SiteMenuItemClick(Sender: TObject);
     procedure EdtHostChange(Sender: TObject);
     procedure BtnDemoClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
@@ -82,7 +83,9 @@ type
     FSites: array of TSavedSite;
     FUseDemo: Boolean;
     FBusy: Boolean;
+    FSiteMenu: TPopupMenu;
     function SiteIndexByName(const AName: string): Integer;
+    procedure RebuildSiteMenu;
     procedure LoadSites;
     procedure SaveSitesAndLast;
     procedure SetError(const AMsg: string);
@@ -120,12 +123,20 @@ var
 begin
   SetZFTTheme(ALight);
   Self.Color := GZFTPalette.Bg;
+  CardBody.Color := GZFTPalette.Bg;
+  ChkSaveSite.Color := GZFTPalette.Surface;
   PnlDivider.Color := GZFTPalette.Border;
   InputBgC := GZFTPalette.SurfaceAlt;
 
   PnlHost.FillColor := InputBgC;
   PnlUser.FillColor := InputBgC;
   PnlPassword.FillColor := InputBgC;
+  PnlHost.Color := GZFTPalette.Surface;
+  PnlUser.Color := GZFTPalette.Surface;
+  PnlPassword.Color := GZFTPalette.Surface;
+  PnlHost.ShowBorder := True;
+  PnlUser.ShowBorder := True;
+  PnlPassword.ShowBorder := True;
   PnlHost.Invalidate;
   PnlUser.Invalidate;
   PnlPassword.Invalidate;
@@ -150,10 +161,6 @@ begin
   EdtHost.Font.Color := GZFTPalette.Text;
   EdtUser.Font.Color := GZFTPalette.Text;
   EdtPassword.Font.Color := GZFTPalette.Text;
-  ComboSites.Color := GZFTPalette.SurfaceAlt;
-  ComboSites.Font.Color := GZFTPalette.Text;
-  ChkSaveSite.Color := GZFTPalette.Surface;
-  ChkSaveSite.Font.Color := GZFTPalette.TextSoft;
   Invalidate;
   if HandleAllocated then
     ZInvalidateTree(Self)
@@ -188,8 +195,6 @@ var
   N, I, Cnt: Integer;
   Host, User, LastHost, LastUser, SiteName: string;
 begin
-  ComboSites.Items.Clear;
-  ComboSites.Items.Add('新建连接…');
   SetLength(FSites, 0);
   LastHost := '';
   LastUser := '';
@@ -213,15 +218,85 @@ begin
           FSites[N].Name := SiteName;
           FSites[N].Host := Host;
           FSites[N].User := User;
-          ComboSites.Items.Add(SiteName + '  ·  ' + Host);
         end;
       end;
     finally
       Ini.Free;
     end;
   end;
-  ComboSites.ItemIndex := 0;
+  if BtnSites <> nil then
+    BtnSites.Caption := '新建连接…';
+  RebuildSiteMenu;
   LoadIntoFields(LastHost, LastUser);
+end;
+
+procedure TFormZFLogin.RebuildSiteMenu;
+var
+  I: Integer;
+  It: TMenuItem;
+begin
+  if FSiteMenu = nil then
+  begin
+    FSiteMenu := TPopupMenu.Create(Self);
+  end;
+  FSiteMenu.Items.Clear;
+  It := TMenuItem.Create(FSiteMenu);
+  It.Caption := '新建连接…';
+  It.Tag := 0;
+  It.OnClick := @SiteMenuItemClick;
+  FSiteMenu.Items.Add(It);
+  if Length(FSites) > 0 then
+  begin
+    It := TMenuItem.Create(FSiteMenu);
+    It.Caption := '-';
+    FSiteMenu.Items.Add(It);
+  end;
+  for I := 0 to High(FSites) do
+  begin
+    It := TMenuItem.Create(FSiteMenu);
+    It.Caption := FSites[I].Name + '  ·  ' + FSites[I].Host;
+    It.Tag := I + 1;
+    It.OnClick := @SiteMenuItemClick;
+    FSiteMenu.Items.Add(It);
+  end;
+end;
+
+procedure TFormZFLogin.BtnSitesClick(Sender: TObject);
+var
+  P: TPoint;
+begin
+  RebuildSiteMenu;
+  P.X := 0;
+  P.Y := BtnSites.Height;
+  P := BtnSites.ClientToScreen(P);
+  FSiteMenu.PopUp(P.X, P.Y);
+end;
+
+procedure TFormZFLogin.SiteMenuItemClick(Sender: TObject);
+var
+  Idx: Integer;
+begin
+  if not (Sender is TMenuItem) then Exit;
+  Idx := TMenuItem(Sender).Tag;
+  if (Idx > 0) and (Idx <= Length(FSites)) then
+  begin
+    EdtHost.Text := FSites[Idx - 1].Host;
+    EdtUser.Text := FSites[Idx - 1].User;
+    BtnSites.Caption := FSites[Idx - 1].Name + '  ·  ' + FSites[Idx - 1].Host;
+    FUseDemo := False;
+    SetError('');
+    if Visible and EdtPassword.CanFocus then EdtPassword.SetFocus;
+  end
+  else
+  begin
+    EdtHost.Text := '127.0.0.1:9897';
+    EdtUser.Text := 'user';
+    EdtPassword.Text := '';
+    BtnSites.Caption := '新建连接…';
+    FUseDemo := False;
+    SetError('');
+    if Visible and EdtHost.CanFocus then EdtHost.SetFocus;
+  end;
 end;
 
 procedure TFormZFLogin.LoadIntoFields(const AHost, AUser: string);
@@ -356,21 +431,6 @@ begin
   begin
     Key := 0;
     ModalResult := mrCancel;
-  end;
-end;
-
-procedure TFormZFLogin.ComboSitesChange(Sender: TObject);
-var
-  Idx: Integer;
-begin
-  Idx := ComboSites.ItemIndex;
-  if (Idx > 0) and (Idx <= Length(FSites)) then
-  begin
-    EdtHost.Text := FSites[Idx - 1].Host;
-    EdtUser.Text := FSites[Idx - 1].User;
-    FUseDemo := False;
-    SetError('');
-    if Visible and EdtPassword.CanFocus then EdtPassword.SetFocus;
   end;
 end;
 

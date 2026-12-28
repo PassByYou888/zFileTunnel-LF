@@ -1,16 +1,13 @@
 object FormZFTServer: TFormZFTServer
-  Left = 80
-  Top = 60
-  BorderStyle = bsSizeable
+  Left = 180
+  Top = 100
   Caption = 'zFileTunnel 服务端控制台'
-  ClientHeight = 760
+  ClientHeight = 820
   ClientWidth = 1120
   Color = clBtnFace
-  Constraints.MinHeight = 700
-  Constraints.MinWidth = 1040
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
-  Font.Height = -13
+  Font.Height = -14
   Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
@@ -19,105 +16,105 @@ object FormZFTServer: TFormZFTServer
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
-  TextHeight = 20
   object PnlRail: TZCardPanel
     Left = 0
     Top = 0
     Width = 76
-    Height = 732
-    Align = alLeft
+    Height = 790
+    Anchors = [akLeft, akTop, akBottom]
     TabOrder = 0
-    Radius = 0
     ShowBorder = False
     object BrandTile: TZCardPanel
       Left = 16
-      Top = 14
+      Top = 18
       Width = 44
       Height = 44
       TabOrder = 0
       Radius = 14
       ShowBorder = False
+      Gradient = True
       object LblBrandMark: TLabel
         Left = 0
-        Top = 7
+        Top = 8
         Width = 44
-        Height = 30
+        Height = 28
         Alignment = taCenter
         AutoSize = False
         Caption = 'Z'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWhite
-        Font.Height = -24
+        Font.Height = -20
         Font.Quality = fqCleartypeNatural
-        Font.Name = 'Microsoft YaHei UI'
+        Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
         Transparent = True
       end
     end
     object LblRailGroup: TLabel
-      Left = 0
-      Top = 70
-      Width = 76
+      Left = 4
+      Top = 72
+      Width = 68
       Height = 18
       Alignment = taCenter
       AutoSize = False
       Caption = '服务端'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
+      Font.Height = -12
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
-      Font.Style = []
+      Font.Style = [fsBold]
       ParentFont = False
       Tag = 101
       Transparent = True
     end
     object BtnRailService: TZRailButton
       Left = 6
-      Top = 94
+      Top = 102
       Width = 64
-      Height = 66
-      Hint = '服务端控制台'
-      TabOrder = 1
-      Caption = '服务'
-      Glyph = 'plug'
+      Height = 68
       Active = True
-      OnClick = BtnRailServiceClick
+      Caption = '服务'
+      TabOrder = 1
+      Glyph = 'plug'
     end
     object BtnRailWeb: TZRailButton
       Left = 6
-      Top = 162
+      Top = 178
       Width = 64
-      Height = 66
-      Hint = '打开 Web 控制台'
-      TabOrder = 2
+      Height = 68
       Caption = '控制台'
+      TabOrder = 2
       Glyph = 'external'
       OnClick = BtnRailWebClick
     end
     object BtnRailFolder: TZRailButton
       Left = 6
-      Top = 230
+      Top = 254
       Width = 64
-      Height = 66
-      Hint = '打开共享文件夹'
-      TabOrder = 3
+      Height = 68
       Caption = '共享夹'
+      TabOrder = 3
       Glyph = 'folder'
       OnClick = BtnRailFolderClick
     end
+    object BtnTheme: TZRailButton
+      Left = 6
+      Top = 696
+      Width = 64
+      Height = 68
+      Anchors = [akLeft, akBottom]
+      Caption = '主题'
+      TabOrder = 4
+      Glyph = 'theme'
+      OnClick = BtnThemeClick
+    end
     object LblRailVer: TLabel
-      Left = 0
-      Top = 702
-      Width = 76
-      Height = 18
+      Left = 4
+      Top = 766
+      Width = 68
+      Height = 16
       Alignment = taCenter
       Anchors = [akLeft, akBottom]
       AutoSize = False
-      Caption = 'v5.1.0'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clWindowText
+      Caption = 'v5.2.0'
       Font.Height = -11
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
@@ -126,51 +123,21 @@ object FormZFTServer: TFormZFTServer
       Tag = 101
       Transparent = True
     end
-    object BtnTheme: TZRailButton
-      Left = 6
-      Top = 636
-      Width = 64
-      Height = 66
-      Anchors = [akLeft, akBottom]
-      Hint = '切换浅色 / 深色主题'
-      TabOrder = 4
-      Caption = '主题'
-      Glyph = 'theme'
-      OnClick = BtnThemeClick
-    end
   end
   object PnlStatus: TPanel
     Left = 0
-    Top = 732
+    Top = 790
     Width = 1120
-    Height = 28
+    Height = 30
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 1
     object LblStatus: TLabel
       Left = 16
-      Top = 4
-      Width = 720
-      Height = 20
+      Top = 6
+      Width = 640
+      Height = 18
       AutoSize = False
-      Caption = '就绪'
-      Font.Height = -13
-      Font.Quality = fqCleartypeNatural
-      Font.Name = 'Microsoft YaHei UI'
-      Font.Style = []
-      ParentFont = False
-      Tag = 104
-      Transparent = True
-    end
-    object LblStatusRight: TLabel
-      Left = 760
-      Top = 4
-      Width = 344
-      Height = 20
-      Anchors = [akTop, akRight]
-      AutoSize = False
-      Alignment = taRightJustify
-      Caption = '未启动 · Z-Studio 2.15 Flux Workbench'
       Font.Height = -12
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
@@ -179,32 +146,47 @@ object FormZFTServer: TFormZFTServer
       Tag = 104
       Transparent = True
     end
+    object LblStatusRight: TLabel
+      Left = 470
+      Top = 6
+      Width = 634
+      Height = 18
+      Alignment = taRightJustify
+      Anchors = [akTop, akRight]
+      AutoSize = False
+      Font.Height = -12
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = []
+      ParentFont = False
+      Tag = 101
+      Transparent = True
+    end
   end
   object PnlBody: TPanel
     Left = 76
     Top = 0
     Width = 1044
-    Height = 732
-    Align = alClient
+    Height = 790
     BevelOuter = bvNone
     TabOrder = 2
     object TopBar: TZCardPanel
       Left = 0
       Top = 0
       Width = 1044
-      Height = 64
+      Height = 76
       Align = alTop
       TabOrder = 0
       Radius = 0
       ShowBorder = False
       object LblTitle: TLabel
-        Left = 20
-        Top = 9
-        Width = 400
-        Height = 28
+        Left = 24
+        Top = 12
+        Width = 500
+        Height = 32
         AutoSize = False
         Caption = '服务端控制台'
-        Font.Height = -20
+        Font.Height = -22
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
@@ -213,13 +195,13 @@ object FormZFTServer: TFormZFTServer
         Transparent = True
       end
       object LblSub: TLabel
-        Left = 20
-        Top = 39
+        Left = 24
+        Top = 46
         Width = 620
-        Height = 18
+        Height = 20
         AutoSize = False
-        Caption = '一键启动加密文件服务 · 客户端与 Web 控制台即开即用'
-        Font.Height = -11
+        Caption = '一键分享文件夹 · 浏览器 / zft_studio 客户端加密接入'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = []
@@ -227,49 +209,56 @@ object FormZFTServer: TFormZFTServer
         Tag = 101
         Transparent = True
       end
-      object LblBadge: TLabel
-        Left = 880
+      object BadgePill: TZCardPanel
+        Left = 882
         Top = 20
-        Width = 144
-        Height = 24
+        Width = 138
+        Height = 32
         Anchors = [akTop, akRight]
-        Alignment = taRightJustify
-        AutoSize = False
-        Caption = 'ZFT 5.1.0'
-        Font.Height = -13
-        Font.Quality = fqCleartypeNatural
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = [fsBold]
-        ParentFont = False
-        Tag = 102
-        Transparent = True
+        TabOrder = 1
+        Radius = 16
+        ShowBorder = False
+        object LblBadge: TLabel
+          Left = 1
+          Top = 7
+          Width = 136
+          Height = 18
+          Alignment = taCenter
+          AutoSize = False
+          Caption = 'ZFT 5.2.0'
+          Font.Height = -13
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          Tag = 102
+          Transparent = True
+        end
       end
     end
     object PnlContent: TPanel
       Left = 0
-      Top = 64
+      Top = 76
       Width = 1044
-      Height = 668
+      Height = 714
       Align = alClient
-      BorderWidth = 14
       BevelOuter = bvNone
       TabOrder = 1
       object CardStart: TZCardPanel
-        Left = 0
-        Top = 0
-        Width = 1016
-        Height = 188
-        Anchors = [akLeft, akTop, akRight]
+        Left = 16
+        Top = 16
+        Width = 1012
+        Height = 240
         TabOrder = 0
-        Radius = 18
+        Radius = 16
         object LblStartTitle: TLabel
-          Left = 16
-          Top = 12
-          Width = 400
-          Height = 24
+          Left = 20
+          Top = 14
+          Width = 500
+          Height = 26
           AutoSize = False
           Caption = '共享与安全设置'
-          Font.Height = -16
+          Font.Height = -17
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
@@ -278,13 +267,13 @@ object FormZFTServer: TFormZFTServer
           Transparent = True
         end
         object LblRoot: TLabel
-          Left = 16
-          Top = 46
+          Left = 20
+          Top = 50
           Width = 300
           Height = 18
           AutoSize = False
-          Caption = '共享文件夹（客户端看到的根目录）'
-          Font.Height = -12
+          Caption = '共享文件夹'
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
@@ -292,41 +281,51 @@ object FormZFTServer: TFormZFTServer
           Tag = 101
           Transparent = True
         end
-        object EdtRoot: TEdit
-          Left = 16
-          Top = 68
-          Width = 804
-          Height = 34
-          AutoSize = False
+        object HostRoot: TZCardPanel
+          Left = 20
+          Top = 72
+          Width = 812
+          Height = 42
           Anchors = [akLeft, akTop, akRight]
-          Font.Height = -13
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
           TabOrder = 0
+          Radius = 12
+          ShowBorder = True
+          object EdtRoot: TEdit
+            Left = 12
+            Top = 8
+            Width = 788
+            Height = 26
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -14
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+          end
         end
         object BtnBrowse: TZFlatButton
-          Left = 828
-          Top = 66
-          Width = 168
-          Height = 38
+          Left = 844
+          Top = 72
+          Width = 148
+          Height = 42
           Anchors = [akTop, akRight]
-          Caption = '浏览文件夹…'
+          Caption = '选择文件夹'
           TabOrder = 1
           Kind = zbkSecondary
           Glyph = 'folder'
           IconSize = 17
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnBrowseClick
         end
         object LblPwd: TLabel
-          Left = 16
-          Top = 112
-          Width = 200
+          Left = 20
+          Top = 124
+          Width = 260
           Height = 18
           AutoSize = False
-          Caption = '访问口令（至少 4 个字符）'
-          Font.Height = -12
+          Caption = '访问口令'
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
@@ -334,40 +333,49 @@ object FormZFTServer: TFormZFTServer
           Tag = 101
           Transparent = True
         end
-        object EdtPassword: TEdit
-          Left = 16
-          Top = 134
-          Width = 300
-          Height = 34
-          AutoSize = False
-          Font.Height = -13
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          PasswordChar = '*'
+        object HostPwd: TZCardPanel
+          Left = 20
+          Top = 146
+          Width = 292
+          Height = 42
           TabOrder = 2
+          Radius = 12
+          ShowBorder = True
+          object EdtPassword: TEdit
+            Left = 12
+            Top = 8
+            Width = 268
+            Height = 26
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -14
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Consolas'
+            ParentFont = False
+            TabOrder = 0
+          end
         end
         object BtnGen: TZFlatButton
-          Left = 324
-          Top = 132
-          Width = 112
-          Height = 38
+          Left = 320
+          Top = 146
+          Width = 108
+          Height = 42
           Caption = '随机生成'
           TabOrder = 3
           Kind = zbkSecondary
           Glyph = 'refresh'
           IconSize = 16
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnGenClick
         end
         object LblPort: TLabel
-          Left = 456
-          Top = 112
-          Width = 86
+          Left = 448
+          Top = 124
+          Width = 90
           Height = 18
           AutoSize = False
           Caption = '服务端口'
-          Font.Height = -12
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
@@ -375,26 +383,36 @@ object FormZFTServer: TFormZFTServer
           Tag = 101
           Transparent = True
         end
-        object EdtPort: TEdit
-          Left = 456
-          Top = 134
-          Width = 86
-          Height = 34
-          AutoSize = False
-          Font.Height = -13
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object HostPort: TZCardPanel
+          Left = 448
+          Top = 146
+          Width = 96
+          Height = 42
           TabOrder = 4
+          Radius = 12
+          ShowBorder = True
+          object EdtPort: TEdit
+            Left = 12
+            Top = 8
+            Width = 72
+            Height = 26
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -14
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Consolas'
+            ParentFont = False
+            TabOrder = 0
+          end
         end
         object LblWebPort: TLabel
-          Left = 560
-          Top = 112
-          Width = 98
+          Left = 564
+          Top = 124
+          Width = 100
           Height = 18
           AutoSize = False
           Caption = 'Web 端口'
-          Font.Height = -12
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
@@ -402,75 +420,77 @@ object FormZFTServer: TFormZFTServer
           Tag = 101
           Transparent = True
         end
-        object EdtWebPort: TEdit
-          Left = 560
-          Top = 134
-          Width = 86
-          Height = 34
-          AutoSize = False
-          Font.Height = -13
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object HostWebPort: TZCardPanel
+          Left = 564
+          Top = 146
+          Width = 96
+          Height = 42
           TabOrder = 5
+          Radius = 12
+          ShowBorder = True
+          object EdtWebPort: TEdit
+            Left = 12
+            Top = 8
+            Width = 72
+            Height = 26
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            Font.Height = -14
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Consolas'
+            ParentFont = False
+            TabOrder = 0
+          end
         end
-        object ChkReadOnly: TCheckBox
-          Left = 672
-          Top = 139
-          Width = 170
-          Height = 24
-          Caption = '只读（禁止上传/删除）'
-          Font.Height = -12
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object ChkReadOnly: TZToggleSwitch
+          Left = 20
+          Top = 202
+          Width = 360
+          Height = 26
           TabOrder = 6
+          Caption = '只读共享（禁止上传、删除、重命名）'
+          Checked = False
         end
-        object ChkOpenBrowser: TCheckBox
-          Left = 836
-          Top = 139
-          Width = 164
-          Height = 24
-          Anchors = [akTop, akRight]
-          Caption = '启动后打开 Web 控制台'
-          Font.Height = -12
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object ChkOpenBrowser: TZToggleSwitch
+          Left = 400
+          Top = 202
+          Width = 270
+          Height = 26
           TabOrder = 7
+          Caption = '启动后自动打开 Web 控制台'
+          Checked = True
         end
       end
       object CardStatus: TZCardPanel
-        Left = 0
-        Top = 200
-        Width = 1016
-        Height = 162
-        Anchors = [akLeft, akTop, akRight]
+        Left = 16
+        Top = 268
+        Width = 1012
+        Height = 184
         TabOrder = 1
-        Radius = 18
+        Radius = 16
         object LblStateTitle: TLabel
-          Left = 16
-          Top = 12
-          Width = 200
-          Height = 20
+          Left = 20
+          Top = 14
+          Width = 300
+          Height = 18
           AutoSize = False
           Caption = '运行状态'
-          Font.Height = -14
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
-          Font.Style = [fsBold]
+          Font.Style = []
           ParentFont = False
-          Tag = 100
+          Tag = 101
           Transparent = True
         end
         object LblStateBig: TLabel
-          Left = 16
-          Top = 36
-          Width = 300
-          Height = 28
+          Left = 20
+          Top = 34
+          Width = 450
+          Height = 36
           AutoSize = False
           Caption = '● 未启动'
-          Font.Height = -18
+          Font.Height = -23
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
@@ -479,13 +499,13 @@ object FormZFTServer: TFormZFTServer
           Transparent = True
         end
         object LblDetails: TLabel
-          Left = 16
-          Top = 70
-          Width = 400
-          Height = 78
+          Left = 20
+          Top = 88
+          Width = 972
+          Height = 84
+          Anchors = [akLeft, akTop, akRight]
           AutoSize = False
-          Caption = '服务地址：— · 口令：—'
-          Font.Height = -12
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
@@ -495,78 +515,78 @@ object FormZFTServer: TFormZFTServer
           WordWrap = True
         end
         object BtnCopy: TZFlatButton
-          Left = 510
-          Top = 104
-          Width = 116
-          Height = 40
+          Left = 490
+          Top = 16
+          Width = 120
+          Height = 42
           Anchors = [akTop, akRight]
-          Caption = '复制连接信息'
+          Caption = '复制信息'
           TabOrder = 0
           Kind = zbkSecondary
           Glyph = 'copy'
           IconSize = 16
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnCopyClick
         end
         object BtnOpenWeb: TZFlatButton
-          Left = 634
-          Top = 104
-          Width = 136
-          Height = 40
+          Left = 618
+          Top = 16
+          Width = 146
+          Height = 42
           Anchors = [akTop, akRight]
-          Caption = '打开 Web 控制台'
+          Caption = '打开 Web'
           TabOrder = 1
           Kind = zbkSecondary
           Glyph = 'external'
           IconSize = 16
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnOpenWebClick
         end
         object BtnStop: TZFlatButton
-          Left = 778
-          Top = 104
-          Width = 96
-          Height = 40
+          Left = 772
+          Top = 16
+          Width = 88
+          Height = 42
           Anchors = [akTop, akRight]
           Caption = '停止'
           TabOrder = 2
           Kind = zbkSecondary
           Glyph = 'x'
           IconSize = 16
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnStopClick
         end
         object BtnStart: TZFlatButton
-          Left = 882
-          Top = 104
-          Width = 114
-          Height = 40
+          Left = 868
+          Top = 16
+          Width = 124
+          Height = 42
           Anchors = [akTop, akRight]
           Caption = '启动服务'
           TabOrder = 3
           Kind = zbkPrimary
           Glyph = 'plug'
           IconSize = 17
-          CornerRadius = 10
+          CornerRadius = 12
           OnClick = BtnStartClick
         end
       end
       object CardLog: TZCardPanel
-        Left = 0
-        Top = 374
-        Width = 1016
-        Height = 266
+        Left = 16
+        Top = 464
+        Width = 1012
+        Height = 234
         Anchors = [akLeft, akTop, akRight, akBottom]
         TabOrder = 2
-        Radius = 18
+        Radius = 16
         object LblLogTitle: TLabel
-          Left = 16
-          Top = 12
-          Width = 200
-          Height = 20
+          Left = 20
+          Top = 14
+          Width = 300
+          Height = 26
           AutoSize = False
-          Caption = '服务日志'
-          Font.Height = -14
+          Caption = '运行日志'
+          Font.Height = -17
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
@@ -575,21 +595,22 @@ object FormZFTServer: TFormZFTServer
           Transparent = True
         end
         object MemoLog: TMemo
-          Left = 12
-          Top = 40
-          Width = 992
-          Height = 214
+          Left = 18
+          Top = 48
+          Width = 976
+          Height = 170
           Anchors = [akLeft, akTop, akRight, akBottom]
           BorderStyle = bsNone
-          Font.Height = -12
+          Color = clWhite
+          Font.Height = -13
           Font.Quality = fqCleartypeNatural
-          Font.Name = 'Consolas'
+          Font.Name = 'Microsoft YaHei UI'
           Font.Style = []
           ParentFont = False
           ReadOnly = True
           ScrollBars = ssAutoVertical
           TabOrder = 0
-          WordWrap = False
+          WordWrap = True
         end
       end
     end
@@ -598,7 +619,7 @@ object FormZFTServer: TFormZFTServer
     Enabled = False
     Interval = 250
     OnTimer = TimerPollTimer
-    Left = 16
-    Top = 16
+    Left = 24
+    Top = 24
   end
 end

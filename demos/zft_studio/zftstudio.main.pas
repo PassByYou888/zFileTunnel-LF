@@ -43,7 +43,7 @@ uses
   {$IFDEF MSWINDOWS}, Registry, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_STUDIO_VERSION = '5.1.0';
+  C_ZFT_STUDIO_VERSION = '5.2.0';
 
 type
   TLocalItem = record
@@ -402,7 +402,7 @@ var
 begin
   FSmokeMode := False;
   FAutoMode := False;
-  FThemeMode := tmSystem;
+  FThemeMode := tmLight;
   for I := 1 to ParamCount do
   begin
     A := ParamStr(I);
@@ -413,7 +413,7 @@ begin
       A := LowerCase(Copy(A, 9, MaxInt));
       if A = 'light' then FThemeMode := tmLight
       else if A = 'dark' then FThemeMode := tmDark
-      else FThemeMode := tmSystem;
+      else FThemeMode := tmLight;
     end
     else if Copy(A, 1, 7) = '--shot=' then
     begin
@@ -496,7 +496,7 @@ begin
     tmLight: Result := True;
     tmDark: Result := False;
   else
-    Result := SystemIsLight;
+    Result := True;
   end;
 end;
 
@@ -564,17 +564,14 @@ end;
 procedure TFormZFTStudio.LoadUiPrefs;
 var
   Ini: TIniFile;
-  S: string;
   W, H, L, T: Integer;
 begin
   if (FSettingsFile = '') or not FileExists(FSettingsFile) then Exit;
   try
     Ini := TIniFile.Create(FSettingsFile);
     try
-      S := LowerCase(Trim(Ini.ReadString('ui', 'theme', 'system')));
-      if S = 'light' then FThemeMode := tmLight
-      else if S = 'dark' then FThemeMode := tmDark
-      else FThemeMode := tmSystem;
+      // v5.2: always start in the light Flux Workbench theme. Dark mode is an
+      // explicit per-session toggle and never a persisted startup default.
       FLocalDir := Trim(Ini.ReadString('ui', 'local_dir', ''));
       FQueueExpanded := Ini.ReadBool('layout', 'queue_expanded', True);
       if not FAutoMode then
@@ -675,7 +672,8 @@ begin
     if C is TLabel then C.Font.Name := UIFont
     else if C is TEdit then C.Font.Name := UIFont
     else if C is TCheckBox then C.Font.Name := UIFont
-    else if (C = MemoLog) or (C = MemoMcp) then C.Font.Name := MonoFont;
+    else if C = MemoLog then C.Font.Name := UIFont
+    else if C = MemoMcp then C.Font.Name := MonoFont;
   end;
 end;
 
@@ -750,8 +748,34 @@ begin
   PnlRail.Color := GZFTPalette.Surface;
   TopBar.FillColor := GZFTPalette.Surface;
   TopBar.Color := GZFTPalette.Surface;
+  BrandTile.Gradient := True;
   BrandTile.FillColor := GZFTPalette.Accent;
-  BrandTile.Color := GZFTPalette.Accent;
+  BrandTile.Color := GZFTPalette.Surface;
+  BrandTile.Radius := 14;
+  CardToolbar.Radius := 16;
+  CardLocal.Radius := 16;
+  CardRemote.Radius := 16;
+  CardQueue.Radius := 16;
+  CardLog.Radius := 16;
+  CardMcpState.Radius := 16;
+  CardMcpTools.Radius := 16;
+  CardMcpDoc.Radius := 16;
+  CardHelp.Radius := 16;
+  PnlLocalPath.Radius := 12;
+  PnlRemotePath.Radius := 12;
+  CardToolbar.Color := GZFTPalette.Bg;
+  CardLocal.Color := GZFTPalette.Bg;
+  CardRemote.Color := GZFTPalette.Bg;
+  CardQueue.Color := GZFTPalette.Bg;
+  CardLog.Color := GZFTPalette.Bg;
+  CardMcpState.Color := GZFTPalette.Bg;
+  CardMcpTools.Color := GZFTPalette.Bg;
+  CardMcpDoc.Color := GZFTPalette.Bg;
+  CardHelp.Color := GZFTPalette.Bg;
+  PnlLocalPath.Color := GZFTPalette.Surface;
+  PnlRemotePath.Color := GZFTPalette.Surface;
+  PnlLocalPath.ShowBorder := True;
+  PnlRemotePath.ShowBorder := True;
   BrandTile.Invalidate;
   PnlRail.Invalidate;
   TopBar.Invalidate;
@@ -912,27 +936,43 @@ begin
 end;
 
 procedure TFormZFTStudio.AddLog(const AMsg: string);
-var
-  Line: string;
-begin
-  if MemoLog = nil then Exit;
-  Line := FormatDateTime('hh:nn:ss', Now) + '  ' + AMsg;
-  if MemoLog.Lines.Count > 500 then
-  begin
-    MemoLog.Lines.BeginUpdate;
-    try
-      while MemoLog.Lines.Count > 420 do MemoLog.Lines.Delete(0);
-      MemoLog.Lines.Add(Line);
-    finally
-      MemoLog.Lines.EndUpdate;
+    function SanitizeLogText(const S: string): string;
+    var
+      Prefix, Profile: string;
+    begin
+      Result := S;
+      if FBaseDir <> '' then
+      begin
+        Prefix := IncludeTrailingPathDelimiter(ExpandFileName(FBaseDir));
+        Result := StringReplace(Result, Prefix, 'demo\', [rfReplaceAll, rfIgnoreCase]);
+        Result := StringReplace(Result, ExcludeTrailingPathDelimiter(ExpandFileName(FBaseDir)), 'demo', [rfReplaceAll, rfIgnoreCase]);
+      end;
+      Profile := Trim(SysUtils.GetEnvironmentVariable('USERPROFILE'));
+      if Profile = '' then Profile := Trim(SysUtils.GetEnvironmentVariable('HOME'));
+      if Profile <> '' then
+        Result := StringReplace(Result, Profile, '~', [rfReplaceAll, rfIgnoreCase]);
     end;
-  end
-  else
-    MemoLog.Lines.Add(Line);
-  MemoLog.SelStart := Length(MemoLog.Text);
-  MemoLog.SelLength := 0;
-  if FSmokeNotes <> nil then FSmokeNotes.Add(Line);
-end;
+  var
+    Line: string;
+  begin
+    if MemoLog = nil then Exit;
+    Line := FormatDateTime('hh:nn:ss', Now) + '  ' + SanitizeLogText(AMsg);
+    if MemoLog.Lines.Count > 500 then
+    begin
+      MemoLog.Lines.BeginUpdate;
+      try
+        while MemoLog.Lines.Count > 420 do MemoLog.Lines.Delete(0);
+        MemoLog.Lines.Add(Line);
+      finally
+        MemoLog.Lines.EndUpdate;
+      end;
+    end
+    else
+      MemoLog.Lines.Add(Line);
+    MemoLog.SelStart := Length(MemoLog.Text);
+    MemoLog.SelLength := 0;
+    if FSmokeNotes <> nil then FSmokeNotes.Add(FormatDateTime('hh:nn:ss', Now) + '  ' + AMsg);
+  end;
 
 procedure TFormZFTStudio.SetStatus(const AMsg: string; AColor: TColor);
 begin
@@ -1512,11 +1552,12 @@ begin
   FAutoStep := 0;
   FMcpToolCardCount := 0;
   SetLength(FRemoteEntries, 0);
-  FThemeMode := tmSystem;
+  FThemeMode := tmLight;
   FLight := True;
   FDropPanelsHighlighted := False;
   ParseCommandLine;
   LoadUiPrefs;
+  MiThemeSystem.Visible := False;
   FLight := ResolveLight;
   TryLoadAppIcon;
   ApplyFonts;
@@ -2894,6 +2935,11 @@ begin
     L.Show;
     Application.ProcessMessages;
     Sleep(120);
+    Application.ProcessMessages;
+    L.ActiveControl := L.BtnSites;
+    Application.ProcessMessages;
+    L.EdtPassword.SelStart := 0;
+    L.EdtPassword.SelLength := 0;
     Application.ProcessMessages;
     L.Repaint;
     CaptureFormClient(L, APath);

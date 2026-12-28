@@ -287,7 +287,10 @@ begin
       GdipSetSmoothingMode(FGraphics, SmoothingModeAntiAlias);
       GdipSetPixelOffsetMode(FGraphics, PixelOffsetModeHighQuality);
       GdipSetInterpolationMode(FGraphics, InterpolationModeHighQualityBicubic);
-      GdipSetTextRenderingHint(FGraphics, TextRenderingHintClearTypeGridFit);
+      { Grayscale anti-aliasing on the offscreen 32-bit DIB avoids the colour
+        fringes caused by ClearType subpixel compositing + BitBlt, and keeps
+        Chinese glyphs crisp at 100%/125%/150% DPI. }
+      GdipSetTextRenderingHint(FGraphics, TextRenderingHintAntiAliasGridFit);
     end;
   end;
 end;

@@ -59,21 +59,24 @@ type
     FFillColor: TColor;
     FBorderColor: TColor;
     FShowBorder: Boolean;
+    FGradient: Boolean;
     FSurface: TZSurface;
     procedure SetRadius(AValue: Integer);
     procedure SetFillColor(AValue: TColor);
     procedure SetBorderColor(AValue: TColor);
     procedure SetShowBorder(AValue: Boolean);
+    procedure SetGradient(AValue: Boolean);
   protected
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
   published
-    property Radius: Integer read FRadius write SetRadius default 12;
+    property Radius: Integer read FRadius write SetRadius default 16;
     property FillColor: TColor read FFillColor write SetFillColor default clDefault;
     property BorderColor: TColor read FBorderColor write SetBorderColor default clDefault;
     property ShowBorder: Boolean read FShowBorder write SetShowBorder default True;
+    property Gradient: Boolean read FGradient write SetGradient default False;
   end;
 
 
@@ -107,6 +110,38 @@ type
     property Hint;
     property ShowHint;
     property OnClick;
+  end;
+
+  TZToggleSwitch = class(TCustomControl)
+  private
+    FChecked: Boolean;
+    FOnChange: TNotifyEvent;
+    FSurface: TZSurface;
+    FHover: Boolean;
+    procedure SetChecked(AValue: Boolean);
+    procedure CMMouseEnter(var Msg: TLMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TLMessage); message CM_MOUSELEAVE;
+  protected
+    procedure Paint; override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Toggle;
+  published
+    property Align;
+    property Anchors;
+    property TabOrder;
+    property TabStop;
+    property Enabled;
+    property Visible;
+    property Hint;
+    property ShowHint;
+    property Caption;
+    property Color;
+    property Checked: Boolean read FChecked write SetChecked default False;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
   end;
 
   TZDialogHeader = class(TCustomControl)
@@ -424,7 +459,17 @@ begin
   R := FCornerRadius;
   if R > H div 2 then
     R := H div 2;
-  FSurface.FillRoundRect(0.5, 0.5, W - 1, H - 1, R, BgC);
+  if (Enabled and (FKind = zbkPrimary)) then
+  begin
+    if FHover or FDown then
+      FSurface.FillRoundRectGradient(0.5, 0.5, W - 1, H - 1, R,
+        ZRGB($43, $38, $CA), ZRGB($6D, $28, $D9), False)
+    else
+      FSurface.FillRoundRectGradient(0.5, 0.5, W - 1, H - 1, R,
+        ZRGB($4F, $46, $E5), ZRGB($7C, $3A, $ED), False);
+  end
+  else
+    FSurface.FillRoundRect(0.5, 0.5, W - 1, H - 1, R, BgC);
   if HasBorder then
     FSurface.StrokeRoundRect(0.5, 0.5, W - 1, H - 1, R, BdC, 1);
   if Focused and Enabled then
@@ -443,12 +488,12 @@ begin
   IH := FIconSize;
   TxtW := 0;
   if CaptionText <> '' then
-    TxtW := FSurface.TextWidth(CaptionText, 13, FKind = zbkPrimary);
+    TxtW := FSurface.TextWidth(CaptionText, 13.8, Enabled);
   TotalW := TxtW;
   if IconFile <> '' then
   begin
     if CaptionText <> '' then
-      TotalW := TotalW + IW + 7
+      TotalW := TotalW + IW + 8
     else
       TotalW := IW;
   end;
@@ -457,12 +502,12 @@ begin
   if IconFile <> '' then
   begin
     FSurface.DrawImage(IconFile, Round(IX), Round((H - IH) / 2), IW, IH, 0);
-    TX := IX + IW + 7;
+    TX := IX + IW + 8;
   end;
   if CaptionText <> '' then
   begin
-    TY := (H - 13 * 1.32) / 2;
-    FSurface.Text(CaptionText, TX, TY, TxtW + 4, 13, FgC, FKind = zbkPrimary, zaLeft, False);
+    TY := (H - 13.8 * 1.34) / 2 - 0.2;
+    FSurface.Text(CaptionText, TX, TY, TxtW + 6, 13.8, FgC, Enabled, zaLeft, False);
   end;
 
   FSurface.Flush(Canvas);
@@ -476,10 +521,11 @@ begin
   FSurface := TZSurface.Create;
   BevelOuter := bvNone;
   BevelInner := bvNone;
-  FRadius := 12;
+  FRadius := 16;
   FFillColor := clDefault;
   FBorderColor := clDefault;
   FShowBorder := True;
+  FGradient := False;
   DoubleBuffered := True;
 end;
 
@@ -514,6 +560,13 @@ procedure TZCardPanel.SetShowBorder(AValue: Boolean);
 begin
   if FShowBorder = AValue then Exit;
   FShowBorder := AValue;
+  Invalidate;
+end;
+
+procedure TZCardPanel.SetGradient(AValue: Boolean);
+begin
+  if FGradient = AValue then Exit;
+  FGradient := AValue;
   Invalidate;
 end;
 
@@ -605,23 +658,24 @@ begin
   FSurface.BeginFrame;
   FSurface.Clear(LclColorToZ(Parent.Color));
 
-  TX := (W - 44) div 2;
-  TY := 4;
+  TX := (W - 46) div 2;
+  TY := 3;
   if FActive then
   begin
     if GZFTPalette.Light then
-      FSurface.FillRoundRectGradient(TX, TY, 44, 40, 13,
-        ZRGB($43, $38, $CA), ZRGB($7C, $3A, $ED), False)
+      FSurface.FillRoundRectGradient(TX, TY, 46, 42, 14,
+        ZRGB($4F, $46, $E5), ZRGB($7C, $3A, $ED), False)
     else
-      FSurface.FillRoundRectGradient(TX, TY, 44, 40, 13,
+      FSurface.FillRoundRectGradient(TX, TY, 46, 42, 14,
         ZRGB($63, $66, $F1), ZRGB($8B, $5C, $F6), False);
+    FSurface.FillCircle(TX + 23, TY + 21, 25, ZRGB($4F, $46, $E5, 16));
     GlyphC := ZRGB($FF, $FF, $FF);
     CapC := LclColorToZ(GZFTPalette.Accent);
   end
   else
   begin
     if FHover then
-      FSurface.FillRoundRect(TX, TY, 44, 40, 13, LclColorToZ(GZFTPalette.AccentSoft));
+      FSurface.FillRoundRect(TX, TY, 46, 42, 14, LclColorToZ(GZFTPalette.AccentSoft));
     GlyphC := LclColorToZ(GZFTPalette.TextSoft);
     CapC := LclColorToZ(GZFTPalette.Muted);
   end;
@@ -631,16 +685,16 @@ begin
     IconFile := ZUiIconPath(FGlyph, False);
   if IconFile <> '' then
   begin
-    IW := 22;
-    FSurface.DrawImage(IconFile, TX + (44 - IW) div 2, TY + (40 - IW) div 2, IW, IW, 0);
+    IW := 24;
+    FSurface.DrawImage(IconFile, TX + (46 - IW) div 2, TY + (42 - IW) div 2, IW, IW, 0);
   end
   else
-    FSurface.Text(FGlyph, TX, TY + 10, 44, 15, GlyphC, True, zaCenter, False);
+    FSurface.Text(FGlyph, TX, TY + 10, 46, 16, GlyphC, True, zaCenter, False);
 
   if Caption <> '' then
-    FSurface.Text(Caption, 2, TY + 44, W - 4, 10.5, CapC, FActive, zaCenter, False);
+    FSurface.Text(Caption, 1, TY + 46, W - 2, 12, CapC, FActive, zaCenter, False);
   if Focused and Enabled then
-    FSurface.StrokeRoundRect(TX + 1, TY + 1, 42, 38, 12,
+    FSurface.StrokeRoundRect(TX + 1, TY + 1, 44, 40, 13,
       ZAlpha(LclColorToZ(GZFTPalette.Accent), 140), 1.2);
   FSurface.Flush(Canvas);
 end;
@@ -666,9 +720,124 @@ begin
     BorderC := LclColorToZ(FBorderColor);
   CornerC := LclColorToZ(Color);
   FSurface.Clear(CornerC);
-  FSurface.FillRoundRect(0.5, 0.5, W - 1, H - 1, FRadius, FillC);
+  if FGradient then
+    FSurface.FillRoundRectGradient(0.5, 0.5, W - 1, H - 1, FRadius,
+      ZRGB($4F, $46, $E5), ZRGB($7C, $3A, $ED), False)
+  else
+    FSurface.FillRoundRect(0.5, 0.5, W - 1, H - 1, FRadius, FillC);
   if FShowBorder then
     FSurface.StrokeRoundRect(0.5, 0.5, W - 1, H - 1, FRadius, BorderC, 1);
+  FSurface.Flush(Canvas);
+end;
+
+{ TZToggleSwitch }
+
+constructor TZToggleSwitch.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FSurface := TZSurface.Create;
+  FChecked := False;
+  FHover := False;
+  TabStop := True;
+  DoubleBuffered := True;
+  Cursor := crHandPoint;
+  ControlStyle := ControlStyle + [csOpaque];
+  Width := 180;
+  Height := 26;
+end;
+
+destructor TZToggleSwitch.Destroy;
+begin
+  FSurface.Free;
+  inherited Destroy;
+end;
+
+procedure TZToggleSwitch.SetChecked(AValue: Boolean);
+begin
+  if FChecked = AValue then Exit;
+  FChecked := AValue;
+  Invalidate;
+end;
+
+procedure TZToggleSwitch.Toggle;
+begin
+  if not Enabled then Exit;
+  FChecked := not FChecked;
+  Invalidate;
+  if Assigned(FOnChange) then FOnChange(Self);
+end;
+
+procedure TZToggleSwitch.CMMouseEnter(var Msg: TLMessage);
+begin
+  FHover := True;
+  Invalidate;
+end;
+
+procedure TZToggleSwitch.CMMouseLeave(var Msg: TLMessage);
+begin
+  FHover := False;
+  Invalidate;
+end;
+
+procedure TZToggleSwitch.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  if (Button = mbLeft) and Enabled and (X >= 0) and (Y >= 0) and (X < ClientWidth) and (Y < ClientHeight) then
+  begin
+    if CanFocus then SetFocus;
+    Toggle;
+  end;
+end;
+
+procedure TZToggleSwitch.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  inherited KeyDown(Key, Shift);
+  if Enabled and ((Key = VK_SPACE) or (Key = VK_RETURN)) then
+  begin
+    Key := 0;
+    Toggle;
+  end;
+end;
+
+procedure TZToggleSwitch.Paint;
+var
+  W, H, TrackW, TrackH, TX, TY, KnobX: Integer;
+  Track1, Track2, CapC: TZColor;
+begin
+  W := ClientWidth;
+  H := ClientHeight;
+  if (W <= 0) or (H <= 0) then Exit;
+  FSurface.Resize(W, H);
+  FSurface.BeginFrame;
+  FSurface.Clear(LclColorToZ(Color));
+  TrackW := 38;
+  TrackH := 20;
+  TX := 1;
+  TY := (H - TrackH) div 2;
+  if FChecked and Enabled then
+  begin
+    Track1 := LclColorToZ(GZFTPalette.Accent);
+    Track2 := ZRGB($7C, $3A, $ED);
+    FSurface.FillRoundRectGradient(TX, TY, TrackW, TrackH, 10, Track1, Track2, False);
+  end
+  else if not Enabled then
+    FSurface.FillRoundRect(TX, TY, TrackW, TrackH, 10, LclColorToZ(GZFTPalette.Border))
+  else if FHover then
+    FSurface.FillRoundRect(TX, TY, TrackW, TrackH, 10, LclColorToZ(GZFTPalette.BorderStrong))
+  else
+    FSurface.FillRoundRect(TX, TY, TrackW, TrackH, 10, ZRGB($C3, $CC, $DA));
+  if FChecked then KnobX := TX + TrackW - 17 else KnobX := TX + 3;
+  FSurface.FillCircle(KnobX + 8.5, TY + TrackH / 2 + 0.8, 8.2, ZRGB($0F, $17, $2A, 26));
+  FSurface.FillCircle(KnobX + 8, TY + TrackH / 2, 7.5, ZRGB($FF, $FF, $FF));
+  if Caption <> '' then
+  begin
+    if Enabled then CapC := LclColorToZ(GZFTPalette.TextSoft)
+    else CapC := LclColorToZ(GZFTPalette.Muted);
+    FSurface.Text(Caption, 48, (H - 14.5) / 2 - 0.5, W - 50, 14, CapC, False, zaLeft, True);
+  end;
+  if Focused and Enabled then
+    FSurface.StrokeRoundRect(TX - 1, TY - 1, TrackW + 2, TrackH + 2, 11,
+      ZAlpha(LclColorToZ(GZFTPalette.Accent), 130), 1.2);
   FSurface.Flush(Canvas);
 end;
 
@@ -766,26 +935,26 @@ begin
   FSurface.Line(0, H - 0.5, W, H - 0.5, LclColorToZ(GZFTPalette.Border), 1);
 
   { icon tile }
-  FSurface.FillRoundRectGradient(22, (H - 44) div 2, 44, 44, 13,
-    ZRGB($43, $38, $CA), ZRGB($0D, $94, $88), False);
+  FSurface.FillRoundRectGradient(20, (H - 48) div 2, 48, 48, 14,
+    ZRGB($4F, $46, $E5), ZRGB($7C, $3A, $ED), False);
   IconFile := ZUiIconPath(FGlyph, True);
   if IconFile <> '' then
     FSurface.DrawImage(IconFile, 34, (H - 20) div 2, 20, 20, 0)
   else
-    FSurface.Text('Z', 22, (H - 44) div 2 + 14, 44, 16, ZRGB($FF, $FF, $FF), True, zaCenter, False);
+    FSurface.Text('Z', 20, (H - 48) div 2 + 15, 48, 17, ZRGB($FF, $FF, $FF), True, zaCenter, False);
 
-  FSurface.Text(FTitle, 80, 15, W - 270, 20, TitleC, True, zaLeft, True);
-  FSurface.Text(FSubtitle, 80, 44, W - 190, 12, SubC, False, zaLeft, True);
+  FSurface.Text(FTitle, 82, (H - 66) div 2, W - 270, 21.5, TitleC, True, zaLeft, True);
+  FSurface.Text(FSubtitle, 82, (H - 66) div 2 + 32, W - 190, 13, SubC, False, zaLeft, True);
 
   if FBadge <> '' then
   begin
-    BadgeW := Round(FSurface.TextWidth(FBadge, 9.5, True)) + 20;
-    FSurface.FillRoundRect(W - BadgeW - 22, (H - 24) div 2, BadgeW, 24, 12, BadgeBg);
-    FSurface.Text(FBadge, W - BadgeW - 22, (H - 24) div 2 + 6, BadgeW, 9.5, BadgeFg, True, zaCenter, False);
+    BadgeW := Round(FSurface.TextWidth(FBadge, 10.5, True)) + 24;
+    FSurface.FillRoundRect(W - BadgeW - 22, (H - 26) div 2, BadgeW, 26, 13, BadgeBg);
+    FSurface.Text(FBadge, W - BadgeW - 22, (H - 26) div 2 + 6.5, BadgeW, 10.5, BadgeFg, True, zaCenter, False);
   end;
   FSurface.Flush(Canvas);
 end;
 
 initialization
-  RegisterClasses([TZFlatButton, TZCardPanel, TZDialogHeader, TZRailButton]);
+  RegisterClasses([TZFlatButton, TZCardPanel, TZDialogHeader, TZRailButton, TZToggleSwitch]);
 end.

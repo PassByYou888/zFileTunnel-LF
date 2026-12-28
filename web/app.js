@@ -289,7 +289,6 @@
   }
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    try { localStorage.setItem('zft-web-theme', theme); } catch (_) {}
     const nextIcon = theme === 'dark' ? 'sun' : 'moon';
     const t1 = $('themeLoginBtn');
     const t2 = $('themeAppBtn');
@@ -303,12 +302,9 @@
     applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
   }
   function initTheme() {
-    let saved = '';
-    try { saved = localStorage.getItem('zft-web-theme') || ''; } catch (_) {}
-    if (saved !== 'light' && saved !== 'dark') {
-      saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    applyTheme(saved);
+    // v5.2 Flux Workbench: always start in the light theme; dark is an
+    // explicit per-session toggle and never a persisted/system startup default.
+    applyTheme('light');
   }
 
   // ---------------------------------------------------------------------------

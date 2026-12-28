@@ -3,7 +3,7 @@
 # Requires Xcode Command Line Tools, Lazarus 4.2+ (Cocoa widgetset) and FPC 3.2.2+.
 set -euo pipefail
 
-VERSION="5.1.0"
+VERSION="5.2.0"
 PRODUCT="zFileTunnel-LF"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 INSTALL_DIR="${ZFT_INSTALL_DIR:-$HOME/.local/opt/$PRODUCT}"
@@ -65,8 +65,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>zFileTunnel Studio</string>
   <key>CFBundleDisplayName</key><string>zFileTunnel Studio</string>
   <key>CFBundleIdentifier</key><string>net.zpascal.zfiletunnel.studio</string>
-  <key>CFBundleVersion</key><string>5.1.0</string>
-  <key>CFBundleShortVersionString</key><string>5.1.0</string>
+  <key>CFBundleVersion</key><string>5.2.0</string>
+  <key>CFBundleShortVersionString</key><string>5.2.0</string>
   <key>CFBundleExecutable</key><string>zft_studio</string>
   <key>CFBundleIconFile</key><string>zft</string>
   <key>CFBundlePackageType</key><string>APPL</string>

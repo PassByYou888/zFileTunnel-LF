@@ -88,36 +88,36 @@ begin
   if ALight then
   begin
     { Flux Workbench light tokens (shared with Z-Studio 2.15 / Z-AgentChat / ZSearch Studio). }
-    GZFTPalette.Bg := RGB(243, 245, 251);
+    GZFTPalette.Bg := RGB(242, 245, 251);
     GZFTPalette.Surface := RGB(255, 255, 255);
-    GZFTPalette.SurfaceAlt := RGB(241, 244, 250);
+    GZFTPalette.SurfaceAlt := RGB(245, 247, 252);
     GZFTPalette.Header := RGB(255, 255, 255);
     GZFTPalette.ToolbarBg := RGB(255, 255, 255);
-    GZFTPalette.QueueBg := RGB(241, 244, 250);
-    GZFTPalette.Border := RGB(220, 227, 239);
-    GZFTPalette.BorderStrong := RGB(180, 192, 208);
+    GZFTPalette.QueueBg := RGB(245, 247, 252);
+    GZFTPalette.Border := RGB(223, 229, 240);
+    GZFTPalette.BorderStrong := RGB(188, 198, 214);
     GZFTPalette.Text := RGB(15, 23, 42);
-    GZFTPalette.TextSoft := RGB(51, 65, 85);
-    GZFTPalette.Muted := RGB(92, 107, 130);
-    GZFTPalette.Accent := RGB(67, 56, 202);
-    GZFTPalette.AccentHover := RGB(55, 48, 163);
-    GZFTPalette.AccentDown := RGB(49, 46, 129);
+    GZFTPalette.TextSoft := RGB(55, 65, 81);
+    GZFTPalette.Muted := RGB(100, 116, 139);
+    GZFTPalette.Accent := RGB(79, 70, 229);
+    GZFTPalette.AccentHover := RGB(67, 56, 202);
+    GZFTPalette.AccentDown := RGB(55, 48, 163);
     GZFTPalette.AccentSoft := RGB(238, 242, 255);
     GZFTPalette.AccentSoftHover := RGB(224, 231, 255);
     GZFTPalette.OnAccent := RGB(255, 255, 255);
-    GZFTPalette.Success := RGB(21, 128, 61);
+    GZFTPalette.Success := RGB(22, 163, 74);
     GZFTPalette.SuccessSoft := RGB(220, 252, 231);
     GZFTPalette.Warning := RGB(180, 83, 9);
     GZFTPalette.Danger := RGB(190, 18, 60);
     GZFTPalette.DangerSoft := RGB(255, 228, 233);
     GZFTPalette.InputBg := RGB(255, 255, 255);
-    GZFTPalette.GridLine := RGB(226, 232, 240);
+    GZFTPalette.GridLine := RGB(232, 237, 245);
     GZFTPalette.StatusBg := RGB(255, 255, 255);
-    GZFTPalette.StatusText := RGB(51, 65, 85);
-    GZFTPalette.SelectionBg := RGB(224, 231, 255);
-    GZFTPalette.RowAlt := RGB(244, 246, 251);
+    GZFTPalette.StatusText := RGB(55, 65, 81);
+    GZFTPalette.SelectionBg := RGB(232, 237, 255);
+    GZFTPalette.RowAlt := RGB(248, 250, 253);
     GZFTPalette.ButtonBg := RGB(255, 255, 255);
-    GZFTPalette.ButtonHover := RGB(241, 244, 250);
+    GZFTPalette.ButtonHover := RGB(245, 247, 252);
     GZFTPalette.ButtonText := RGB(15, 23, 42);
     GZFTPalette.DropBg := RGB(224, 231, 255);
   end

@@ -1,14 +1,14 @@
 object FormZFLogin: TFormZFLogin
   Left = 240
-  Top = 160
+  Top = 140
   BorderStyle = bsDialog
   Caption = '连接到服务器'
-  ClientHeight = 522
-  ClientWidth = 464
+  ClientHeight = 590
+  ClientWidth = 480
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
-  Font.Height = -13
+  Font.Height = -14
   Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
@@ -20,30 +20,30 @@ object FormZFLogin: TFormZFLogin
   object Header: TZDialogHeader
     Left = 0
     Top = 0
-    Width = 464
-    Height = 96
+    Width = 480
+    Height = 102
     Align = alTop
     TabOrder = 0
     Title = '连接到服务器'
     Subtitle = 'zFileTunnel 加密隧道 · 安全传输文件'
     Glyph = 'link'
-    Badge = 'ZFT 5.1.0'
+    Badge = 'ZFT 5.2.0'
   end
   object CardBody: TZCardPanel
     Left = 16
-    Top = 108
-    Width = 432
-    Height = 398
+    Top = 114
+    Width = 448
+    Height = 464
     TabOrder = 1
-    Radius = 14
+    Radius = 18
     object LblSite: TLabel
       Left = 18
-      Top = 16
-      Width = 200
-      Height = 18
+      Top = 18
+      Width = 300
+      Height = 20
       AutoSize = False
       Caption = '已保存的站点'
-      Font.Height = -12
+      Font.Height = -13
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
@@ -51,23 +51,27 @@ object FormZFLogin: TFormZFLogin
       Tag = 101
       Transparent = True
     end
-    object ComboSites: TComboBox
+    object BtnSites: TZFlatButton
       Left = 18
-      Top = 38
-      Width = 396
-      Height = 28
-      Style = csDropDownList
+      Top = 42
+      Width = 412
+      Height = 42
+      Caption = '新建连接…'
       TabOrder = 0
-      OnChange = ComboSitesChange
+      Kind = zbkSubtle
+      Glyph = 'server'
+      IconSize = 17
+      CornerRadius = 12
+      OnClick = BtnSitesClick
     end
     object LblHost: TLabel
       Left = 18
-      Top = 74
+      Top = 104
       Width = 200
-      Height = 18
+      Height = 20
       AutoSize = False
       Caption = '服务器地址'
-      Font.Height = -12
+      Font.Height = -13
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
@@ -77,31 +81,35 @@ object FormZFLogin: TFormZFLogin
     end
     object PnlHost: TZCardPanel
       Left = 18
-      Top = 96
-      Width = 396
-      Height = 34
+      Top = 128
+      Width = 412
+      Height = 42
       TabOrder = 1
-      Radius = 10
-      ShowBorder = False
+      Radius = 12
+      ShowBorder = True
       object EdtHost: TEdit
-        Left = 10
-        Top = 5
-        Width = 376
-        Height = 24
-        Anchors = [akLeft, akTop, akRight]
+        Left = 12
+        Top = 8
+        Width = 388
+        Height = 26
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BorderStyle = bsNone
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
         TabOrder = 0
         OnChange = EdtHostChange
       end
     end
     object LblHostHint: TLabel
       Left = 20
-      Top = 134
-      Width = 392
-      Height = 16
+      Top = 176
+      Width = 408
+      Height = 18
       AutoSize = False
       Caption = '例如 127.0.0.1:9897 · 地址:端口由 zft_server 提供'
-      Font.Height = -11
+      Font.Height = -12
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
@@ -111,12 +119,12 @@ object FormZFLogin: TFormZFLogin
     end
     object LblUser: TLabel
       Left = 18
-      Top = 158
+      Top = 208
       Width = 120
-      Height = 18
+      Height = 20
       AutoSize = False
       Caption = '用户名'
-      Font.Height = -12
+      Font.Height = -13
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
@@ -126,30 +134,34 @@ object FormZFLogin: TFormZFLogin
     end
     object PnlUser: TZCardPanel
       Left = 18
-      Top = 180
-      Width = 190
-      Height = 34
+      Top = 232
+      Width = 192
+      Height = 42
       TabOrder = 2
-      Radius = 10
-      ShowBorder = False
+      Radius = 12
+      ShowBorder = True
       object EdtUser: TEdit
-        Left = 10
-        Top = 5
-        Width = 170
-        Height = 24
-        Anchors = [akLeft, akTop, akRight]
+        Left = 12
+        Top = 8
+        Width = 168
+        Height = 26
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BorderStyle = bsNone
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
         TabOrder = 0
       end
     end
     object LblPassword: TLabel
-      Left = 224
-      Top = 158
+      Left = 238
+      Top = 208
       Width = 120
-      Height = 18
+      Height = 20
       AutoSize = False
       Caption = '口令'
-      Font.Height = -12
+      Font.Height = -13
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
@@ -158,41 +170,41 @@ object FormZFLogin: TFormZFLogin
       Transparent = True
     end
     object PnlPassword: TZCardPanel
-      Left = 224
-      Top = 180
-      Width = 190
-      Height = 34
+      Left = 238
+      Top = 232
+      Width = 192
+      Height = 42
       TabOrder = 3
-      Radius = 10
-      ShowBorder = False
+      Radius = 12
+      ShowBorder = True
       object EdtPassword: TEdit
-        Left = 10
-        Top = 5
-        Width = 170
-        Height = 24
-        Anchors = [akLeft, akTop, akRight]
+        Left = 12
+        Top = 8
+        Width = 168
+        Height = 26
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BorderStyle = bsNone
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
         PasswordChar = '*'
         TabOrder = 0
       end
     end
-    object ChkSaveSite: TCheckBox
+    object ChkSaveSite: TZToggleSwitch
       Left = 18
-      Top = 226
-      Width = 396
-      Height = 22
-      Caption = '保存此站点（不保存口令，仅保存地址与用户名）'
-      Font.Height = -12
-      Font.Quality = fqCleartypeNatural
-      Font.Name = 'Microsoft YaHei UI'
-      Font.Style = []
-      ParentFont = False
+      Top = 292
+      Width = 412
+      Height = 26
       TabOrder = 4
+      Caption = '保存此站点（不保存口令，仅保存地址与用户名）'
+      Checked = False
     end
     object LblError: TLabel
       Left = 18
-      Top = 254
-      Width = 396
+      Top = 326
+      Width = 412
       Height = 38
       AutoSize = False
       Font.Height = -12
@@ -206,8 +218,8 @@ object FormZFLogin: TFormZFLogin
     end
     object PnlDivider: TPanel
       Left = 18
-      Top = 298
-      Width = 396
+      Top = 370
+      Width = 412
       Height = 1
       BevelOuter = bvNone
       TabOrder = 5
@@ -215,49 +227,47 @@ object FormZFLogin: TFormZFLogin
     end
     object BtnDemo: TZFlatButton
       Left = 18
-      Top = 312
-      Width = 132
-      Height = 36
+      Top = 386
+      Width = 146
+      Height = 42
       Caption = '启动本地演示'
       TabOrder = 6
       Kind = zbkSubtle
-      Glyph = 'wizard'
-      IconSize = 16
-      CornerRadius = 10
+      CornerRadius = 12
       OnClick = BtnDemoClick
     end
     object BtnCancel: TZFlatButton
-      Left = 210
-      Top = 312
-      Width = 92
-      Height = 36
+      Left = 178
+      Top = 386
+      Width = 100
+      Height = 42
       Caption = '取消'
       TabOrder = 7
       Kind = zbkSecondary
-      CornerRadius = 10
+      CornerRadius = 12
       OnClick = BtnCancelClick
     end
     object BtnLogin: TZFlatButton
-      Left = 310
-      Top = 312
-      Width = 104
-      Height = 36
+      Left = 288
+      Top = 386
+      Width = 142
+      Height = 42
       Caption = '连接'
       TabOrder = 8
       Kind = zbkPrimary
       Glyph = 'link'
       IconSize = 16
-      CornerRadius = 10
+      CornerRadius = 12
       OnClick = BtnLoginClick
     end
     object LblSecurity: TLabel
       Left = 18
-      Top = 362
-      Width = 396
+      Top = 438
+      Width = 412
       Height = 18
       AutoSize = False
       Caption = '认证会话 · AES-256-CBC + HMAC-SHA256 分块加密 · 路径沙箱'
-      Font.Height = -11
+      Font.Height = -12
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = []
