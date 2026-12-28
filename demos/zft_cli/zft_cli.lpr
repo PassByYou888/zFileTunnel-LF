@@ -39,7 +39,7 @@ uses
   Z.FileTunnel.Client;
 
 const
-  VERSION = '5.2.2';
+  VERSION = '5.2.3';
 
 type
   TCliProgress = class(TFTProgressSink)

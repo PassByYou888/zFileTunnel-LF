@@ -345,15 +345,13 @@ begin
 end;
 
 procedure TZFlatButton.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-var
-  WasDown: Boolean;
 begin
   inherited MouseUp(Button, Shift, X, Y);
-  WasDown := FDown;
+  // TControl.WMLButtonUp already invokes Click when the left button is
+  // released inside the control. Do not call Click again here or every
+  // single click fires OnClick twice (duplicate uploads, double theme toggle).
   FDown := False;
   Invalidate;
-  if WasDown and Enabled and (Button = mbLeft) and (X >= 0) and (Y >= 0) and (X < ClientWidth) and (Y < ClientHeight) then
-    Click;
 end;
 
 procedure TZFlatButton.KeyDown(var Key: Word; Shift: TShiftState);
@@ -631,8 +629,8 @@ end;
 procedure TZRailButton.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseUp(Button, Shift, X, Y);
-  if Enabled and (Button = mbLeft) and (X >= 0) and (Y >= 0) and (X < ClientWidth) and (Y < ClientHeight) then
-    Click;
+  // Click is emitted by TControl.WMLButtonUp; keep this override only for
+  // any control-specific release bookkeeping.
 end;
 
 procedure TZRailButton.KeyDown(var Key: Word; Shift: TShiftState);

@@ -114,7 +114,7 @@ object FormZFTServer: TFormZFTServer
       Alignment = taCenter
       Anchors = [akLeft, akBottom]
       AutoSize = False
-      Caption = 'v5.2.2'
+      Caption = 'v5.2.3'
       Font.Height = -11
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
@@ -225,7 +225,7 @@ object FormZFTServer: TFormZFTServer
           Height = 18
           Alignment = taCenter
           AutoSize = False
-          Caption = 'ZFT 5.2.2'
+          Caption = 'ZFT 5.2.3'
           Font.Height = -13
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'

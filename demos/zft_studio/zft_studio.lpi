@@ -103,6 +103,13 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zftstudio.modal.pas"/>
+                <ComponentName Value="FormZFModal"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zftstudio.theme.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

@@ -35,7 +35,7 @@ uses
   {$IFDEF MSWINDOWS}, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_SERVER_GUI_VERSION = '5.2.2';
+  C_ZFT_SERVER_GUI_VERSION = '5.2.3';
 
 type
   TFormZFTServer = class(TForm)
@@ -514,6 +514,11 @@ begin
     begin
       TMemo(C).Color := GZFTPalette.Surface;
       TMemo(C).Font.Color := GZFTPalette.TextSoft;
+      { Native EDIT scrollbars stay light in dark mode and cut a bright
+        stripe through the dark card; wheel/keyboard scrolling still works
+        without the bar. }
+      if FLight then TMemo(C).ScrollBars := ssVertical
+      else TMemo(C).ScrollBars := ssNone;
     end
     else if (C is TPanel) and (not (C is TZCardPanel)) then
     begin

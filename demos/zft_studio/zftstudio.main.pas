@@ -37,13 +37,13 @@ interface
 uses
   Classes, SysUtils, IniFiles, DateUtils, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ExtCtrls, ComCtrls, Menus, Clipbrd, LCLType, Types, Math,
-  Z.Core, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudioSurface, ZFTStudioUiKit,
+  Z.Core, ZFTStudio.Theme, ZFTStudio.Login, ZFTStudio.Modal, ZFTStudioSurface, ZFTStudioUiKit,
   ZFTStudioWidgets,
   Z.FileTunnel.Protocol, Z.FileTunnel.LingoFuse, Z.FileTunnel.Client
   {$IFDEF MSWINDOWS}, Registry, Windows, ShellApi{$ENDIF};
 
 const
-  C_ZFT_STUDIO_VERSION = '5.2.2';
+  C_ZFT_STUDIO_VERSION = '5.2.3';
 
 type
   TLocalItem = record
@@ -891,7 +891,7 @@ begin
   if (W <= 0) or (H <= 0) then Exit;
   StateH := 150;
   CardMcpState.SetBounds(0, 0, W, StateH);
-  if H >= 700 then ToolsH := 286
+  if H >= 700 then ToolsH := 316
   else ToolsH := EnsureRange((H - StateH - 24) * 42 div 100, 180, 360);
   CardMcpTools.SetBounds(0, StateH + 12, W, ToolsH);
   CardMcpDoc.SetBounds(0, StateH + 12 + ToolsH + 12, W, Max(110, H - (StateH + 12 + ToolsH + 12)));
@@ -1295,7 +1295,7 @@ begin
         else if Pos('rejected endpoint', LowerCase(NewClient.LastError)) > 0 then
           AError := '服务地址格式无效，请填写 主机:端口（例如 127.0.0.1:9897）。'
         else
-          AError := '连接失败：无法访问 ' + Trim(AEndpoint) + '，请检查服务端与网络。';
+          AError := '连接失败：无法访问 ' + Trim(AEndpoint) + '，或访问口令不正确；请确认服务端已启动且地址、端口与口令一致。';
       end
       else
         AError := '连接失败 [' + NewClient.LastCode + ']：' + NewClient.LastError;
@@ -1652,7 +1652,45 @@ end;
 procedure TFormZFTStudio.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   if (ActiveControl is TCustomEdit) or (ActiveControl is TMemo) then Exit;
-  if (Key = VK_DELETE) and (Shift = []) then
+  if (Key = VK_F1) and (Shift = []) then
+  begin
+    Key := 0;
+    ShowPage('help');
+  end
+  else if (Key = VK_F5) and (Shift = []) then
+  begin
+    Key := 0;
+    RefreshLocalList;
+    RefreshRemoteList;
+    SetStatus('已刷新本地与远端列表。');
+  end
+  else if (Key = Ord('N')) and (ssCtrl in Shift) and not (ssShift in Shift) then
+  begin
+    Key := 0;
+    if FClient = nil then ShowLoginDialog
+    else SetStatus('已连接到服务器；如需更换站点请先断开连接。');
+  end
+  else if (Key = Ord('N')) and (ssCtrl in Shift) and (ssShift in Shift) then
+  begin
+    Key := 0;
+    DoMkdirInteractive;
+  end
+  else if (Key = Ord('U')) and (ssCtrl in Shift) and (ssShift in Shift) then
+  begin
+    Key := 0;
+    UploadSelectedLocal;
+  end
+  else if (Key = Ord('J')) and (ssCtrl in Shift) and not (ssShift in Shift) then
+  begin
+    Key := 0;
+    ToggleQueue(False, False);
+  end
+  else if (Key = Ord('Q')) and (ssCtrl in Shift) and not (ssShift in Shift) then
+  begin
+    Key := 0;
+    Close;
+  end
+  else if (Key = VK_DELETE) and (Shift = []) then
   begin
     Key := 0;
     DoDeleteInteractive;
@@ -1708,21 +1746,67 @@ begin
     ShowLoginDialog;
 end;
 
+{$IFDEF MSWINDOWS}
+function ZFTEnumServerWindow(hWnd: HWND; lParam: LPARAM): BOOL; stdcall;
+var
+  Buf: array[0..255] of WideChar;
+  Title: WideString;
+  Found: PBoolean;
+begin
+  Result := True;
+  Found := PBoolean(lParam);
+  if (Found = nil) or (not IsWindowVisible(hWnd)) then Exit;
+  if GetWindowTextW(hWnd, Buf, Length(Buf)) = 0 then Exit;
+  Title := WideString(Buf);
+  if Pos(WideString('zFileTunnel 服务端控制台'), Title) > 0 then
+  begin
+    if IsIconic(hWnd) then ShowWindow(hWnd, SW_RESTORE)
+    else ShowWindow(hWnd, SW_SHOW);
+    SetForegroundWindow(hWnd);
+    Found^ := True;
+    Result := False;
+  end;
+end;
+
+function ZFTActivateServerWindow: Boolean;
+var
+  Found: Boolean;
+begin
+  Found := False;
+  EnumWindows(@ZFTEnumServerWindow, LPARAM(@Found));
+  Result := Found;
+end;
+{$ENDIF}
+
 procedure TFormZFTStudio.BtnLaunchServerClick(Sender: TObject);
 var
   P: string;
+  I: Integer;
 begin
   P := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'zft_server_gui.exe';
   if not FileExists(P) then
   begin
-    MessageDlg('未找到图形界面服务端 zft_server_gui.exe。' + LineEnding +
+    ShowZFMessage('未找到服务端',
+      '未找到图形界面服务端 zft_server_gui.exe。' + LineEnding +
       '请使用完整安装包重新安装（安装后开始菜单会有「zFileTunnel 服务端」）。' + LineEnding +
-      '也可以直接双击安装目录中的 zft_server.exe 进入一键本地分享模式。',
-      mtInformation, [mbOK], 0);
+      '也可以直接双击安装目录中的 zft_server.exe 进入一键本地分享模式。', FLight);
     Exit;
   end;
   {$IFDEF MSWINDOWS}
+  // Reuse an already open server console instead of spawning duplicate GUIs
+  // that silently run behind Studio and later collide on the same ports.
+  if ZFTActivateServerWindow then
+  begin
+    SetStatus('已切换到图形界面服务端窗口。');
+    Exit;
+  end;
   ShellExecuteW(Self.Handle, 'open', PWideChar(UTF8Decode(P)), nil, nil, SW_SHOWNORMAL);
+  for I := 1 to 24 do
+  begin
+    Sleep(50);
+    if ZFTActivateServerWindow then Break;
+  end;
+  SetStatus('已启动图形界面服务端。');
   {$ENDIF}
 end;
 
@@ -2415,7 +2499,9 @@ var
   FolderName, RPath, Err: string;
 begin
   if FClient = nil then Exit;
-  FolderName := Trim(InputBox('新建远端文件夹', '文件夹名称：', '新建文件夹'));
+  if not ShowZFPrompt('新建远端文件夹', '文件夹名称', '新建文件夹', '创建', FLight, FolderName) then
+    Exit;
+  FolderName := Trim(FolderName);
   if FolderName = '' then Exit;
   if Pos('/', FolderName) > 0 then
   begin
@@ -2451,7 +2537,9 @@ begin
   end;
   E := FRemoteEntries[First - 1];
   OldName := E.Name;
-  NewName := Trim(InputBox('重命名', '新名称：', OldName));
+  if not ShowZFPrompt('重命名远端条目', '新名称', OldName, '保存', FLight, NewName) then
+    Exit;
+  NewName := Trim(NewName);
   if (NewName = '') or (NewName = OldName) then Exit;
   if Pos('/', NewName) > 0 then
   begin
@@ -2504,7 +2592,7 @@ begin
     else
       Msg := '确定删除远端文件「' + E.Name + '」吗？此操作不可撤销。';
   end;
-  if MessageDlg('删除确认', Msg, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if not ShowZFConfirm('删除确认', Msg, '删除', FLight, True) then
   begin
     SetStatus('已取消删除');
     Exit;
@@ -2552,8 +2640,8 @@ begin
   if FClient.HashFile(RPath, Hash, Size, Err) then
   begin
     AddLog('SHA-256 /' + RPath + ' = ' + Hash);
-    MessageDlg('SHA-256 校验', '远程文件：/' + RPath + LineEnding + LineEnding +
-      Hash + LineEnding + LineEnding + '大小：' + FormatSize(Size), mtInformation, [mbOK], 0);
+    ShowZFMessage('SHA-256 校验', '远程文件：/' + RPath + LineEnding + LineEnding +
+      Hash + LineEnding + LineEnding + '大小：' + FormatSize(Size), FLight);
   end
   else
   begin

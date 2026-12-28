@@ -1,0 +1,124 @@
+object FormZFModal: TFormZFModal
+  Left = 300
+  Top = 220
+  BorderStyle = bsDialog
+  Caption = '操作确认'
+  ClientHeight = 260
+  ClientWidth = 480
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -14
+  Font.Quality = fqCleartypeNatural
+  Font.Name = 'Microsoft YaHei UI'
+  Font.Style = []
+  KeyPreview = True
+  Position = poMainFormCenter
+  OnCreate = FormCreate
+  OnShow = FormShow
+  OnKeyDown = FormKeyDown
+  object Header: TZDialogHeader
+    Left = 0
+    Top = 0
+    Width = 480
+    Height = 92
+    Align = alTop
+    TabOrder = 0
+    Title = '操作确认'
+    Subtitle = 'zFileTunnel-LF · 加密文件隧道'
+    Glyph = 'check'
+  end
+  object CardBody: TZCardPanel
+    Left = 16
+    Top = 104
+    Width = 448
+    Height = 140
+    TabOrder = 1
+    Radius = 18
+    ShowBorder = True
+    object LblMessage: TLabel
+      Left = 20
+      Top = 18
+      Width = 408
+      Height = 48
+      AutoSize = False
+      Font.Height = -14
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      WordWrap = True
+    end
+    object PnlInput: TZCardPanel
+      Left = 20
+      Top = 74
+      Width = 408
+      Height = 42
+      TabOrder = 0
+      Radius = 12
+      ShowBorder = True
+      object EdtInput: TEdit
+        Left = 12
+        Top = 8
+        Width = 384
+        Height = 26
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        BorderStyle = bsNone
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        TabOrder = 0
+        OnChange = EdtInputChange
+      end
+    end
+    object LblError: TLabel
+      Left = 20
+      Top = 122
+      Width = 408
+      Height = 20
+      AutoSize = False
+      Font.Height = -12
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Visible = False
+      WordWrap = True
+    end
+    object PnlDivider: TPanel
+      Left = 20
+      Top = 146
+      Width = 408
+      Height = 1
+      BevelOuter = bvNone
+      TabOrder = 1
+    end
+    object BtnCancel: TZFlatButton
+      Left = 212
+      Top = 160
+      Width = 96
+      Height = 40
+      Caption = '取消'
+      TabOrder = 2
+      Kind = zbkSecondary
+      CornerRadius = 12
+      OnClick = BtnCancelClick
+    end
+    object BtnOk: TZFlatButton
+      Left = 316
+      Top = 160
+      Width = 112
+      Height = 40
+      Caption = '确定'
+      TabOrder = 3
+      Kind = zbkPrimary
+      Glyph = 'check'
+      IconSize = 16
+      CornerRadius = 12
+      OnClick = BtnOkClick
+    end
+  end
+end

@@ -129,7 +129,7 @@ object FormZFTStudio: TFormZFTStudio
       Alignment = taCenter
       Anchors = [akLeft, akBottom]
       AutoSize = False
-      Caption = 'v5.2.2'
+      Caption = 'v5.2.3'
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWindowText
       Font.Height = -11
@@ -956,7 +956,7 @@ object FormZFTStudio: TFormZFTStudio
           Left = 0
           Top = 162
           Width = 1004
-          Height = 240
+          Height = 258
           TabOrder = 1
           Radius = 14
           object LblMcpToolsTitle: TLabel
@@ -978,16 +978,16 @@ object FormZFTStudio: TFormZFTStudio
             Left = 6
             Top = 40
             Width = 992
-            Height = 194
+            Height = 212
             Anchors = [akLeft, akTop, akRight, akBottom]
             TabOrder = 0
           end
         end
         object CardMcpDoc: TZCardPanel
           Left = 0
-          Top = 436
+          Top = 454
           Width = 1004
-          Height = 304
+          Height = 286
           Anchors = [akLeft, akTop, akRight, akBottom]
           TabOrder = 2
           Radius = 14
@@ -1061,7 +1061,7 @@ object FormZFTStudio: TFormZFTStudio
             Width = 760
             Height = 18
             AutoSize = False
-            Caption = 'zFileTunnel-LF 5.2.2 · 跨平台加密文件传输工具 · Z-Studio 2.15 Flux Workbench 界面体系'
+            Caption = 'zFileTunnel-LF 5.2.3 · 跨平台加密文件传输工具 · Z-Studio 2.15 Flux Workbench 界面体系'
             Font.Height = -12
             Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'

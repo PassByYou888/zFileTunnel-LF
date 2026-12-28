@@ -818,6 +818,14 @@ begin
   SetLength(FLayout, Length(FCards));
   FTotalH := 0;
   if Length(FCards) = 0 then Exit;
+  { Measurement uses the GDI+ surface; make sure its backing bitmap and
+    graphics handle exist before calling MeasureWrapped, otherwise every card
+    falls back to a single-line height and long help/MCP paragraphs clip. }
+  if (Width > 0) and (Height > 0) then
+  begin
+    FSurface.Resize(Width, Height);
+    FSurface.BeginFrame;
+  end;
   Pad := 12;
   Gap := 12;
   if Width >= 620 then Cols := 2 else Cols := 1;
