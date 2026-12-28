@@ -181,6 +181,8 @@ const
     #13#10 +
     '        </div>' +
     #13#10 +
+    '        <button type="button" class="sidebar-close" id="sidebarCloseBtn" aria-label="关闭导航" title="关闭导航">×</button>' +
+    #13#10 +
     '      </div>' +
     #13#10 +
     '      <nav class="side-nav" aria-label="主导航">' +
@@ -233,6 +235,8 @@ const
     #13#10 +
     '    </aside>' +
     #13#10 +
+    '    <div class="mobile-sidebar-backdrop" id="sidebarBackdrop" hidden></div>' +
+    #13#10 +
     '' +
     '    <div class="workspace">' +
     #13#10 +
@@ -240,7 +244,7 @@ const
     #13#10 +
     '        <div class="topbar-title">' +
     #13#10 +
-    '          <button type="button" class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="打开导航">☰</button>' +
+    '          <button type="button" class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="打开导航" aria-expanded="false">☰</button>' +
     #13#10 +
     '          <div>' +
     #13#10 +
@@ -1352,6 +1356,12 @@ const
     #13#10 +
     '.side-version { font-size: 11px; color: var(--faint); padding: 0 4px; }' +
     #13#10 +
+    '.sidebar-close { display: none; align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }' +
+    #13#10 +
+    '.sidebar-close:hover { color: var(--text); border-color: var(--border-strong); }' +
+    #13#10 +
+    '.mobile-sidebar-backdrop { display: none; }' +
+    #13#10 +
     '' +
     '.workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }' +
     #13#10 +
@@ -2019,6 +2029,10 @@ const
     #13#10 +
     '    bottom: 0;' +
     #13#10 +
+    '    width: min(276px, 82vw);' +
+    #13#10 +
+    '    flex-basis: auto;' +
+    #13#10 +
     '    transform: translateX(-104%);' +
     #13#10 +
     '    transition: transform .22s ease;' +
@@ -2027,9 +2041,15 @@ const
     #13#10 +
     '    background: var(--surface);' +
     #13#10 +
+    '    z-index: 30;' +
+    #13#10 +
     '  }' +
     #13#10 +
     '  .sidebar.open { transform: none; }' +
+    #13#10 +
+    '  .sidebar-close { display: inline-flex; }' +
+    #13#10 +
+    '  .mobile-sidebar-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(15, 23, 42, .34); }' +
     #13#10 +
     '  .mobile-menu { display: inline-flex; }' +
     #13#10 +
@@ -3064,7 +3084,31 @@ const
     #13#10 +
     '      input.spellcheck = false;' +
     #13#10 +
+    '      if (!value) input.placeholder = ''请输入名称'';' +
+    #13#10 +
     '      wrap.appendChild(input);' +
+    #13#10 +
+    '      const errorEl = el(''p'', ''form-error'', '''');' +
+    #13#10 +
+    '      errorEl.setAttribute(''role'', ''alert'');' +
+    #13#10 +
+    '      errorEl.style.margin = ''0'';' +
+    #13#10 +
+    '      errorEl.style.display = ''none'';' +
+    #13#10 +
+    '      wrap.appendChild(errorEl);' +
+    #13#10 +
+    '      const setInputError = (msg) => {' +
+    #13#10 +
+    '        errorEl.textContent = msg || '''';' +
+    #13#10 +
+    '        errorEl.style.display = msg ? ''block'' : ''none'';' +
+    #13#10 +
+    '        input.setAttribute(''aria-invalid'', msg ? ''true'' : ''false'');' +
+    #13#10 +
+    '      };' +
+    #13#10 +
+    '      input.addEventListener(''input'', () => setInputError(''''));' +
     #13#10 +
     '      if (hint) {' +
     #13#10 +
@@ -3082,7 +3126,17 @@ const
     #13#10 +
     '        const v = input.value.trim();' +
     #13#10 +
-    '        if (!v) { input.focus(); return false; }' +
+    '        if (!v) {' +
+    #13#10 +
+    '          setInputError(''名称不能为空，请输入有效名称。'');' +
+    #13#10 +
+    '          input.focus();' +
+    #13#10 +
+    '          return false;' +
+    #13#10 +
+    '        }' +
+    #13#10 +
+    '        setInputError('''');' +
     #13#10 +
     '        modalCloser = null;' +
     #13#10 +
@@ -3398,6 +3452,8 @@ const
     '' +
     '  function showLogin() {' +
     #13#10 +
+    '    closeMobileSidebar();' +
+    #13#10 +
     '    $(''appView'').hidden = true;' +
     #13#10 +
     '    $(''loginView'').hidden = false;' +
@@ -3430,6 +3486,8 @@ const
     '    state.entries = [];' +
     #13#10 +
     '    $(''loginView'').hidden = true;' +
+    #13#10 +
+    '    closeMobileSidebar();' +
     #13#10 +
     '    $(''appView'').hidden = false;' +
     #13#10 +
@@ -4435,11 +4493,26 @@ const
     #13#10 +
     '  // ---------------------------------------------------------------------------' +
     #13#10 +
-    '  function closeMobileSidebar() {' +
+    '  function setMobileSidebarOpen(open) {' +
     #13#10 +
     '    const sb = document.querySelector(''.sidebar'');' +
     #13#10 +
-    '    if (sb) sb.classList.remove(''open'');' +
+    '    const backdrop = $(''sidebarBackdrop'');' +
+    #13#10 +
+    '    if (sb) sb.classList.toggle(''open'', !!open);' +
+    #13#10 +
+    '    if (backdrop) backdrop.hidden = !open;' +
+    #13#10 +
+    '    const menuBtn = $(''mobileMenuBtn'');' +
+    #13#10 +
+    '    if (menuBtn) menuBtn.setAttribute(''aria-expanded'', open ? ''true'' : ''false'');' +
+    #13#10 +
+    '  }' +
+    #13#10 +
+    '' +
+    '  function closeMobileSidebar() {' +
+    #13#10 +
+    '    setMobileSidebarOpen(false);' +
     #13#10 +
     '  }' +
     #13#10 +
@@ -4508,9 +4581,13 @@ const
     #13#10 +
     '      const sb = document.querySelector(''.sidebar'');' +
     #13#10 +
-    '      if (sb) sb.classList.toggle(''open'');' +
+    '      setMobileSidebarOpen(!(sb && sb.classList.contains(''open'')));' +
     #13#10 +
     '    });' +
+    #13#10 +
+    '    $(''sidebarCloseBtn'').addEventListener(''click'', closeMobileSidebar);' +
+    #13#10 +
+    '    $(''sidebarBackdrop'').addEventListener(''click'', closeMobileSidebar);' +
     #13#10 +
     '    $(''dockToggleBtn'').addEventListener(''click'', () => {' +
     #13#10 +
@@ -4532,7 +4609,23 @@ const
     #13#10 +
     '    document.addEventListener(''keydown'', (e) => {' +
     #13#10 +
-    '      if (e.key === ''Escape'' && !$(''modalBackdrop'').hidden) { e.preventDefault(); closeModal(); }' +
+    '      if (e.key === ''Escape'') {' +
+    #13#10 +
+    '        const sb = document.querySelector(''.sidebar'');' +
+    #13#10 +
+    '        if (sb && sb.classList.contains(''open'')) {' +
+    #13#10 +
+    '          e.preventDefault();' +
+    #13#10 +
+    '          closeMobileSidebar();' +
+    #13#10 +
+    '          return;' +
+    #13#10 +
+    '        }' +
+    #13#10 +
+    '        if (!$(''modalBackdrop'').hidden) { e.preventDefault(); closeModal(); return; }' +
+    #13#10 +
+    '      }' +
     #13#10 +
     '      if (e.key === ''/'' && $(''appView'').hidden === false && ![''INPUT'', ''TEXTAREA''].includes(document.activeElement.tagName)) {' +
     #13#10 +

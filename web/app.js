@@ -502,7 +502,19 @@
       input.maxLength = 180;
       input.autocomplete = 'off';
       input.spellcheck = false;
+      if (!value) input.placeholder = '请输入名称';
       wrap.appendChild(input);
+      const errorEl = el('p', 'form-error', '');
+      errorEl.setAttribute('role', 'alert');
+      errorEl.style.margin = '0';
+      errorEl.style.display = 'none';
+      wrap.appendChild(errorEl);
+      const setInputError = (msg) => {
+        errorEl.textContent = msg || '';
+        errorEl.style.display = msg ? 'block' : 'none';
+        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      };
+      input.addEventListener('input', () => setInputError(''));
       if (hint) {
         const h = el('span', '', hint);
         h.style.fontSize = '12px';
@@ -511,7 +523,12 @@
       }
       const submit = () => {
         const v = input.value.trim();
-        if (!v) { input.focus(); return false; }
+        if (!v) {
+          setInputError('名称不能为空，请输入有效名称。');
+          input.focus();
+          return false;
+        }
+        setInputError('');
         modalCloser = null;
         closeModal();
         resolve(v);
@@ -673,6 +690,7 @@
   }
 
   function showLogin() {
+    closeMobileSidebar();
     $('appView').hidden = true;
     $('loginView').hidden = false;
     $('loginError').textContent = '';
@@ -690,6 +708,7 @@
     state.path = '';
     state.entries = [];
     $('loginView').hidden = true;
+    closeMobileSidebar();
     $('appView').hidden = false;
     $('userName').textContent = state.user;
     $('userAvatar').textContent = state.user.slice(0, 1).toUpperCase();
@@ -1203,9 +1222,17 @@
   // ---------------------------------------------------------------------------
   // Navigation helpers
   // ---------------------------------------------------------------------------
-  function closeMobileSidebar() {
+  function setMobileSidebarOpen(open) {
     const sb = document.querySelector('.sidebar');
-    if (sb) sb.classList.remove('open');
+    const backdrop = $('sidebarBackdrop');
+    if (sb) sb.classList.toggle('open', !!open);
+    if (backdrop) backdrop.hidden = !open;
+    const menuBtn = $('mobileMenuBtn');
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function closeMobileSidebar() {
+    setMobileSidebarOpen(false);
   }
 
   function bindEvents() {
@@ -1240,8 +1267,10 @@
     });
     $('mobileMenuBtn').addEventListener('click', () => {
       const sb = document.querySelector('.sidebar');
-      if (sb) sb.classList.toggle('open');
+      setMobileSidebarOpen(!(sb && sb.classList.contains('open')));
     });
+    $('sidebarCloseBtn').addEventListener('click', closeMobileSidebar);
+    $('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
     $('dockToggleBtn').addEventListener('click', () => {
       const dock = $('transferDock');
       const collapsed = dock.classList.toggle('collapsed');
@@ -1252,7 +1281,15 @@
       if (e.target === $('modalBackdrop')) closeModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('modalBackdrop').hidden) { e.preventDefault(); closeModal(); }
+      if (e.key === 'Escape') {
+        const sb = document.querySelector('.sidebar');
+        if (sb && sb.classList.contains('open')) {
+          e.preventDefault();
+          closeMobileSidebar();
+          return;
+        }
+        if (!$('modalBackdrop').hidden) { e.preventDefault(); closeModal(); return; }
+      }
       if (e.key === '/' && $('appView').hidden === false && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         e.preventDefault();
         $('searchInput').focus();

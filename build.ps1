@@ -141,6 +141,15 @@ if (Test-Path -LiteralPath $dll -PathType Leaf) {
     Copy-Item -LiteralPath $dll -Destination (Join-Path $OutDir 'z_ipc_64.dll') -Force
 }
 
+# LCL GUIs resolve their UI icon set from assets\ui next to the executable.
+# Keep direct build outputs runnable without manually copying assets.
+$assets = Get-RepoPath 'assets'
+if (Test-Path -LiteralPath $assets -PathType Container) {
+    $assetsDst = Join-Path $OutDir 'assets'
+    if (Test-Path -LiteralPath $assetsDst) { Remove-Item -LiteralPath $assetsDst -Recurse -Force }
+    Copy-Item -LiteralPath $assets -Destination $assetsDst -Recurse -Force
+}
+
 $failed = @()
 foreach ($name in $ConsoleDemos) {
     $lpr = Join-Path $RepoRoot ("demos\{0}\{0}.lpr" -f $name)

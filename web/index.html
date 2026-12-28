@@ -84,6 +84,7 @@
           <strong>zFileTunnel</strong>
           <small>Web Console</small>
         </div>
+        <button type="button" class="sidebar-close" id="sidebarCloseBtn" aria-label="关闭导航" title="关闭导航">×</button>
       </div>
       <nav class="side-nav" aria-label="主导航">
         <button type="button" class="nav-item active" data-nav="files">
@@ -110,11 +111,12 @@
         <div class="side-version">zFileTunnel-LF <span id="sideVersion">v5.2.2</span></div>
       </div>
     </aside>
+    <div class="mobile-sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-title">
-          <button type="button" class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="打开导航">☰</button>
+          <button type="button" class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="打开导航" aria-expanded="false">☰</button>
           <div>
             <p class="eyebrow">服务器文件</p>
             <h1 id="pageTitle">文件管理</h1>

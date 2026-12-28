@@ -155,8 +155,11 @@ function UnpackDFEFromBytes(const B: TFTBytes): TDFE;
 
 function FTFlagsHas(Flags: Int64; Flag: Int64): Boolean;
 function FTMakeErrorCode(const Code: string): string;
+function FTUtf8PathToken(const S: string): string;
 function FTUploadAAD(const UploadId: string; Index, Offset, PlainSize: Int64;
   const RemoteRel: string): string;
+function FTUploadAADLegacyNative(const UploadId: string; Index, Offset,
+  PlainSize: Int64; const RemoteRel: string): RawByteString;
 function FTDownloadAAD(const DownloadId: string; Index, Offset, PlainSize: Int64): string;
 
 implementation
@@ -408,11 +411,54 @@ begin
     Result := Code;
 end;
 
+function FTUtf8PathToken(const S: string): string;
+var
+  W: UnicodeString;
+  U: RawByteString;
+  I: Integer;
+  NeedsHex: Boolean;
+begin
+  if S = '' then Exit('');
+  W := S;
+  if W = '' then Exit('');
+  U := UTF8Encode(W);
+  NeedsHex := False;
+  for I := 1 to Length(U) do
+    if (Ord(U[I]) < $20) or (Ord(U[I]) > $7E) or (U[I] = '|') then
+    begin
+      NeedsHex := True;
+      Break;
+    end;
+  if not NeedsHex then Exit(string(U));
+  Result := 'u8hex:';
+  for I := 1 to Length(U) do
+    Result := Result + LowerCase(IntToHex(Ord(U[I]), 2));
+end;
+
 function FTUploadAAD(const UploadId: string; Index, Offset, PlainSize: Int64;
   const RemoteRel: string): string;
 begin
+  // Keep the AAD byte-identical in every process. The old expression mixed
+  // UTF-8 text with the process DefaultSystemCodePage, so a 936 console
+  // server wrote GBK path bytes while a 65001 LCL GUI wrote UTF-8 bytes.
+  // FTUtf8PathToken is pure ASCII, so concatenation cannot re-encode it.
   Result := 'zft1|upload|' + UploadId + '|' + IntToStr(Index) + '|' +
-    IntToStr(Offset) + '|' + IntToStr(PlainSize) + '|' + FTNativeToUtf8(RemoteRel);
+    IntToStr(Offset) + '|' + IntToStr(PlainSize) + '|' +
+    FTUtf8PathToken(RemoteRel);
+end;
+
+function FTUploadAADLegacyNative(const UploadId: string; Index, Offset,
+  PlainSize: Int64; const RemoteRel: string): RawByteString;
+var
+  Prefix: RawByteString;
+begin
+  Prefix := 'zft1|upload|' + UploadId + '|' + IntToStr(Index) + '|' +
+    IntToStr(Offset) + '|' + IntToStr(PlainSize) + '|';
+  SetLength(Result, Length(Prefix) + Length(RemoteRel));
+  if Length(Prefix) > 0 then
+    Move(Prefix[1], Result[1], Length(Prefix));
+  if Length(RemoteRel) > 0 then
+    Move(RemoteRel[1], Result[Length(Prefix) + 1], Length(RemoteRel));
 end;
 
 function FTDownloadAAD(const DownloadId: string; Index, Offset, PlainSize: Int64): string;

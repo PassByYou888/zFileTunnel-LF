@@ -1315,6 +1315,7 @@ var
   Plain: TFTBytes;
   FS: TFileStream;
   AAD: string;
+  AADLegacy: RawByteString;
   ActualSize: Int64;
 begin
   Result := NewFTResponse;
@@ -1353,8 +1354,14 @@ begin
   AAD := FTUploadAAD(S.Id, Req.Index, Req.Offset, Req.Size, S.RemotePath);
   if not OpenPayload(Req.Payload, Info.EncKey, Info.MacKey, AAD, Plain) then
   begin
-    Result := FTErrorResponse(C_FT_E_BAD_TAG, '分块解密或完整性校验失败');
-    Exit;
+    // Backward compatibility for v5.2.2 native-code-page clients (e.g. the
+    // console CLI on a CP936 Windows host) that signed raw native path bytes.
+    AADLegacy := FTUploadAADLegacyNative(S.Id, Req.Index, Req.Offset, Req.Size, S.RemotePath);
+    if not OpenPayload(Req.Payload, Info.EncKey, Info.MacKey, AADLegacy, Plain) then
+    begin
+      Result := FTErrorResponse(C_FT_E_BAD_TAG, '分块解密或完整性校验失败');
+      Exit;
+    end;
   end;
   if Length(Plain) <> Req.Size then
   begin
