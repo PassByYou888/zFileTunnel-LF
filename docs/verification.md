@@ -76,7 +76,7 @@
 - Linux x86_64：
   - 产物：`installers/dist/zFileTunnel-LF_v5.2.2_linux-x86_64.tar.gz` 与 `SHA256SUMS-linux-v5.2.2.txt`（约 29 MB）；由 `installers/linux/build_linux_package.sh` 从 5 个 Linux 可执行文件（`zft_studio`、`zft_server`、`zft_cli`、`zft_mcp`、`zft_selftest`）一键生成。`zft_server_gui` 为 Windows 图形服务端；Linux 使用 `zft_studio` + `zft_server`（无参一键分享同样可用）。
   - 本轮在 Linux 构建树实测：控制台 4 程序与 LCL GTK2 版 `zft_studio` 全部编译通过；`zft_selftest` 63/0、`zft_studio --smoke --auto --theme=light|dark` 均 58/0 并刷新 8 张 Linux 截图；`scripts/web_smoke.py` 33/0、`scripts/mcp_smoke.py` 50/0。
-  - Linux 安装包隔离 `HOME` 实测：解压后 `./install.sh` 安装至 `~/.local/opt/zFileTunnel-LF`，生成 `~/.local/bin` 符号链接与桌面入口；已安装 `zft_selftest` 63/0；`uninstall.sh` 清理完成，安装目录、`~/.local/bin` 链接与桌面入口全部移除。
+  - Linux 安装包隔离 `HOME` 实测：解压后 `./install.sh` 安装至 `~/.local/opt/zFileTunnel-LF`，生成 `~/.local/bin` 符号链接与桌面入口；已安装 `zft_selftest` 63/0；`uninstall.sh` 先自复制到临时目录再执行清理（修复运行时脚本位于待删目录导致安装目录残留空文件夹的问题），实测安装目录、`~/.local/bin` 链接与桌面入口全部移除。
 - 依赖清单：`installers/deps-manifest.json` 记录三平台内置组件、系统要求与外部运行时（Windows/Linux 零外部运行时，Linux GUI 需系统 GTK2 库；macOS 为 L3 源码构建，需 FPC/Lazarus）。
 
 ## 7. 构建与工程门禁
