@@ -6,7 +6,7 @@
 .DESCRIPTION
   Console programs (zft_server, zft_cli, zft_selftest, zft_mcp) are compiled directly
   with fpc, each into its own unit output directory to avoid FPC internal error
-  200510011. The LCL GUI (zft_studio) is built through lazbuild using the
+  200510011. The LCL GUIs (zft_studio, zft_server_gui) are built through lazbuild using the
   pmmake-generated .lpi. All search paths are derived from the repository root.
 
 .PARAMETER OutDir
@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ConsoleDemos = @('zft_server', 'zft_cli', 'zft_selftest', 'zft_mcp')
-$GuiDemos = @('zft_studio')
+$GuiDemos = @('zft_studio', 'zft_server_gui')
 
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
     if ($env:OS -eq 'Windows_NT') {

@@ -4,7 +4,7 @@
   Builds the zFileTunnel-LF Windows deliverables: Inno Setup 6 installer + portable zip + SHA256SUMS.
 
 .DESCRIPTION
-  1. Stages bin\ (5 exes + z_ipc_64.dll), web\, docs\, assets\ (incl. assets\icons\ui), agent-kb\,
+  1. Stages bin\ (6 exes incl. zft_server_gui.exe + z_ipc_64.dll), web\, docs\, assets\ (incl. assets\icons\ui), agent-kb\,
      licenses\, root docs and manifests into a temporary folder.
   2. Packs the staged folder into zFileTunnel-LF_v<Version>_windows-x64-portable.zip.
   3. Compiles installers\windows\zFileTunnel-LF.iss with Inno Setup 6 (ISCC.exe) into
@@ -13,14 +13,14 @@
      /VERYSILENT /SUPPRESSMSGBOXES /NORESTART.
 
 .PARAMETER BuildDir
-  Folder containing zft_studio.exe, zft_server.exe, zft_cli.exe, zft_mcp.exe, zft_selftest.exe and
+  Folder containing zft_studio.exe, zft_server_gui.exe, zft_server.exe, zft_cli.exe, zft_mcp.exe, zft_selftest.exe and
   z_ipc_64.dll. Defaults to <repo>\Binary, falling back to %TEMP%\zft_build.
 
 .PARAMETER OutDir
   Output folder for setup.exe / portable.zip / SHA256SUMS. Defaults to <repo>\installers\dist.
 #>
 param(
-  [string]$Version = '5.0.0',
+  [string]$Version = '5.1.0',
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$BuildDir = '',
   [string]$OutDir = '',
@@ -33,7 +33,7 @@ $RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
 if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = Join-Path $RepoRoot 'installers\dist' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$RequiredFiles = @('zft_studio.exe', 'zft_server.exe', 'zft_cli.exe', 'zft_mcp.exe', 'zft_selftest.exe', 'z_ipc_64.dll')
+$RequiredFiles = @('zft_studio.exe', 'zft_server_gui.exe', 'zft_server.exe', 'zft_cli.exe', 'zft_mcp.exe', 'zft_selftest.exe', 'z_ipc_64.dll')
 function Test-BuildDir([string]$Dir) {
   if ([string]::IsNullOrWhiteSpace($Dir)) { return $false }
   foreach ($f in $RequiredFiles) {
